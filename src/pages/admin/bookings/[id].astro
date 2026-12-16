@@ -1,0 +1,12 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import BookingDetail from '../../../components/admin/BookingDetail';
+import { BOOKING_STATUSES, PAYMENT_METHODS } from '../../../lib/shared/constants';
+import { eventTypes } from '../../../data/business';
+export const prerender = false;
+const id = Astro.params.id ?? '';
+if (!/^[a-f\d]{24}$/i.test(id)) return Astro.redirect('/admin/bookings');
+---
+<AdminLayout title="Booking" active="bookings">
+  <BookingDetail client:only="react" id={id} statuses={[...BOOKING_STATUSES]} eventTypes={[...eventTypes]} methods={[...PAYMENT_METHODS]} isOwner={Astro.locals.admin?.user.role === 'owner'} />
+</AdminLayout>

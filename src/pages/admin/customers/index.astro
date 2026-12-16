@@ -1,0 +1,6 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { CustomersList } from '../../../components/admin/Customers';
+export const prerender = false;
+---
+<AdminLayout title="Customers" active="customers"><CustomersList client:only="react" /></AdminLayout>

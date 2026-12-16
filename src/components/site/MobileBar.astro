@@ -1,0 +1,53 @@
+---
+import { Phone } from '@lucide/astro';
+import BrandIcon from './BrandIcon.astro';
+import { whatsappUrl, telUrl, buildWhatsAppMessage } from '../../lib/shared/whatsapp';
+import type { Business } from '../../data/business';
+interface Props { business: Business }
+const { business: b } = Astro.props;
+const primary = b.contacts[0];
+const waHref = whatsappUrl(primary.whatsapp, buildWhatsAppMessage({}, b.name));
+---
+<!-- Persistent booking bar on phones -->
+<div data-mobile-bar class="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink/95 px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2.5 backdrop-blur lg:hidden">
+  <div class="grid grid-cols-[1fr_1fr_1.25fr] gap-2">
+    <a href={waHref} data-wa-dynamic target="_blank" rel="noopener" data-track="whatsapp_click" data-target="mobile-bar" class="flex min-h-12 items-center justify-center gap-2 bg-wa text-[0.86rem] font-semibold text-white">
+      <BrandIcon name="whatsapp" size={18} /> WhatsApp
+    </a>
+    <details class="group relative">
+      <summary class="flex min-h-12 cursor-pointer list-none items-center justify-center gap-2 border border-white/25 text-[0.86rem] font-semibold text-ivory [&::-webkit-details-marker]:hidden">
+        <Phone size={17} aria-hidden="true" /> Call
+      </summary>
+      <div class="absolute bottom-[calc(100%+10px)] left-1/2 w-[min(88vw,300px)] -translate-x-1/2 border border-white/10 bg-charcoal p-2 shadow-2xl">
+        {b.contacts.map((c) => (
+          <a href={telUrl(c.phone)} data-track="phone_click" data-target="mobile-bar" class="flex items-center justify-between gap-3 px-3 py-3 text-ivory hover:bg-white/5">
+            <span class="text-sm">{c.name}</span><span class="tnum text-sm text-gold-soft">{c.phone}</span>
+          </a>
+        ))}
+      </div>
+    </details>
+    <a href="/contact#quote" class="flex min-h-12 items-center justify-center bg-gold text-[0.86rem] font-semibold text-ink">Get a Quote</a>
+  </div>
+</div>
+<!-- Floating WhatsApp on larger screens -->
+<a href={waHref} data-float-wa data-wa-dynamic target="_blank" rel="noopener" data-track="whatsapp_click" data-target="floating"
+  class="fixed bottom-6 right-6 z-40 hidden h-14 items-center gap-2 rounded-full bg-wa pl-4 pr-5 text-sm font-semibold text-white shadow-[0_10px_30px_-10px_rgba(0,0,0,.5)] transition hover:brightness-110 lg:inline-flex"
+  aria-label="Chat with us on WhatsApp">
+  <BrandIcon name="whatsapp" size={22} /> <span>Chat on WhatsApp</span>
+</a>
+<script>
+  import { loadEvent, onEventChange } from '../../lib/client/event-store';
+  import { buildWhatsAppMessage, whatsappUrl } from '../../lib/shared/whatsapp';
+  // Keep the WhatsApp buttons in step with what the visitor has already told us.
+  const links = document.querySelectorAll<HTMLAnchorElement>('[data-wa-dynamic]');
+  const update = () => {
+    const e = loadEvent();
+    if (!e.eventType && !e.guests && !e.eventDate) return;
+    links.forEach((a) => {
+      const num = new URL(a.href).pathname.replace('/', '');
+      a.href = whatsappUrl(num, buildWhatsAppMessage({ eventType: e.eventType, guests: e.guests, date: e.eventDate, location: e.area }));
+    });
+  };
+  update();
+  onEventChange(update);
+</script>

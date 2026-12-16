@@ -1,0 +1,14 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import LeadsList from '../../../components/admin/LeadsList';
+import { connectDB } from '../../../lib/server/db';
+import { Package } from '../../../lib/server/models';
+import { LEAD_STATUSES, LEAD_SOURCES } from '../../../lib/shared/constants';
+import { eventTypes } from '../../../data/business';
+export const prerender = false;
+await connectDB();
+const packages = (await Package.find({ archived: false }).sort({ order: 1 }).select('slug name').lean()).map((p) => ({ slug: p.slug, name: p.name }));
+---
+<AdminLayout title="Leads" active="leads">
+  <LeadsList client:only="react" statuses={[...LEAD_STATUSES]} sources={[...LEAD_SOURCES]} eventTypes={[...eventTypes]} packages={packages} />
+</AdminLayout>

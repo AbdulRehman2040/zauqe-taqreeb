@@ -1,0 +1,15 @@
+---
+interface Props { items: { name: string; n: number }[]; empty: string; tone?: string }
+const { items, empty, tone = '#d4af67' } = Astro.props;
+const max = Math.max(1, ...items.map((i) => i.n));
+---
+{items.length === 0 ? <p class="py-6 text-center text-sm text-stone">{empty}</p> : (
+  <ul class="space-y-2.5">
+    {items.map((i) => (
+      <li>
+        <div class="flex justify-between text-sm"><span class="truncate pr-2">{i.name}</span><span class="font-semibold tnum">{i.n}</span></div>
+        <div class="mt-1 h-1.5 rounded-full bg-[#f1ece2]"><div class="h-1.5 rounded-full" style={`width:${(i.n / max) * 100}%; background:${tone}`}></div></div>
+      </li>
+    ))}
+  </ul>
+)}

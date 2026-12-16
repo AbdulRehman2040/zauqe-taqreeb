@@ -1,0 +1,105 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Img from '../../components/site/Img.astro';
+import PackageCalculator from '../../components/islands/PackageCalculator.tsx';
+import { loadPage } from '../../lib/server/page';
+import { formatPKR } from '../../lib/shared/format';
+import { ArrowRight } from '@lucide/astro';
+
+const data = await loadPage(Astro);
+const { content: c, packages } = data;
+const b = c.business;
+const pkg = packages.find((p) => p.slug === Astro.params.slug);
+if (!pkg) return Astro.rewrite('/404');
+const site = (Astro.site?.toString() ?? Astro.url.origin).replace(/\/$/, '');
+const others = packages.filter((p) => p.slug !== pkg.slug);
+const title = `${pkg.name} Catering Package, ${formatPKR(pkg.pricePerHead)} per Person | ${b.name} Karachi`;
+const description = `${pkg.name} catering package in Karachi at ${formatPKR(pkg.pricePerHead)} per person: ${pkg.items.join(', ')}. Minimum ${pkg.minGuests} guests.`;
+const ld = {
+  '@context': 'https://schema.org', '@type': 'Offer', name: `${pkg.name} catering package`, url: `${site}/packages/${pkg.slug}`,
+  priceCurrency: 'PKR', price: pkg.pricePerHead, availability: 'https://schema.org/InStock',
+  priceSpecification: { '@type': 'UnitPriceSpecification', price: pkg.pricePerHead, priceCurrency: 'PKR', unitText: 'per person' },
+  eligibleQuantity: { '@type': 'QuantitativeValue', minValue: pkg.minGuests, unitText: 'guests' },
+  seller: { '@id': `${site}/#business` }, areaServed: 'Karachi',
+  itemOffered: { '@type': 'Service', name: `${pkg.name} package`, serviceType: 'Catering', description: pkg.items.join(', ') },
+};
+const clientPkg = { slug: pkg.slug, number: pkg.number, name: pkg.name, pricePerHead: pkg.pricePerHead, minGuests: pkg.minGuests, items: pkg.items, highlights: pkg.highlights, summary: pkg.summary, image: pkg.image, menuCard: pkg.menuCard, featured: pkg.featured };
+---
+<BaseLayout data={data} title={title} description={description} path={`/packages/${pkg.slug}`} image={pkg.image.replace('-1200.webp', '-1200.jpg')}
+  breadcrumbs={[{ name: 'Packages', path: '/packages' }, { name: pkg.name, path: `/packages/${pkg.slug}` }]} jsonLd={[ld]}>
+  <section class="marble on-dark text-ivory">
+    <div class="container-x pb-12 pt-8 sm:pt-10">
+      <nav aria-label="Breadcrumb" class="text-xs text-ivory/50">
+        <ol class="flex flex-wrap items-center gap-2">
+          <li><a href="/" class="hover:text-gold-soft">Home</a></li><li aria-hidden="true">/</li>
+          <li><a href="/packages" class="hover:text-gold-soft">Packages</a></li><li aria-hidden="true">/</li>
+          <li aria-current="page" class="text-ivory/80">{pkg.name}</li>
+        </ol>
+      </nav>
+      <div class="mt-8 grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
+        <div>
+          <p class="eyebrow">Package {pkg.number}</p>
+          <h1 class="mt-3 font-display text-[3.2rem] font-medium leading-none sm:text-7xl">{pkg.name}</h1>
+          <p class="mt-5 max-w-xl text-lg leading-relaxed text-ivory/70">{pkg.summary}</p>
+        </div>
+        <div class="flex items-end gap-6 lg:justify-end">
+          <p><span class="tnum block font-display text-6xl font-semibold leading-none text-gold-soft">{formatPKR(pkg.pricePerHead)}</span><span class="mt-2 block text-sm text-ivory/60">per person · minimum {pkg.minGuests} guests</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="container-x grid gap-12 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16">
+      <div>
+        <div class="aspect-[16/9] overflow-hidden bg-sand">
+          <Img src={pkg.image} alt={`${pkg.highlights[0] ?? pkg.name}, part of the ${pkg.name} package`} eager sizes="(min-width:1024px) 60vw, 100vw" class="h-full w-full object-cover" />
+        </div>
+        <div class="mt-12" id="menu">
+          <p class="eyebrow">The menu</p>
+          <h2 class="mt-2 font-display text-4xl text-ink">What your guests are served</h2>
+          <ol class="mt-8 divide-y divide-line border-y border-line">
+            {pkg.items.map((item, i) => (
+              <li class="flex items-baseline gap-5 py-4">
+                <span class="tnum w-7 font-display text-lg text-gold-deep">{String(i + 1).padStart(2, '0')}</span>
+                <span class="font-display text-[1.6rem] leading-tight text-ink">{item}</span>
+              </li>
+            ))}
+          </ol>
+          <p class="mt-5 text-sm text-stone">Want to swap a dish or add something? Mention it when you request your quotation, or <a href="/custom-menu" class="link-gold">build a custom menu</a>.</p>
+        </div>
+        {pkg.menuCard && (
+          <div class="mt-12 no-print">
+            <p class="eyebrow">Menu card</p>
+            <a href={pkg.menuCard} target="_blank" rel="noopener" class="mt-4 block max-w-md border border-line bg-white p-3" data-track="package_download" data-target="menu-card-preview" data-package={pkg.slug}>
+              <img src={pkg.menuCard.replace('.jpg', '-640.webp')} alt={`${pkg.name} package menu card with the full dish list and price`} width="640" height="853" loading="lazy" class="w-full" />
+            </a>
+          </div>
+        )}
+      </div>
+      <aside class="lg:sticky lg:top-24 lg:self-start" aria-label="Estimate">
+        <p class="eyebrow mb-3">Estimate your total</p>
+        <PackageCalculator client:load pkg={clientPkg} contacts={b.contacts} businessName={b.name} siteUrl={site} />
+      </aside>
+    </div>
+  </section>
+
+  <section class="section-tight border-t border-line bg-sand/50 no-print">
+    <div class="container-x">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <h2 class="font-display text-4xl text-ink">Other packages</h2>
+        <a href={`/packages?compare=${pkg.slug}`} class="link-gold font-semibold text-ink">Compare with another package</a>
+      </div>
+      <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {others.map((p) => (
+          <li>
+            <a href={`/packages/${p.slug}`} class="group flex h-full flex-col justify-between border border-line bg-white p-5 transition hover:border-gold">
+              <span><span class="eyebrow block">No. {p.number}</span><span class="mt-1 block font-display text-2xl text-ink">{p.name}</span></span>
+              <span class="mt-5 flex items-center justify-between"><span class="tnum font-semibold text-ink">{formatPKR(p.pricePerHead)}</span><ArrowRight size={16} class="text-gold-deep transition group-hover:translate-x-1" aria-hidden="true" /></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

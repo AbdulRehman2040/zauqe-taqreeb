@@ -1,0 +1,8 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import DishesPage from '../../components/admin/DishesPage';
+export const prerender = false;
+---
+<AdminLayout title="Dishes" active="dishes">
+  <DishesPage client:only="react" />
+</AdminLayout>

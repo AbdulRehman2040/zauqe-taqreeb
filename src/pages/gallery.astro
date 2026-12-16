@@ -1,0 +1,62 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/site/PageHero.astro';
+import CtaBand from '../components/site/CtaBand.astro';
+import BrandIcon from '../components/site/BrandIcon.astro';
+import { loadPage } from '../lib/server/page';
+import { optimizedUrl } from '../lib/shared/images';
+
+const data = await loadPage(Astro);
+const { content: c, gallery } = data;
+const b = c.business;
+const cats = [...new Set(gallery.map((g) => g.category).filter(Boolean))];
+---
+<BaseLayout data={data} title={c.seo.gallery.title} description={c.seo.gallery.description} path="/gallery" breadcrumbs={[{ name: 'Gallery', path: '/gallery' }]} noindex={gallery.length === 0}>
+  <PageHero eyebrow="Gallery" title={c.home.galleryHeading} intro={gallery.length ? c.home.galleryIntro : undefined} crumbs={[{ name: 'Gallery', path: '/gallery' }]} />
+  <section class="section-tight">
+    <div class="container-x">
+      {gallery.length === 0 ? (
+        <div class="mx-auto max-w-2xl py-10 text-center">
+          <span class="rule-gold mx-auto"></span>
+          <h2 class="mt-6 font-display text-4xl text-ink">Event photos are on their way</h2>
+          <p class="mt-4 text-lg text-stone">We are putting together photos from our recent events. In the meantime, see our latest work on Instagram, Facebook and TikTok.</p>
+          <div class="mt-8 flex flex-wrap justify-center gap-3">
+            <a href={b.social.instagram} target="_blank" rel="noopener" class="btn-outline"><BrandIcon name="instagram" size={18} />Instagram</a>
+            <a href={b.social.facebook} target="_blank" rel="noopener" class="btn-outline"><BrandIcon name="facebook" size={18} />Facebook</a>
+            <a href={b.social.tiktok} target="_blank" rel="noopener" class="btn-outline"><BrandIcon name="tiktok" size={18} />TikTok</a>
+          </div>
+        </div>
+      ) : (
+        <div data-gallery>
+          {cats.length > 1 && (
+            <div class="mb-8 flex flex-wrap gap-2" role="group" aria-label="Filter photos">
+              <button type="button" class="chip" aria-pressed="true" data-filter="">All</button>
+              {cats.map((cat) => <button type="button" class="chip" aria-pressed="false" data-filter={cat}>{cat}</button>)}
+            </div>
+          )}
+          <ul class="columns-1 gap-4 sm:columns-2 lg:columns-3">
+            {gallery.map((g) => (
+              <li class="mb-4 break-inside-avoid" data-cat={g.category}>
+                <figure>
+                  <img src={optimizedUrl(g.url, 900)} alt={g.alt} loading="lazy" width={g.width ?? 900} height={g.height ?? 675} class="w-full bg-sand" />
+                  {g.caption && <figcaption class="mt-2 text-sm text-stone">{g.caption}</figcaption>}
+                </figure>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  </section>
+  <CtaBand business={b} heading={c.home.ctaHeading} text={c.home.ctaText} />
+</BaseLayout>
+<script>
+  const root = document.querySelector('[data-gallery]');
+  root?.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const f = btn.dataset.filter;
+      root.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x === btn)));
+      root.querySelectorAll<HTMLElement>('[data-cat]').forEach((li) => { li.hidden = !!f && li.dataset.cat !== f; });
+    });
+  });
+</script>

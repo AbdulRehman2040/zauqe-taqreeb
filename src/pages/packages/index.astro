@@ -1,0 +1,46 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/site/PageHero.astro';
+import CtaBand from '../../components/site/CtaBand.astro';
+import PackageExplorer from '../../components/islands/PackageExplorer.tsx';
+import { loadPage } from '../../lib/server/page';
+import { formatPKR } from '../../lib/shared/format';
+
+const data = await loadPage(Astro);
+const { content: c, packages } = data;
+const b = c.business;
+const site = (Astro.site?.toString() ?? Astro.url.origin).replace(/\/$/, '');
+const pkgs = packages.map(({ slug, number, name, pricePerHead, minGuests, items, highlights, summary, image, menuCard, featured }) => ({ slug, number, name, pricePerHead, minGuests, items, highlights, summary, image, menuCard, featured }));
+const min = Math.min(...packages.map((p) => p.pricePerHead));
+const max = Math.max(...packages.map((p) => p.pricePerHead));
+const ld = {
+  '@context': 'https://schema.org', '@type': 'OfferCatalog', name: `${b.name} catering packages`,
+  itemListElement: packages.map((p) => ({
+    '@type': 'Offer', name: `${p.name} catering package`, url: `${site}/packages/${p.slug}`, priceCurrency: 'PKR', price: p.pricePerHead,
+    priceSpecification: { '@type': 'UnitPriceSpecification', price: p.pricePerHead, priceCurrency: 'PKR', unitText: 'per person' },
+    eligibleQuantity: { '@type': 'QuantitativeValue', minValue: p.minGuests, unitText: 'guests' },
+    itemOffered: { '@type': 'Service', name: `${p.name} package`, description: p.items.join(', ') },
+  })),
+};
+---
+<BaseLayout data={data} title={c.seo.packages.title} description={c.seo.packages.description} path="/packages" breadcrumbs={[{ name: 'Packages', path: '/packages' }]} jsonLd={[ld]}>
+  <PageHero eyebrow="Catering packages" title="Six menus, priced per guest" intro={`From ${formatPKR(min)} to ${formatPKR(max)} per person, each with the full dish list and a minimum of ${packages[0]?.minGuests ?? 200} guests. Choose your guest count to see the estimate for every package.`} crumbs={[{ name: 'Packages', path: '/packages' }]} image="/images/stock/wedding-buffet-1200.webp" />
+  <section class="section-tight">
+    <div class="container-x">
+      <PackageExplorer client:load packages={pkgs} contact={b.contacts[0]} businessName={b.name} siteUrl={site} />
+      <noscript>
+        <ul class="mt-8 space-y-6">
+          {packages.map((p) => <li><a href={`/packages/${p.slug}`} class="font-display text-2xl">{p.name} · {formatPKR(p.pricePerHead)} per person</a><p>{p.items.join(', ')}</p></li>)}
+        </ul>
+      </noscript>
+      <div class="mt-14 grid gap-6 border-t border-line pt-10 md:grid-cols-[1fr_auto] md:items-center">
+        <div>
+          <h2 class="font-display text-3xl text-ink">None of these quite right?</h2>
+          <p class="mt-2 text-stone">Pick your own dishes from our full menu and we will price it for you.</p>
+        </div>
+        <a href="/custom-menu" class="btn-ink">Build a custom menu</a>
+      </div>
+    </div>
+  </section>
+  <CtaBand business={b} heading={c.home.ctaHeading} text={c.home.ctaText} image={c.home.ctaImage} />
+</BaseLayout>

@@ -1,0 +1,33 @@
+---
+import Img from './Img.astro';
+import { formatPKR } from '../../lib/shared/format';
+import { whatsappUrl, buildWhatsAppMessage } from '../../lib/shared/whatsapp';
+import type { PublicPackage } from '../../lib/server/content';
+import type { Business } from '../../data/business';
+interface Props { pkg: PublicPackage; business: Business; headingLevel?: 'h2' | 'h3' }
+const { pkg: p, business: b, headingLevel = 'h3' } = Astro.props;
+const H = headingLevel;
+const wa = whatsappUrl(b.contacts[0].whatsapp, buildWhatsAppMessage({ packageName: `${p.name} (${p.number})`, pricePerHead: p.pricePerHead }, b.name));
+---
+<article class="group flex h-full flex-col border border-line bg-white">
+  <a href={`/packages/${p.slug}`} class="img-zoom relative block aspect-[16/10] overflow-hidden bg-sand" tabindex="-1" aria-hidden="true">
+    <Img src={p.image} alt="" sizes="(min-width:1024px) 400px, 100vw" width={640} height={400} class="h-full w-full object-cover" />
+  </a>
+  <div class="flex flex-1 flex-col p-6 sm:p-7">
+    <div class="flex items-end justify-between gap-4 border-b border-line pb-5">
+      <div>
+        <p class="eyebrow">Package {p.number}</p>
+        <H class="mt-1.5 font-display text-[2rem] font-medium leading-none text-ink"><a href={`/packages/${p.slug}`} class="hover:text-gold-deep">{p.name}</a></H>
+      </div>
+      <p class="text-right"><span class="tnum block font-display text-[2rem] font-semibold leading-none text-ink">{formatPKR(p.pricePerHead)}</span><span class="text-xs text-stone">per person</span></p>
+    </div>
+    <ul class="mt-5 space-y-1.5 text-[0.97rem] text-umber">
+      {p.items.map((i) => <li class="flex gap-2.5"><span class="mt-[0.62em] h-1 w-1 shrink-0 rounded-full bg-gold" aria-hidden="true"></span>{i}</li>)}
+    </ul>
+    <p class="mt-5 text-xs text-stone">Minimum {p.minGuests} guests</p>
+    <div class="mt-auto grid grid-cols-2 gap-2 pt-6">
+      <a href={`/packages/${p.slug}`} class="btn-outline btn-sm">See details</a>
+      <a href={wa} target="_blank" rel="noopener" data-track="whatsapp_click" data-target="package-card-home" data-package={p.slug} class="btn-wa btn-sm">WhatsApp quote</a>
+    </div>
+  </div>
+</article>

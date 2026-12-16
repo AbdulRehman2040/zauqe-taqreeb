@@ -1,0 +1,12 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import LeadDetail from '../../../components/admin/LeadDetail';
+import { LEAD_STATUSES, CONTACT_METHODS, BOOKING_STATUSES } from '../../../lib/shared/constants';
+import { eventTypes, defaultBusiness } from '../../../data/business';
+export const prerender = false;
+const id = Astro.params.id ?? '';
+if (!/^[a-f\d]{24}$/i.test(id)) return Astro.redirect('/admin/leads');
+---
+<AdminLayout title="Lead" active="leads">
+  <LeadDetail client:only="react" id={id} statuses={[...LEAD_STATUSES]} eventTypes={[...eventTypes]} contactMethods={[...CONTACT_METHODS]} bookingStatuses={[...BOOKING_STATUSES]} businessName={defaultBusiness.name} />
+</AdminLayout>

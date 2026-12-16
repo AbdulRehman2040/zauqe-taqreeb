@@ -1,0 +1,19 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import LeadsList from '../../components/admin/LeadsList';
+import { connectDB } from '../../lib/server/db';
+import { Dish, Category } from '../../lib/server/models';
+import { LEAD_STATUSES, LEAD_SOURCES } from '../../lib/shared/constants';
+import { eventTypes } from '../../data/business';
+export const prerender = false;
+await connectDB();
+const [dishes, available, categories] = await Promise.all([Dish.countDocuments(), Dish.countDocuments({ available: true }), Category.countDocuments({ published: true })]);
+---
+<AdminLayout title="Custom Menu" active="custom-menu">
+  <LeadsList client:only="react" customMenuOnly title="Custom Menu" sub="Inquiries where the customer built their own menu on the website. Open one to price it and send a quotation."
+    statuses={[...LEAD_STATUSES]} sources={[...LEAD_SOURCES]} eventTypes={[...eventTypes]} packages={[]} />
+  <div class="adm-card adm-card-pad mt-6 flex flex-wrap items-center justify-between gap-4 text-sm">
+    <p>The menu builder on the website shows <strong>{available}</strong> of <strong>{dishes}</strong> dishes in <strong>{categories}</strong> categories. Dishes without a price ask the customer to request a quote.</p>
+    <a class="adm-btn" href="/admin/dishes">Manage dishes and categories</a>
+  </div>
+</AdminLayout>

@@ -1,0 +1,9 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import Settings from '../../components/admin/Settings';
+export const prerender = false;
+const u = Astro.locals.admin!.user;
+---
+<AdminLayout title="Website settings" active="settings">
+  <Settings client:only="react" me={{ id: u.id, name: u.name, email: u.email, role: u.role }} />
+</AdminLayout>

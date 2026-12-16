@@ -1,0 +1,11 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import Analytics from '../../components/admin/Analytics';
+import { Package } from '../../lib/server/models';
+export const prerender = false;
+const pkgs = await Package.find().select('slug name').lean();
+const packageNames = Object.fromEntries(pkgs.map((p) => [p.slug, p.name]));
+---
+<AdminLayout title="Analytics" active="analytics">
+  <Analytics client:only="react" packageNames={packageNames} />
+</AdminLayout>

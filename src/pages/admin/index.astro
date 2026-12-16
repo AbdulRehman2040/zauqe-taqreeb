@@ -1,0 +1,162 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import ColumnChart from '../../components/admin/astro/ColumnChart.astro';
+import BarList from '../../components/admin/astro/BarList.astro';
+import { connectDB } from '../../lib/server/db';
+import { dashboardStats } from '../../lib/server/stats';
+import { formatPKR, formatShortDate, formatDate } from '../../lib/shared/format';
+import { displayPkPhone } from '../../lib/shared/phone';
+import { LEAD_STATUS_TONE } from '../../components/admin/lib';
+export const prerender = false;
+
+await connectDB();
+const s = await dashboardStats();
+const t = s.totals;
+const monthName = (m: string) => new Date(`${m}-15T12:00:00+05:00`).toLocaleDateString('en-GB', { month: 'short', timeZone: 'Asia/Karachi' });
+const compact = (v: number) => (v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}M` : v >= 1000 ? `${Math.round(v / 1000)}k` : String(v));
+const todayIso = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const cards = [
+  { label: 'Total leads', value: t.totalLeads.toLocaleString('en-PK'), href: '/admin/leads' },
+  { label: 'New today', value: t.newToday.toLocaleString('en-PK'), href: `/admin/leads?from=${todayIso}&to=${todayIso}` },
+  { label: 'Pending follow-ups', value: t.pendingFollowUps.toLocaleString('en-PK'), href: '/admin/leads?followUp=pending', note: t.overdueCount ? `${t.overdueCount} overdue` : undefined },
+  { label: 'Confirmed bookings', value: t.confirmedBookings.toLocaleString('en-PK'), href: '/admin/bookings?status=Confirmed' },
+  { label: 'Upcoming events', value: t.upcomingCount.toLocaleString('en-PK'), href: '/admin/bookings' },
+  { label: 'Customers', value: t.totalCustomers.toLocaleString('en-PK'), href: '/admin/customers' },
+  { label: 'Booking value', value: formatPKR(t.bookingValue), href: '/admin/bookings', note: 'Bookings not cancelled' },
+  { label: 'Payments received', value: formatPKR(t.received), href: '/admin/bookings' },
+  { label: 'Outstanding', value: formatPKR(t.outstanding), href: '/admin/bookings?payment=due' },
+  { label: 'Conversion rate', value: t.conversionRate === null ? '—' : `${(t.conversionRate * 100).toFixed(1)}%`, href: '/admin/leads', note: `${t.convertedLeads} of ${t.totalLeads} leads booked` },
+];
+
+// Calendar for this month and next, marking days with events.
+const byDay = new Map<string, typeof s.upcoming>();
+for (const b of s.upcoming) {
+  const k = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(b.eventDate as unknown as string));
+  byDay.set(k, [...(byDay.get(k) ?? []), b]);
+}
+function monthGrid(year: number, month: number) {
+  const first = new Date(Date.UTC(year, month, 1));
+  const lead = (first.getUTCDay() + 6) % 7; // Monday first
+  const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const cells: (string | null)[] = Array(lead).fill(null);
+  for (let d = 1; d <= days; d++) cells.push(`${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
+  return { title: first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }), cells };
+}
+const [ty, tm] = todayIso.split('-').map(Number);
+const grids = [monthGrid(ty, tm - 1), monthGrid(tm === 12 ? ty + 1 : ty, tm % 12)];
+const hasData = t.totalLeads > 0 || t.confirmedBookings > 0;
+---
+<AdminLayout title="Dashboard" active="dashboard">
+  <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="adm-h1">Dashboard</h1>
+      <p class="mt-1 text-sm text-stone">{formatDate(new Date())} · figures come straight from your leads, bookings and payments.</p>
+    </div>
+    <div class="flex gap-2"><a class="adm-btn" href="/admin/leads?new=1">Add a lead</a><a class="adm-btn-dark" href="/admin/bookings/new">New booking</a></div>
+  </div>
+
+  {!hasData && (
+    <div class="adm-card adm-card-pad mb-6 border-gold/40 bg-[#fffaf0] text-sm">
+      <p class="font-semibold text-ink">No inquiries yet.</p>
+      <p class="mt-1 text-stone">When someone sends the quote form on the website, it appears here and under Leads, and you get an email. You can also add inquiries that come in by phone or WhatsApp.</p>
+    </div>
+  )}
+
+  <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label="Key figures">
+    {cards.map((c) => (
+      <a href={c.href} class="adm-card group px-4 py-3.5 hover:border-gold-deep/50">
+        <p class="text-[0.7rem] font-semibold uppercase tracking-[0.09em] text-stone">{c.label}</p>
+        <p class="mt-1.5 text-[1.45rem] leading-tight font-semibold text-ink tnum">{c.value}</p>
+        {c.note && <p class="mt-0.5 text-xs text-stone">{c.note}</p>}
+      </a>
+    ))}
+  </section>
+
+  <section class="mt-6 grid gap-4 xl:grid-cols-2">
+    <div class="adm-card adm-card-pad">
+      <h2 class="adm-h2">Leads per month</h2>
+      <p class="adm-muted mb-4">Inquiries received over the last 12 months</p>
+      <ColumnChart caption="Leads per month" data={s.monthly.map((m) => ({ label: monthName(m.month), value: m.leads }))} />
+    </div>
+    <div class="adm-card adm-card-pad">
+      <h2 class="adm-h2">Booking trend</h2>
+      <p class="adm-muted mb-4">Events per month by event date, from six months back to five months ahead</p>
+      <ColumnChart caption="Bookings per month" tone="#171717" data={s.bookingMonthly.map((m) => ({ label: monthName(m.month), value: m.bookings, title: `${monthName(m.month)}: ${m.bookings} events, ${formatPKR(m.value)}` }))} />
+    </div>
+  </section>
+
+  <section class="mt-4 grid gap-4 lg:grid-cols-3">
+    <div class="adm-card adm-card-pad">
+      <h2 class="adm-h2 mb-4">Popular packages</h2>
+      <BarList items={s.popularPackages} empty="Package choices will show here once inquiries arrive." />
+    </div>
+    <div class="adm-card adm-card-pad">
+      <h2 class="adm-h2 mb-4">Lead sources</h2>
+      <BarList items={s.sources} tone="#171717" empty="Sources (Instagram, Facebook, Google…) appear with the first inquiries." />
+    </div>
+    <div class="adm-card adm-card-pad">
+      <div class="mb-3 flex items-baseline justify-between"><h2 class="adm-h2">Overdue follow-ups</h2><a class="text-xs text-gold-deep hover:underline" href="/admin/leads?followUp=overdue">See all</a></div>
+      {s.overdue.length === 0 ? <p class="py-6 text-center text-sm text-stone">Nothing overdue.</p> : (
+        <ul class="divide-y divide-[#f0ebe1]">
+          {s.overdue.map((l) => (
+            <li class="py-2.5"><a href={`/admin/leads/${l.id}`} class="block hover:text-gold-deep">
+              <span class="flex justify-between gap-2 text-sm font-semibold"><span class="truncate">{l.name}</span><span class="text-xs font-semibold text-red-800">{formatShortDate(l.followUpAt as unknown as string)}</span></span>
+              <span class="text-xs text-stone">{l.reference} · {l.eventType} · {displayPkPhone(l.phone)}</span>
+            </a></li>
+          ))}
+        </ul>
+      )}
+    </div>
+  </section>
+
+  <section class="mt-4 grid gap-4 xl:grid-cols-[1.1fr_1fr]">
+    <div class="adm-card overflow-hidden">
+      <div class="flex items-baseline justify-between px-5 pt-5 pb-3"><h2 class="adm-h2">Recent inquiries</h2><a class="text-xs text-gold-deep hover:underline" href="/admin/leads">All leads</a></div>
+      {s.recent.length === 0 ? <p class="px-5 pb-8 text-sm text-stone">No inquiries yet.</p> : (
+        <div class="overflow-x-auto"><table class="adm-table">
+          <thead><tr><th>Received</th><th>Customer</th><th>Event</th><th>Menu</th><th>Status</th></tr></thead>
+          <tbody>
+            {s.recent.map((l) => (
+              <tr>
+                <td class="whitespace-nowrap text-stone">{formatShortDate(l.createdAt as unknown as string)}</td>
+                <td><a class="font-semibold text-ink hover:text-gold-deep" href={`/admin/leads/${l.id}`}>{l.name}</a><div class="text-xs text-stone">{l.reference}</div></td>
+                <td>{l.eventType}<div class="text-xs text-stone">{l.guests} guests</div></td>
+                <td>{l.isCustomMenu ? 'Custom menu' : (l.packageSnapshot?.name ?? '—')}</td>
+                <td><span class={`adm-badge ${LEAD_STATUS_TONE[l.status] ?? ''}`}>{l.status}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+      )}
+    </div>
+    <div class="adm-card adm-card-pad">
+      <div class="mb-3 flex items-baseline justify-between"><h2 class="adm-h2">Upcoming events</h2><a class="text-xs text-gold-deep hover:underline" href="/admin/bookings?view=calendar">Calendar</a></div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        {grids.map((g) => (
+          <div>
+            <p class="mb-2 text-sm font-semibold text-ink">{g.title}</p>
+            <div class="grid grid-cols-7 gap-0.5 text-center text-[0.68rem]">
+              {['M','T','W','T','F','S','S'].map((d) => <span class="py-1 font-semibold text-stone">{d}</span>)}
+              {g.cells.map((c) => c ? (
+                <span title={byDay.get(c)?.map((b) => `${b.customerName}, ${b.guests} guests`).join('\n')}
+                  class={`relative rounded py-1.5 tnum ${c === todayIso ? 'ring-1 ring-gold-deep' : ''} ${byDay.has(c) ? 'bg-ink font-semibold text-gold-soft' : c < todayIso ? 'text-stone/40' : 'text-umber'}`}>
+                  {Number(c.slice(8))}
+                </span>
+              ) : <span />)}
+            </div>
+          </div>
+        ))}
+      </div>
+      {s.upcoming.length === 0 ? <p class="mt-5 text-center text-sm text-stone">No events booked in the next 60 days.</p> : (
+        <ul class="mt-4 divide-y divide-[#f0ebe1] border-t border-[#f0ebe1]">
+          {s.upcoming.slice(0, 6).map((b) => (
+            <li class="py-2.5"><a href={`/admin/bookings/${b.id}`} class="flex items-center justify-between gap-3 hover:text-gold-deep">
+              <span><span class="block text-sm font-semibold">{b.customerName}</span><span class="text-xs text-stone">{b.eventType} · {b.guests} guests{b.venue ? ` · ${b.venue}` : ''}</span></span>
+              <span class="text-right text-xs whitespace-nowrap"><span class="block font-semibold">{formatShortDate(b.eventDate as unknown as string)}</span>{(b.balance ?? 0) > 0 && <span class="text-red-800">{formatPKR(b.balance)} due</span>}</span>
+            </a></li>
+          ))}
+        </ul>
+      )}
+    </div>
+  </section>
+</AdminLayout>

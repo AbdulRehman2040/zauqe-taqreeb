@@ -1,0 +1,219 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Img from '../components/site/Img.astro';
+import PackageCard from '../components/site/PackageCard.astro';
+import CtaBand from '../components/site/CtaBand.astro';
+import FaqList from '../components/site/FaqList.astro';
+import BrandIcon from '../components/site/BrandIcon.astro';
+import QuickQuote from '../components/islands/QuickQuote.tsx';
+import { ArrowRight } from '@lucide/astro';
+import { loadPage } from '../lib/server/page';
+import { eventTypes } from '../data/business';
+import { whatsappUrl, buildWhatsAppMessage } from '../lib/shared/whatsapp';
+import { optimizedUrl } from '../lib/shared/images';
+
+const data = await loadPage(Astro);
+const { content: c, packages, services, dishes, gallery, testimonials } = data;
+const b = c.business;
+const featured = (packages.filter((p) => p.featured).length ? packages.filter((p) => p.featured) : packages).slice(0, 3);
+const signature = dishes.filter((d) => d.featured).slice(0, 8);
+const minPrice = packages.length ? Math.min(...packages.map((p) => p.pricePerHead)) : 650;
+const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: c.faqs.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })) };
+const offersLd = {
+  '@context': 'https://schema.org', '@type': 'ItemList', name: `${b.name} catering packages`,
+  itemListElement: packages.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `${Astro.site?.origin ?? ''}/packages/${p.slug}`, name: `${p.name} package` })),
+};
+---
+<BaseLayout data={data} title={c.seo.home.title} description={c.seo.home.description} path="/" image={c.hero.image.replace('-1600.webp', '-1200.jpg')} imageAlt={c.hero.imageAlt} jsonLd={[faqLd, offersLd]}>
+  <!-- Hero -->
+  <section class="relative overflow-hidden bg-ink text-ivory on-dark">
+    <Img src={c.hero.image} alt={c.hero.imageAlt} eager fetchpriority="high" sizes="100vw" width={1600} height={827} class="absolute inset-0 h-full w-full object-cover" />
+    <div class="absolute inset-0 bg-[linear-gradient(90deg,rgba(11,11,11,.94)_0%,rgba(11,11,11,.82)_42%,rgba(11,11,11,.35)_100%)]" aria-hidden="true"></div>
+    <div class="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-ink to-transparent" aria-hidden="true"></div>
+    <div class="container-x relative grid items-center gap-12 pb-16 pt-14 sm:pt-20 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16 lg:pb-28 lg:pt-28">
+      <div>
+        <p class="eyebrow">{c.hero.eyebrow}</p>
+        <h1 class="mt-5 font-display text-[2.85rem] font-medium leading-[0.98] sm:text-[4.3rem] lg:text-[5rem]">{c.hero.heading}</h1>
+        <p class="mt-6 max-w-xl text-[1.06rem] leading-relaxed text-ivory/75 sm:text-lg">{c.hero.subheading}</p>
+        <p class="mt-7 inline-flex items-center gap-3 border-y border-gold/40 py-2.5 font-display text-[1.35rem] italic text-gold-soft">
+          {c.hero.priceNote}
+        </p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+          <a href="/packages" class="btn-gold sm:min-w-48">View Packages <ArrowRight size={17} aria-hidden="true" /></a>
+          <a href={whatsappUrl(b.contacts[0].whatsapp, buildWhatsAppMessage({}, b.name))} data-wa-dynamic target="_blank" rel="noopener" data-track="whatsapp_click" data-target="hero" class="btn-outline-light sm:min-w-48"><BrandIcon name="whatsapp" size={18} />Chat on WhatsApp</a>
+        </div>
+      </div>
+      <div id="quick-quote" class="scroll-mt-24 border border-white/12 bg-[#121110]/88 p-6 shadow-[0_30px_60px_-30px_rgba(0,0,0,.8)] backdrop-blur-sm sm:p-8">
+        <p class="eyebrow">Quick quote</p>
+        <h2 class="mt-2 font-display text-[2rem] leading-tight">Find the right package for your guest count</h2>
+        <p class="mb-6 mt-2 text-sm text-ivory/60">Packages start at Rs. {minPrice.toLocaleString('en-PK')} per person. Your details stay on this device until you send an inquiry.</p>
+        <QuickQuote client:visible eventTypes={eventTypes} tone="dark" />
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured packages -->
+  <section class="section" aria-labelledby="pk-h">
+    <div class="container-x">
+      <div class="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
+        <div class="max-w-2xl reveal">
+          <p class="eyebrow">Catering packages</p>
+          <h2 id="pk-h" class="h-section mt-3">{c.home.packagesHeading}</h2>
+          <p class="lede mt-4">{c.home.packagesIntro}</p>
+        </div>
+        <a href="/packages" class="link-gold inline-flex items-center gap-2 font-semibold text-ink">Compare all {packages.length} packages <ArrowRight size={17} aria-hidden="true" /></a>
+      </div>
+      <div class="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {featured.map((p) => <div class="reveal"><PackageCard pkg={p} business={b} /></div>)}
+      </div>
+    </div>
+  </section>
+
+  <!-- Services -->
+  <section class="section bg-sand/60" aria-labelledby="sv-h">
+    <div class="container-x">
+      <div class="max-w-2xl reveal">
+        <p class="eyebrow">What we cater</p>
+        <h2 id="sv-h" class="h-section mt-3">{c.home.servicesHeading}</h2>
+        <p class="lede mt-4">{c.home.servicesIntro}</p>
+      </div>
+      <ul class="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+        {services.map((s, i) => (
+          <li class="reveal">
+            <a href={`/services#${s.slug}`} class="group block">
+              <div class="img-zoom aspect-[4/3] overflow-hidden bg-sand">
+                <Img src={s.image} alt="" sizes="(min-width:1024px) 400px, (min-width:640px) 50vw, 100vw" width={640} height={480} class="h-full w-full object-cover" />
+              </div>
+              <div class="mt-5 flex items-baseline gap-3">
+                <span class="tnum font-display text-lg text-gold-deep">{String(i + 1).padStart(2, '0')}</span>
+                <h3 class="font-display text-[1.65rem] font-medium leading-tight text-ink group-hover:text-gold-deep">{s.title}</h3>
+              </div>
+              <p class="mt-2 leading-relaxed text-stone">{s.summary}</p>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Signature dishes -->
+  {signature.length > 0 && (
+    <section class="section marble on-dark text-ivory" aria-labelledby="sd-h">
+      <div class="container-x grid gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
+        <div class="reveal lg:sticky lg:top-28 lg:self-start">
+          <p class="eyebrow">Signature dishes</p>
+          <h2 id="sd-h" class="h-section mt-3">{c.home.dishesHeading}</h2>
+          <p class="lede mt-4">{c.home.dishesIntro}</p>
+          <a href="/custom-menu" class="btn-gold mt-8">Add them to your menu</a>
+        </div>
+        <ul class="divide-y divide-white/10 border-y border-white/10">
+          {signature.map((d) => (
+            <li class="reveal flex items-center gap-5 py-5">
+              <img src={optimizedUrl(d.image, 240)} alt="" width="112" height="84" loading="lazy" class="h-[84px] w-28 shrink-0 object-cover" />
+              <div>
+                <h3 class="font-display text-[1.6rem] leading-tight text-ivory">{d.name}</h3>
+                <p class="mt-1 text-sm leading-relaxed text-ivory/60">{d.description}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <!-- Custom menu teaser -->
+  <section class="section" aria-labelledby="cm-h">
+    <div class="container-x grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
+      <div class="img-zoom reveal relative aspect-[5/4] overflow-hidden bg-sand lg:order-2">
+        <Img src={c.home.menuTeaserImage} alt="Grilled kebabs and tikka for a custom catering menu" sizes="(min-width:1024px) 50vw, 100vw" width={1200} height={960} class="h-full w-full object-cover" />
+      </div>
+      <div class="reveal">
+        <p class="eyebrow">Custom menu</p>
+        <h2 id="cm-h" class="h-section mt-3">{c.home.menuTeaserHeading}</h2>
+        <p class="lede mt-5">{c.home.menuTeaserText}</p>
+        <ol class="mt-8 space-y-4">
+          {['Choose dishes from nine courses', 'Add your date and guest count', 'Send it to us for a quotation'].map((t, i) => (
+            <li class="flex items-center gap-4"><span class="tnum inline-flex h-9 w-9 items-center justify-center border border-gold text-sm font-semibold text-gold-deep">{i + 1}</span><span class="text-umber">{t}</span></li>
+          ))}
+        </ol>
+        <a href="/custom-menu" class="btn-ink mt-9">Build Your Menu <ArrowRight size={17} aria-hidden="true" /></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Real event gallery (shown only once real photos are added in the admin panel) -->
+  {gallery.length > 0 && (
+    <section class="section bg-sand/60" aria-labelledby="gl-h">
+      <div class="container-x">
+        <div class="flex flex-wrap items-end justify-between gap-6">
+          <div class="max-w-2xl reveal">
+            <p class="eyebrow">Gallery</p>
+            <h2 id="gl-h" class="h-section mt-3">{c.home.galleryHeading}</h2>
+            <p class="lede mt-4">{c.home.galleryIntro}</p>
+          </div>
+          <a href="/gallery" class="link-gold font-semibold text-ink">See the full gallery</a>
+        </div>
+        <ul class="mt-10 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {gallery.slice(0, 8).map((g, i) => (
+            <li class:list={['overflow-hidden bg-sand', i === 0 && 'col-span-2 row-span-2']}>
+              <img src={optimizedUrl(g.url, i === 0 ? 1000 : 600)} alt={g.alt} loading="lazy" width="600" height="600" class="aspect-square h-full w-full object-cover" />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <!-- Why choose us -->
+  <section class="section" aria-labelledby="wy-h">
+    <div class="container-x grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+      <div class="reveal">
+        <p class="eyebrow">Why Zauq-e-Taqreeb</p>
+        <h2 id="wy-h" class="h-section mt-3">{c.home.whyHeading}</h2>
+        <p class="mt-6 font-display text-2xl italic text-gold-deep">{b.tagline}</p>
+      </div>
+      <ol class="grid gap-x-10 gap-y-9 sm:grid-cols-2">
+        {c.home.whyItems.map((w, i) => (
+          <li class="reveal border-t border-line pt-5">
+            <span class="tnum font-display text-lg text-gold-deep">{String(i + 1).padStart(2, '0')}</span>
+            <h3 class="mt-1 font-display text-[1.55rem] text-ink">{w.title}</h3>
+            <p class="mt-2 leading-relaxed text-stone">{w.text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- Reviews (only real, published reviews) -->
+  {testimonials.length > 0 && (
+    <section class="section bg-sand/60" aria-labelledby="rv-h">
+      <div class="container-x">
+        <p class="eyebrow">Reviews</p>
+        <h2 id="rv-h" class="h-section mt-3">{c.home.reviewsHeading}</h2>
+        <ul class="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {testimonials.slice(0, 6).map((t) => (
+            <li class="flex flex-col border border-line bg-white p-7">
+              <p class="font-display text-[1.35rem] leading-snug text-ink">“{t.text}”</p>
+              <p class="mt-auto pt-6 text-sm font-semibold text-ink">{t.name}{t.eventType && <span class="font-normal text-stone"> · {t.eventType}</span>}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <!-- FAQ -->
+  <section class="section border-t border-line" aria-labelledby="fq-h">
+    <div class="container-x grid gap-10 lg:grid-cols-[0.7fr_1.3fr] lg:gap-20">
+      <div class="reveal">
+        <p class="eyebrow">Questions</p>
+        <h2 id="fq-h" class="h-section mt-3">Before you book</h2>
+        <p class="lede mt-4">Something else on your mind? Send us a message and our team will answer it.</p>
+        <a href="/contact" class="link-gold mt-6 inline-block font-semibold text-ink">Contact us</a>
+      </div>
+      <FaqList faqs={c.faqs} />
+    </div>
+  </section>
+
+  <CtaBand business={b} heading={c.home.ctaHeading} text={c.home.ctaText} image={c.home.ctaImage} />
+</BaseLayout>

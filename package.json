@@ -1,0 +1,51 @@
+{
+  "name": "zauq-e-taqreeb",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "seed": "tsx scripts/seed.ts",
+    "create-admin": "tsx scripts/create-admin.ts",
+    "email-worker": "tsx scripts/email-worker.ts",
+    "build:node": "ASTRO_ADAPTER=node astro build"
+  },
+  "dependencies": {
+    "@astrojs/node": "^11.2.1",
+    "@astrojs/react": "^7.1.10",
+    "@astrojs/vercel": "^12.0.2",
+    "@fontsource-variable/cormorant-garamond": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@lucide/astro": "^1.93.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.2",
+    "bcryptjs": "^3.0.3",
+    "cloudinary": "^2.12.0",
+    "lucide-react": "^1.93.0",
+    "mongoose": "^9.13.6",
+    "nodemailer": "^10.6.7",
+    "pdf-lib": "^1.17.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@sparticuz/chromium": "^158.0.1",
+    "@types/mailparser": "^3.9.0",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/smtp-server": "^3.5.13",
+    "mailparser": "^3.15.5",
+    "playwright-core": "^1.66.0",
+    "smtp-server": "^3.21.12",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3"
+  }
+}

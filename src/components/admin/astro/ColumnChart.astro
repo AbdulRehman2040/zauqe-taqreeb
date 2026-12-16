@@ -1,0 +1,32 @@
+---
+// A simple, accessible column chart drawn as SVG on the server.
+interface Point { label: string; value: number; title?: string }
+interface Props { data: Point[]; height?: number; tone?: string; valueLabel?: (v: number) => string; caption: string }
+const { data, height = 180, tone = '#a9873f', valueLabel = (v: number) => String(v), caption } = Astro.props;
+const max = Math.max(1, ...data.map((d) => d.value));
+const w = 100 / Math.max(1, data.length);
+const ticks = max < 2 ? [0, max] : [0, Math.round(max / 2), max];
+---
+<figure>
+  <figcaption class="sr-only">{caption}</figcaption>
+  <div class="flex gap-2">
+    <div class="flex flex-col justify-between pb-6 text-right text-[0.68rem] text-stone tnum" style={`height:${height}px`} aria-hidden="true">
+      {[...ticks].reverse().map((t) => <span>{valueLabel(t)}</span>)}
+    </div>
+    <div class="relative flex-1">
+      <div class="absolute inset-x-0 top-0 border-t border-dashed border-[#ece6da]" style={`top:0`}></div>
+      {ticks.length === 3 && <div class="absolute inset-x-0 border-t border-dashed border-[#ece6da]" style={`top:${(height - 24) / 2}px`}></div>}
+      <div class="relative flex items-end" style={`height:${height - 24}px`} role="list">
+        {data.map((d) => (
+          <div role="listitem" class="group flex h-full flex-col justify-end px-[3px]" style={`width:${w}%`} title={d.title ?? `${d.label}: ${valueLabel(d.value)}`}>
+            <span class="sr-only">{d.label}: {valueLabel(d.value)}</span>
+            <div class="rounded-t-sm transition-opacity group-hover:opacity-80" style={`height:${(d.value / max) * 100}%; min-height:${d.value ? 2 : 0}px; background:${tone}`}></div>
+          </div>
+        ))}
+      </div>
+      <div class="flex border-t border-[#ddd5c4] pt-1.5 text-[0.66rem] text-stone" aria-hidden="true">
+        {data.map((d) => <span class="truncate text-center" style={`width:${w}%`}>{d.label}</span>)}
+      </div>
+    </div>
+  </div>
+</figure>
