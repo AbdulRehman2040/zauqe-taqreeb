@@ -1,0 +1,40 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/site/PageHero.astro';
+import Img from '../components/site/Img.astro';
+import CtaBand from '../components/site/CtaBand.astro';
+import { loadPage } from '../lib/server/page';
+import { whatsappUrl, buildWhatsAppMessage } from '../lib/shared/whatsapp';
+
+const data = await loadPage(Astro);
+const { content: c, services } = data;
+const b = c.business;
+const site = (Astro.site?.toString() ?? Astro.url.origin).replace(/\/$/, '');
+const eventFor: Record<string, string> = { 'wedding-catering': 'Wedding', 'valima-catering': 'Valima', 'birthday-parties': 'Birthday', 'corporate-catering': 'Corporate Event', 'private-gatherings': 'Family Gathering' };
+const ld = services.map((s) => ({ '@context': 'https://schema.org', '@type': 'Service', name: s.title, serviceType: 'Catering', description: s.summary, areaServed: 'Karachi', provider: { '@id': `${site}/#business` }, url: `${site}/services#${s.slug}` }));
+---
+<BaseLayout data={data} title={c.seo.services.title} description={c.seo.services.description} path="/services" breadcrumbs={[{ name: 'Services', path: '/services' }]} jsonLd={ld}>
+  <PageHero eyebrow="Services" title="Catering for weddings, valimas, birthdays and more" intro={c.home.servicesIntro} crumbs={[{ name: 'Services', path: '/services' }]} image="/images/stock/corporate-catering-1200.webp" />
+  <section class="section">
+    <div class="container-x space-y-20 sm:space-y-28">
+      {services.map((s, i) => (
+        <article id={s.slug} class="grid scroll-mt-28 items-center gap-10 lg:grid-cols-2 lg:gap-20">
+          <div class:list={['img-zoom aspect-[4/3] overflow-hidden bg-sand', i % 2 === 1 && 'lg:order-2']}>
+            <Img src={s.image} alt={`${s.title} by ${b.name} in Karachi (illustrative photo)`} sizes="(min-width:1024px) 50vw, 100vw" width={1200} height={900} class="h-full w-full object-cover" />
+          </div>
+          <div>
+            <span class="tnum font-display text-xl text-gold-deep">{String(i + 1).padStart(2, '0')}</span>
+            <h2 class="mt-2 font-display text-[2.4rem] font-medium leading-tight text-ink sm:text-5xl">{s.title}</h2>
+            <p class="mt-4 text-lg text-umber">{s.summary}</p>
+            <p class="mt-4 leading-relaxed text-stone">{s.body}</p>
+            <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+              <a href="/packages" class="btn-ink">See packages</a>
+              <a href={whatsappUrl(b.contacts[0].whatsapp, buildWhatsAppMessage({ eventType: eventFor[s.slug] }, b.name))} target="_blank" rel="noopener" data-track="whatsapp_click" data-target={`service-${s.slug}`} class="btn-wa">Ask on WhatsApp</a>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+  <CtaBand business={b} heading={c.home.ctaHeading} text={c.home.ctaText} image={c.home.ctaImage} />
+</BaseLayout>

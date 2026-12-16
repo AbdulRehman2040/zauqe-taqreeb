@@ -1,0 +1,12 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import EmailCenter from '../../components/admin/EmailCenter';
+import { getPublicData } from '../../lib/server/content';
+import { env } from '../../lib/server/env';
+export const prerender = false;
+const { config } = await getPublicData();
+---
+<AdminLayout title="Email settings" active="email">
+  <EmailCenter client:only="react" isOwner={Astro.locals.admin?.user.role === 'owner'} recipients={config.email.recipients}
+    adminNotificationEmail={env.adminNotificationEmail ?? null} sendCustomerConfirmation={config.email.sendCustomerConfirmation} />
+</AdminLayout>

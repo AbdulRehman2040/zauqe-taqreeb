@@ -1,0 +1,258 @@
+// End-to-end checks against a running server (default http://127.0.0.1:4321) backed by a test database.
+// Needs: the server, MongoDB, and an SMTP sink on 127.0.0.1:2525 that saves mail to MAIL_DIR.
+// Usage: ADMIN_EMAIL=… ADMIN_PASSWORD=… node tests/api-e2e.mjs
+import fs from 'node:fs';
+import { spawn } from 'node:child_process';
+import mongoose from 'mongoose';
+
+const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:4321';
+const MAIL_DIR = process.env.MAIL_DIR ?? '/tmp/zet-test/mail';
+const FAIL_FLAG = process.env.SMTP_FAIL_FLAG ?? '/tmp/zet-test/smtp-fail';
+const results = [];
+const check = (name, ok, info = '') => { results.push({ name, ok: !!ok, info }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? `  (${info})` : ''}`); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let ipN = 10;
+const freshIp = () => `203.0.113.${ipN++}`;
+const key = () => `test-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+const mails = () => fs.readdirSync(MAIL_DIR).map((f) => fs.readFileSync(`${MAIL_DIR}/${f}`, 'utf8'));
+const decodeSubject = (raw) => {
+  const m = raw.match(/^Subject: (.*(?:\r\n[ \t].*)*)/m); if (!m) return '';
+  return m[1].replace(/\r\n[ \t]/g, ' ').replace(/=\?utf-8\?([BQ])\?([^?]*)\?=/gi, (_, enc, t) => enc.toUpperCase() === 'B' ? Buffer.from(t, 'base64').toString() : t.replace(/_/g, ' ').replace(/=([0-9A-F]{2})/gi, (__, h) => String.fromCharCode(parseInt(h, 16)))).replace(/\?=\s+=\?/g, '');
+};
+
+async function inquiry(body, { ip = freshIp(), base = BASE } = {}) {
+  const res = await fetch(`${base}/api/inquiries`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip, origin: base }, body: JSON.stringify(body) });
+  return { status: res.status, body: await res.json().catch(() => ({})) };
+}
+const sample = (over = {}) => ({ name: 'Ayesha Khan', phone: '0323 1234567', eventType: 'Valima', guests: 250, email: 'ayesha@example.test', eventDate: '2027-02-14', eventTime: '19:30', venue: 'Test Marquee', area: 'DHA', packageSlug: 'signature', preferredContact: 'WhatsApp', idempotencyKey: key(), startedAt: Date.now() - 60_000, utmSource: 'instagram', utmCampaign: 'winter-test', ...over });
+
+class Admin {
+  cookie = ''; csrf = '';
+  async login(email, password) {
+    const r = await fetch(`${BASE}/api/admin/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-forwarded-for': '198.51.100.1' }, body: JSON.stringify({ email, password }) });
+    this.cookie = (r.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');
+    const page = await fetch(`${BASE}/admin`, { headers: { cookie: this.cookie } }).then((x) => x.text());
+    this.csrf = page.match(/name="csrf-token" content="([^"]+)"/)?.[1] ?? '';
+    return r.status;
+  }
+  async call(path, { method = 'GET', body, csrf = true } = {}) {
+    const headers = { cookie: this.cookie, origin: BASE };
+    if (body !== undefined) headers['content-type'] = 'application/json';
+    if (csrf && method !== 'GET') headers['x-csrf-token'] = this.csrf;
+    const r = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    const type = r.headers.get('content-type') ?? '';
+    return { status: r.status, type, body: type.includes('json') ? await r.json() : Buffer.from(await r.arrayBuffer()) };
+  }
+}
+
+async function main() {
+  const db = await mongoose.connect(`${process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017'}/${process.env.MONGODB_DB_NAME ?? 'zauq_taqreeb_test'}`);
+  const col = (n) => db.connection.db.collection(n);
+  await col('rateLimits').deleteMany({});
+  fs.mkdirSync(MAIL_DIR, { recursive: true });
+  for (const f of fs.readdirSync(MAIL_DIR)) fs.unlinkSync(`${MAIL_DIR}/${f}`);
+  if (fs.existsSync(FAIL_FLAG)) fs.unlinkSync(FAIL_FLAG);
+
+  // ---------- customer journey ----------
+  const a = sample();
+  const r1 = await inquiry(a);
+  check('Inquiry is saved and gets a reference', r1.status === 201 && /^ZET-\d{4}-\d{5}$/.test(r1.body.reference ?? ''), `${r1.status} ${r1.body.reference}`);
+  const lead = await col('leads').findOne({ reference: r1.body.reference });
+  check('Phone number is normalised to 92…', lead?.phone === '923231234567', lead?.phone);
+  check('Package price comes from the database', lead?.packageSnapshot?.pricePerHead > 0 && lead?.estimatedAmount === lead.packageSnapshot.pricePerHead * 250, `${lead?.packageSnapshot?.pricePerHead} x 250 = ${lead?.estimatedAmount}`);
+  check('City defaults to Karachi and UTM source is kept', lead?.city === 'Karachi' && /instagram/i.test(lead?.source ?? lead?.utm?.source ?? ''), `${lead?.city} / ${lead?.source}`);
+  await sleep(1500);
+  const subjects = mails().map(decodeSubject);
+  check('Business gets the new inquiry email', subjects.some((s) => s === `New Catering Inquiry | Zauq-e-Taqreeb | ${r1.body.reference}`), subjects.join(' || '));
+  check('Customer gets the confirmation email', subjects.some((s) => s.startsWith("We've Received Your Inquiry | Zauq-e-Taqreeb")));
+  check('Customer email goes to the customer address', mails().some((m) => m.startsWith('X-Rcpt: ayesha@example.test')));
+
+  const dup = await inquiry({ ...a });
+  check('Sending the same form twice does not make a second lead', dup.body.duplicate === true && dup.body.reference === r1.body.reference && (await col('leads').countDocuments({ idempotencyKey: a.idempotencyKey })) === 1);
+  const forged = await inquiry(sample({ pricePerHead: 1, estimatedAmount: 5, packageSlug: 'signature' }));
+  const fl = await col('leads').findOne({ reference: forged.body.reference });
+  check('Prices sent by the browser are ignored', fl && fl.estimatedAmount === fl.packageSnapshot.pricePerHead * 250, String(fl?.estimatedAmount));
+  const bad = await inquiry(sample({ name: '', phone: '12345' }));
+  check('Missing name and bad phone are refused with field messages', bad.status === 422 && bad.body.fieldErrors?.name && bad.body.fieldErrors?.phone);
+  const bot = await inquiry(sample({ website: 'http://spam.example' }));
+  check('Honeypot field blocks bots', bot.status === 400 && !bot.body.ok);
+  const fast = await inquiry(sample({ startedAt: Date.now() }));
+  check('Forms sent too fast are refused', fast.status === 400);
+  const inj = await inquiry(sample({ packageSlug: { $ne: null } }));
+  check('Objects in place of text are refused (NoSQL injection)', inj.status === 422);
+  const goneDish = await inquiry(sample({ packageSlug: undefined, customDishes: ['Mutton Biryani', 'Made Up Dish <script>'] }));
+  const gl = await col('leads').findOne({ reference: goneDish.body.reference });
+  check('Custom menu keeps only real dishes', gl && !gl.customDishes.some((d) => /Made Up/.test(d)), JSON.stringify(gl?.customDishes));
+  const ip = freshIp(); let last;
+  for (let i = 0; i < 6; i++) last = await inquiry(sample(), { ip });
+  check('Rate limit stops floods from one connection', last.status === 429);
+
+  // ---------- email failure and retry ----------
+  fs.writeFileSync(FAIL_FLAG, '1');
+  const ef = await inquiry(sample({ email: 'retry@example.test' }));
+  check('Lead is still saved when email fails', ef.status === 201 && !!(await col('leads').findOne({ reference: ef.body.reference })));
+  const failedJobs = await col('emailLogs').find({ 'related.reference': ef.body.reference }).toArray();
+  check('Failed emails are kept for retry with the error', failedJobs.length >= 1 && failedJobs.every((j) => j.status !== 'sent' && j.lastError), failedJobs.map((j) => `${j.status}:${j.lastError}`).join(' | '));
+  fs.unlinkSync(FAIL_FLAG);
+
+  // ---------- database failure ----------
+  const dead = spawn(process.execPath, ['--env-file=.env', 'dist/server/entry.mjs'], { env: { ...process.env, PORT: '4399', HOST: '127.0.0.1', MONGODB_URI: 'mongodb://127.0.0.1:27999' }, stdio: 'ignore' });
+  await sleep(2500);
+  const dbFail = await inquiry(sample(), { base: 'http://127.0.0.1:4399' });
+  check('When the database is down the form does not report success', dbFail.status >= 500 && dbFail.body.ok === false, `${dbFail.status} ${dbFail.body.error}`);
+  dead.kill();
+
+  // ---------- admin security ----------
+  const anon = await fetch(`${BASE}/api/admin/leads`);
+  check('Admin API refuses requests without sign-in', anon.status === 401);
+  const anonPage = await fetch(`${BASE}/admin/leads`, { redirect: 'manual' });
+  check('Admin pages redirect to sign-in', anonPage.status === 302 && /\/admin\/login/.test(anonPage.headers.get('location') ?? ''));
+  const reg = await fetch(`${BASE}/api/admin/staff`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: '{"name":"x","email":"x@x.x","password":"abc123456789"}' });
+  check('No public registration', reg.status === 401);
+  const wrong = new Admin();
+  const statuses = [];
+  for (let i = 0; i < 7; i++) statuses.push(await fetch(`${BASE}/api/admin/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-forwarded-for': `192.0.2.${i}` }, body: JSON.stringify({ email: 'nobody@example.test', password: 'wrong-password-1' }) }).then((x) => x.status));
+  check('Sign-in is rate limited', statuses.slice(0, 6).every((s) => s === 401) && statuses[6] === 429, statuses.join(','));
+  void wrong;
+
+  const ad = new Admin();
+  check('Owner can sign in', (await ad.login(process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD)) === 200 && ad.csrf.length > 10);
+  const cookieFlags = await fetch(`${BASE}/api/admin/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-forwarded-for': '198.51.100.2' }, body: JSON.stringify({ email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD }) }).then((x) => x.headers.getSetCookie().join(';'));
+  check('Session cookie is HttpOnly and SameSite', /HttpOnly/i.test(cookieFlags) && /SameSite=(Lax|Strict)/i.test(cookieFlags), cookieFlags.replace(/=[^;]{20,}/, '=…'));
+  const noCsrf = await ad.call('/api/admin/leads', { method: 'POST', body: { name: 'x' }, csrf: false });
+  check('Changes without the security token are refused (CSRF)', noCsrf.status === 403);
+  const cross = await fetch(`${BASE}/api/admin/leads`, { method: 'POST', headers: { cookie: ad.cookie, origin: 'https://evil.example', 'x-csrf-token': ad.csrf, 'content-type': 'application/json' }, body: '{}' });
+  check('Requests from other websites are refused', cross.status === 403);
+
+  // ---------- admin: leads ----------
+  const list = await ad.call(`/api/admin/leads?q=${r1.body.reference}`);
+  check('New inquiry appears in the leads list', list.body.items?.[0]?.reference === r1.body.reference);
+  const leadId = list.body.items[0].id;
+  const st = await ad.call(`/api/admin/leads/${leadId}`, { method: 'PATCH', body: { status: 'Contacted', followUpAt: new Date(Date.now() - 86400_000).toISOString() } });
+  check('Lead status and follow-up date can be changed', st.status === 200);
+  const note = await ad.call(`/api/admin/leads/${leadId}/notes`, { method: 'POST', body: { text: 'Called, wants a tasting.' } });
+  check('Notes can be added', note.status === 200 || note.status === 201);
+  const detail = await ad.call(`/api/admin/leads/${leadId}`);
+  const tl = detail.body.lead?.timeline ?? detail.body.timeline ?? [];
+  check('Timeline records the changes', tl.some((t) => t.type === 'status') && tl.some((t) => t.type === 'note'), tl.map((t) => t.type).join(','));
+  const overdue = await ad.call('/api/admin/leads?followUp=overdue');
+  check('Overdue follow-ups can be filtered', overdue.body.items?.some((l) => l.id === leadId));
+  const q = await ad.call(`/api/admin/leads/${leadId}/quotation`, { method: 'PUT', body: { pricePerHead: 1100, guests: 250, items: ['Chicken Biryani', 'Qorma', 'Naan'], additionalCharges: [{ label: 'Live BBQ', amount: 15000 }], discount: 5000, validDays: 7, notes: 'Test quotation' } });
+  check('Quotation can be saved', q.status === 200, JSON.stringify(q.body).slice(0, 200));
+  const qpdf = await ad.call(`/api/admin/leads/${leadId}/quotation`);
+  check('Quotation PDF downloads', qpdf.type.includes('pdf') && qpdf.body.slice(0, 4).toString() === '%PDF');
+  const qmail = await ad.call(`/api/admin/leads/${leadId}/quotation`, { method: 'POST', body: {} });
+  check('Quotation can be emailed', qmail.status === 200, JSON.stringify(qmail.body).slice(0, 200));
+  const csv = await fetch(`${BASE}/api/admin/leads?q=${r1.body.reference}&format=csv`, { headers: { cookie: ad.cookie } });
+  const csvText = await csv.text();
+  check('Leads export as CSV', csv.headers.get('content-type')?.includes('csv') && csvText.includes(r1.body.reference), `${csv.status} ${csv.headers.get('content-type')} ${csvText.slice(0, 120)}`);
+  check('CSV export guards against formula injection', !/\n[=+\-@]/.test(csvText.replace(/\r/g, '')));
+
+  // ---------- admin: convert to booking, payments ----------
+  const pk = (await ad.call('/api/admin/catalog/packages')).body.items.find((p) => p.slug === 'signature');
+  const conv = await ad.call(`/api/admin/leads/${leadId}/convert`, { method: 'POST', body: { customerName: 'Ayesha Khan', phone: '03231234567', email: 'ayesha@example.test', eventType: 'Valima', eventDate: '2027-02-14', eventTime: '19:30', venue: 'Test Marquee', guests: 250, packageSlug: pk.slug, packageName: pk.name, pricePerHead: pk.pricePerHead, items: pk.items, additionalCharges: [{ label: 'Live BBQ', amount: 15000 }], discount: 5000, status: 'Confirmed', sendConfirmation: true } });
+  check('Lead converts to a booking', conv.status === 201 || conv.status === 200, JSON.stringify(conv.body).slice(0, 240));
+  const bookingId = conv.body.id ?? conv.body.booking?.id;
+  const b = await ad.call(`/api/admin/bookings/${bookingId}`);
+  const bk = b.body.booking ?? b.body;
+  check('Booking total is worked out on the server', bk.total === pk.pricePerHead * 250 + 15000 - 5000, `${bk.total}`);
+  const after = await ad.call(`/api/admin/leads/${leadId}`);
+  check('Lead is marked Confirmed after conversion', (after.body.lead ?? after.body).status === 'Confirmed');
+  const pay = await ad.call(`/api/admin/bookings/${bookingId}/payments`, { method: 'POST', body: { amount: 100000, method: 'Bank Transfer', receivedAt: new Date().toISOString().slice(0, 10), note: 'Advance', sendReceipt: true } });
+  check('Payment can be recorded', pay.status === 201 || pay.status === 200, JSON.stringify(pay.body).slice(0, 200));
+  const b2 = (await ad.call(`/api/admin/bookings/${bookingId}`)).body;
+  const bk2 = b2.booking ?? b2;
+  check('Balance and payment status update', bk2.amountPaid === 100000 && bk2.balance === bk2.total - 100000 && bk2.paymentStatus === 'Partially Paid', `${bk2.amountPaid}/${bk2.balance}/${bk2.paymentStatus}`);
+  for (const kind of ['quotation', 'confirmation', 'invoice']) {
+    const pdf = await ad.call(`/api/admin/bookings/${bookingId}/pdf?kind=${kind}`);
+    check(`Booking ${kind} PDF downloads`, pdf.type.includes('pdf') && pdf.body.slice(0, 4).toString() === '%PDF');
+  }
+  const pk2 = await ad.call(`/api/admin/catalog/packages/${pk.id}`, { method: 'PATCH', body: { pricePerHead: pk.pricePerHead + 100 } });
+  const bk3 = (await ad.call(`/api/admin/bookings/${bookingId}`)).body;
+  check('Changing a package price keeps the booking price', pk2.status === 200 && (bk3.booking ?? bk3).pricePerHead === pk.pricePerHead);
+  await ad.call(`/api/admin/catalog/packages/${pk.id}`, { method: 'PATCH', body: { pricePerHead: pk.pricePerHead } });
+  const pubPage = await fetch(`${BASE}/packages/signature`).then((x) => x.text());
+  check('Website reads package prices from the database', pubPage.includes(pk.pricePerHead.toLocaleString('en-PK')) || pubPage.includes(String(pk.pricePerHead)));
+
+  // ---------- email retry from admin ----------
+  const fjs = await col('emailLogs').find({ 'related.reference': ef.body.reference, status: { $ne: 'sent' } }).toArray();
+  const rts = [];
+  for (const fj of fjs) rts.push(await ad.call(`/api/admin/email/${fj._id}/retry`, { method: 'POST' }));
+  check('Failed emails send when retried', rts.length > 0 && rts.every((rt) => rt.body.ok === true), JSON.stringify(rts.map((r) => r.body)));
+  const proc = await ad.call('/api/admin/email/process', { method: 'POST' });
+  check('Email queue can be run from the panel', proc.status === 200);
+  const pending = await col('emailLogs').countDocuments({ status: { $in: ['pending', 'failed'] }, 'related.reference': ef.body.reference });
+  check('No emails for the failed inquiry are left unsent', pending === 0, String(pending));
+  const em = await ad.call('/api/admin/email');
+  check('Email history hides the SMTP password', !JSON.stringify(em.body).includes(process.env.SMTP_PASS ?? '§§none§§') && /•••/.test(em.body.smtp?.user ?? ''));
+  const prev = await ad.call('/api/admin/email/preview?template=quotation');
+  check('Email templates can be previewed', prev.body.templates?.length >= 7 && prev.body.html?.includes('Zauq'));
+
+  // ---------- catalogue, content, settings ----------
+  const dish = await ad.call('/api/admin/catalog/dishes', { method: 'POST', body: { name: `Test Kheer ${Date.now()}`, category: 'desserts', pricePerPerson: null, available: true } });
+  check('Dish can be added', dish.status === 201, JSON.stringify(dish.body).slice(0, 200));
+  const dishGone = await ad.call(`/api/admin/catalog/dishes/${dish.body.id ?? dish.body.item?.id}`, { method: 'DELETE' });
+  check('Dish can be deleted', dishGone.status === 200);
+  const dupPkg = await ad.call('/api/admin/catalog/packages-duplicate', { method: 'POST', body: { id: pk.id } });
+  check('Package can be duplicated', dupPkg.status === 201 || dupPkg.status === 200);
+  const gal = await ad.call('/api/admin/catalog/gallery', { method: 'POST', body: { url: 'javascript:alert(1)', alt: 'x' } });
+  check('Gallery refuses unsafe image addresses', gal.status === 422);
+  const content = (await ad.call('/api/admin/content')).body;
+  const draft = { ...content.draft, hero: { ...content.draft.hero, heading: 'Test heading for preview' } };
+  const saveDraft = await ad.call('/api/admin/content', { method: 'PUT', body: draft });
+  const live = await fetch(`${BASE}/`).then((x) => x.text());
+  const prevPage = await fetch(`${BASE}/?preview=${saveDraft.body.previewToken}`).then((x) => x.text());
+  check('Draft shows in preview but not on the live site', saveDraft.status === 200 && prevPage.includes('Test heading for preview') && !live.includes('Test heading for preview'), `${saveDraft.status} ${JSON.stringify(saveDraft.body).slice(0, 300)} preview:${prevPage.includes('Test heading')} live:${live.includes('Test heading')}`);
+  const disc = await ad.call('/api/admin/content', { method: 'POST', body: { action: 'discard' } });
+  check('Draft can be discarded', disc.status === 200);
+  const set = (await ad.call('/api/admin/settings')).body;
+  const badSet = await ad.call('/api/admin/settings', { method: 'PUT', body: { ...set.config, analytics: { ga4Id: 'bad', metaPixelId: '' } } });
+  check('Settings check tracking IDs', badSet.status === 422);
+  const an = await ad.call(`/api/admin/analytics?from=${new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10)}&to=${new Date().toISOString().slice(0, 10)}`);
+  check('Analytics report loads and counts inquiries', an.status === 200 && an.body.totals.leads >= 1, `leads ${an.body.totals?.leads}`);
+  const act = await ad.call('/api/admin/activity');
+  check('Activity log records admin actions', act.body.items?.some((i) => i.action === 'lead_updated'));
+  // ---------- staff accounts, roles and password reset ----------
+  const staffEmail = `staff-${Date.now()}@example.test`;
+  const mk = await ad.call('/api/admin/staff', { method: 'POST', body: { name: 'Test Staff', email: staffEmail, role: 'staff', password: `Start${Date.now()}x` } });
+  check('Owner can add a staff account', mk.status === 201);
+  const weak = await ad.call('/api/admin/staff', { method: 'POST', body: { name: 'Weak', email: `weak-${Date.now()}@example.test`, role: 'staff', password: 'short' } });
+  check('Weak passwords are refused', weak.status === 422);
+  for (const f of fs.readdirSync(MAIL_DIR)) fs.unlinkSync(`${MAIL_DIR}/${f}`);
+  const forgotReal = await fetch(`${BASE}/api/admin/auth/forgot`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-forwarded-for': '198.51.100.9' }, body: JSON.stringify({ email: staffEmail }) });
+  const forgotFake = await fetch(`${BASE}/api/admin/auth/forgot`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-forwarded-for': '198.51.100.9' }, body: JSON.stringify({ email: 'nobody@example.test' }) });
+  const [fr, ff] = [await forgotReal.json(), await forgotFake.json()];
+  check('Password reset gives the same answer for unknown emails', forgotReal.status === forgotFake.status && JSON.stringify(fr) === JSON.stringify(ff));
+  await sleep(800);
+  const resetMail = mails().find((m) => m.includes(staffEmail.split('@')[0]) || /reset-password\?token=/.test(m.replace(/=\r\n/g, '')));
+  const token = resetMail?.replace(/=\r\n/g, '').replace(/=3D/g, '=').match(/reset-password\?token=([A-Za-z0-9_-]+)/)?.[1];
+  check('Password reset email is sent with a link', !!token);
+  const newPw = `Reset${Date.now()}y`;
+  const rs = await fetch(`${BASE}/api/admin/auth/reset`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: JSON.stringify({ token, password: newPw }) });
+  check('Password can be reset with the link', rs.status === 200);
+  const rs2 = await fetch(`${BASE}/api/admin/auth/reset`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: JSON.stringify({ token, password: newPw + 'z' }) });
+  check('A reset link works only once', rs2.status >= 400);
+  const st2 = new Admin();
+  check('Staff can sign in with the new password', (await st2.login(staffEmail, newPw)) === 200);
+  const stSet = await st2.call('/api/admin/settings', { method: 'PUT', body: set.config });
+  const stStaff = await st2.call('/api/admin/staff', { method: 'POST', body: { name: 'X', email: 'x2@example.test', role: 'owner', password: 'abcdefghij12' } });
+  const stAct = await st2.call('/api/admin/activity');
+  check('Staff cannot change settings, add accounts or read the activity log', stSet.status === 403 && stStaff.status === 403 && stAct.status === 403, `${stSet.status} ${stStaff.status} ${stAct.status}`);
+  const stLeads = await st2.call('/api/admin/leads');
+  check('Staff can work on leads', stLeads.status === 200);
+  const staffId = (await ad.call('/api/admin/staff')).body.items.find((x) => x.email === staffEmail).id;
+  await ad.call(`/api/admin/staff/${staffId}`, { method: 'PATCH', body: { active: false } });
+  check('Turning off an account signs it out at once', (await st2.call('/api/admin/leads')).status === 401);
+  const sign = await ad.call('/api/admin/uploads/sign', { method: 'POST', body: { folder: 'gallery' } });
+  check('Upload signing answers clearly when Cloudinary is not set up', sign.status === 503 || sign.status === 200, `${sign.status} ${sign.body.error ?? ''}`);
+
+  const out = await ad.call('/api/admin/auth/logout', { method: 'POST' });
+  const afterOut = await ad.call('/api/admin/leads');
+  check('Logout ends the session', out.status === 200 && afterOut.status === 401);
+
+  await mongoose.disconnect();
+  const failed = results.filter((r) => !r.ok);
+  console.log(`\n${results.length - failed.length}/${results.length} passed`);
+  process.exit(failed.length ? 1 : 0);
+}
+main().catch((e) => { console.error(e); process.exit(2); });

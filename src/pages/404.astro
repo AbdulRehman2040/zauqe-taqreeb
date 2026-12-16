@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { loadPage } from '../lib/server/page';
+const data = await loadPage(Astro);
+Astro.response.status = 404;
+const b = data.content.business;
+---
+<BaseLayout data={data} title={`Page not found | ${b.name}`} description="This page could not be found." path="/404" noindex>
+  <section class="marble on-dark text-ivory">
+    <div class="container-x py-28 text-center sm:py-36">
+      <p class="eyebrow">404</p>
+      <h1 class="mt-4 font-display text-5xl font-medium sm:text-7xl">This page is not on the menu</h1>
+      <p class="mx-auto mt-5 max-w-lg text-lg text-ivory/70">The link may be old or mistyped. Our packages and custom menu are a good place to start.</p>
+      <div class="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+        <a href="/packages" class="btn-gold">See packages</a>
+        <a href="/" class="btn-outline-light">Back to home</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

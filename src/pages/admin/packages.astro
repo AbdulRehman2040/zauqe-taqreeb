@@ -1,0 +1,9 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import ResourceManager from '../../components/admin/ResourceManager';
+import { GALLERY_CATEGORIES } from '../../lib/shared/constants';
+export const prerender = false;
+---
+<AdminLayout title="Packages" active="packages">
+  <ResourceManager client:only="react" resource="packages" title="Packages" sub="The six set menus shown on the website. Changes appear on the site within a minute, with no redeploy." galleryCategories={[...GALLERY_CATEGORIES]} />
+</AdminLayout>

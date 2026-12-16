@@ -1,0 +1,8 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { CustomerDetail } from '../../../components/admin/Customers';
+export const prerender = false;
+const id = Astro.params.id ?? '';
+if (!/^[a-f\d]{24}$/i.test(id)) return Astro.redirect('/admin/customers');
+---
+<AdminLayout title="Customer" active="customers"><CustomerDetail client:only="react" id={id} /></AdminLayout>

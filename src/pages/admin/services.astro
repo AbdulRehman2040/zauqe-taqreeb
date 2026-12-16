@@ -1,0 +1,9 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import ResourceManager from '../../components/admin/ResourceManager';
+import { GALLERY_CATEGORIES } from '../../lib/shared/constants';
+export const prerender = false;
+---
+<AdminLayout title="Services" active="services">
+  <ResourceManager client:only="react" resource="services" title="Services" sub="Event types listed on the Services page." galleryCategories={[...GALLERY_CATEGORIES]} />
+</AdminLayout>

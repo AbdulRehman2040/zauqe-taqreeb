@@ -1,0 +1,62 @@
+---
+import { Mail, Phone, MapPin } from '@lucide/astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/site/PageHero.astro';
+import BrandIcon from '../components/site/BrandIcon.astro';
+import FaqList from '../components/site/FaqList.astro';
+import InquiryForm from '../components/islands/InquiryForm.tsx';
+import { loadPage } from '../lib/server/page';
+import { eventTypes } from '../data/business';
+import { whatsappUrl, telUrl, buildWhatsAppMessage } from '../lib/shared/whatsapp';
+
+const data = await loadPage(Astro);
+const { content: c, packages } = data;
+const b = c.business;
+const pkgs = packages.map(({ slug, number, name, pricePerHead, minGuests, items, highlights, summary, image, menuCard, featured }) => ({ slug, number, name, pricePerHead, minGuests, items, highlights, summary, image, menuCard, featured }));
+const ld = { '@context': 'https://schema.org', '@type': 'ContactPage', name: `Contact ${b.name}`, url: `${(Astro.site?.toString() ?? Astro.url.origin).replace(/\/$/, '')}/contact` };
+---
+<BaseLayout data={data} title={c.seo.contact.title} description={c.seo.contact.description} path="/contact" breadcrumbs={[{ name: 'Contact', path: '/contact' }]} jsonLd={[ld]}>
+  <PageHero eyebrow="Contact" title="Get a catering quote" intro="Tell us about your event in three short steps. We will reply with availability and a quotation, usually on WhatsApp." crumbs={[{ name: 'Contact', path: '/contact' }]} />
+  <section class="section-tight pb-28 sm:pb-24">
+    <div class="container-x grid gap-12 lg:grid-cols-[1.5fr_1fr] lg:gap-16">
+      <div id="quote" class="scroll-mt-28">
+        <InquiryForm client:load packages={pkgs} eventTypes={eventTypes} contacts={b.contacts} businessName={b.name} />
+      </div>
+      <aside class="space-y-8">
+        <div>
+          <h2 class="font-display text-3xl text-ink">Prefer to talk?</h2>
+          <p class="mt-2 text-stone">Call or message either of us directly.</p>
+          <ul class="mt-6 space-y-4">
+            {b.contacts.map((p) => (
+              <li class="card-line p-5">
+                <p class="font-display text-2xl text-ink">{p.name}</p>
+                <p class="tnum text-stone">{p.phone}</p>
+                <div class="mt-4 flex flex-wrap gap-2">
+                  <a href={telUrl(p.phone)} class="btn-outline btn-sm" data-track="phone_click" data-target="contact"><Phone size={16} aria-hidden="true" />Call</a>
+                  <a href={whatsappUrl(p.whatsapp, buildWhatsAppMessage({}, b.name))} data-wa-dynamic target="_blank" rel="noopener" class="btn-wa btn-sm" data-track="whatsapp_click" data-target="contact"><BrandIcon name="whatsapp" size={16} />WhatsApp</a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <ul class="space-y-3 text-umber">
+          <li class="flex items-center gap-3"><Mail size={18} class="text-gold-deep" aria-hidden="true" /><a href={`mailto:${b.email}`} class="link-gold">{b.email}</a></li>
+          <li class="flex items-center gap-3"><MapPin size={18} class="text-gold-deep" aria-hidden="true" />Catering across {b.city}, {b.country}</li>
+        </ul>
+        <div class="flex gap-3">
+          <a href={b.social.instagram} target="_blank" rel="noopener" aria-label="Instagram" class="grid h-11 w-11 place-items-center border border-line text-umber hover:border-gold hover:text-gold-deep"><BrandIcon name="instagram" size={18} /></a>
+          <a href={b.social.facebook} target="_blank" rel="noopener" aria-label="Facebook" class="grid h-11 w-11 place-items-center border border-line text-umber hover:border-gold hover:text-gold-deep"><BrandIcon name="facebook" size={18} /></a>
+          <a href={b.social.tiktok} target="_blank" rel="noopener" aria-label="TikTok" class="grid h-11 w-11 place-items-center border border-line text-umber hover:border-gold hover:text-gold-deep"><BrandIcon name="tiktok" size={18} /></a>
+        </div>
+      </aside>
+    </div>
+  </section>
+  {c.faqs.length > 0 && (
+    <section class="section-tight border-t border-line">
+      <div class="container-x max-w-3xl">
+        <h2 class="h-section">Questions before you book</h2>
+        <div class="mt-8"><FaqList faqs={c.faqs} /></div>
+      </div>
+    </section>
+  )}
+</BaseLayout>

@@ -1,0 +1,9 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import ResourceManager from '../../components/admin/ResourceManager';
+import { GALLERY_CATEGORIES } from '../../lib/shared/constants';
+export const prerender = false;
+---
+<AdminLayout title="Testimonials" active="testimonials">
+  <ResourceManager client:only="react" resource="testimonials" title="Testimonials" sub="Customer reviews, shown on the home page once published." galleryCategories={[...GALLERY_CATEGORIES]} />
+</AdminLayout>

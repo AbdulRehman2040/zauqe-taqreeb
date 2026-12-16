@@ -1,0 +1,35 @@
+/* Admin panel styles. Loaded only by admin pages, on top of the site theme. */
+@reference "./global.css";
+
+@layer components {
+  .adm-body { @apply bg-[#f5f3ee] text-umber; }
+  .adm-card { @apply rounded-md border border-[#e7e1d4] bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)]; }
+  .adm-card-pad { @apply p-5; }
+  .adm-h1 { @apply font-display text-[2rem] leading-tight font-semibold text-ink; }
+  .adm-h2 { @apply text-[0.95rem] font-semibold text-ink; }
+  .adm-label { @apply mb-1 block text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-stone; }
+  .adm-input { @apply block w-full rounded border border-[#ddd5c4] bg-white px-3 py-2 text-[0.92rem] text-ink placeholder:text-stone/50 focus:border-gold-deep focus:outline-none focus:ring-2 focus:ring-gold/25 disabled:bg-[#f5f3ee]; }
+  .adm-input[aria-invalid="true"] { @apply border-red-700; }
+  .adm-btn, .adm-btn-primary, .adm-btn-dark, .adm-btn-danger, .adm-btn-ghost { @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded px-3.5 text-[0.85rem] font-semibold whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-50; }
+  .adm-btn { @apply border border-[#ddd5c4] bg-white text-ink hover:border-gold-deep; }
+  .adm-btn-primary { @apply bg-gold text-ink hover:bg-gold-soft; }
+  .adm-btn-dark { @apply bg-ink text-ivory hover:bg-charcoal; }
+  .adm-btn-danger { @apply border border-red-200 bg-white text-red-800 hover:bg-red-50; }
+  .adm-btn-ghost { @apply text-stone hover:bg-black/5 hover:text-ink; }
+  .adm-table { @apply w-full border-collapse text-left text-[0.88rem]; }
+  .adm-table th { @apply border-b border-[#ece6da] bg-[#faf8f3] px-3 py-2.5 text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-stone; }
+  .adm-table td { @apply border-b border-[#f0ebe1] px-3 py-2.5 align-top; }
+  .adm-table tbody tr:hover td { @apply bg-[#fcfbf8]; }
+  .adm-badge { @apply inline-flex items-center rounded-full px-2 py-0.5 text-[0.72rem] font-semibold whitespace-nowrap; }
+  .adm-muted { @apply text-[0.82rem] text-stone; }
+  .adm-tab { @apply border-b-2 border-transparent px-3 py-2 text-sm font-semibold text-stone hover:text-ink; }
+  .adm-tab[aria-selected="true"] { @apply border-gold-deep text-ink; }
+}
+
+.adm-nav a[aria-current="page"] { background: rgb(212 175 103 / 0.12); color: #e7cb8b; }
+.adm-nav a[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; background: #d4af67; border-radius: 0 2px 2px 0; }
+dialog.adm-dialog::backdrop { background: rgb(11 11 11 / 0.45); }
+@media print {
+  .adm-noprint { display: none !important; }
+  .adm-main { margin: 0 !important; padding: 0 !important; }
+}

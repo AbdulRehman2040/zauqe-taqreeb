@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/site/PageHero.astro';
+import MenuBuilder from '../components/islands/MenuBuilder.tsx';
+import { loadPage } from '../lib/server/page';
+import { eventTypes } from '../data/business';
+
+const data = await loadPage(Astro);
+const { content: c, dishes, categories } = data;
+const b = c.business;
+const dishList = dishes.map(({ slug, name, description, category, image, pricePerPerson }) => ({ slug, name, description, category, image, pricePerPerson }));
+---
+<BaseLayout data={data} title={c.seo.customMenu.title} description={c.seo.customMenu.description} path="/custom-menu" breadcrumbs={[{ name: 'Custom Menu', path: '/custom-menu' }]}>
+  <PageHero eyebrow="Custom menu" title={c.home.menuTeaserHeading} intro="Choose the dishes you want, course by course. When you are happy with your menu, send it to us on WhatsApp or request a written quotation." crumbs={[{ name: 'Custom Menu', path: '/custom-menu' }]} image={c.home.menuTeaserImage} />
+  <section class="pb-28 pt-4 sm:pb-24">
+    <div class="container-x">
+      <MenuBuilder client:load dishes={dishList} categories={categories} eventTypes={eventTypes} contact={b.contacts[0]} businessName={b.name} />
+      <noscript>
+        {categories.map((cat) => (
+          <div class="mt-8"><h2 class="font-display text-3xl">{cat.name}</h2><ul>{dishes.filter((d) => d.category === cat.slug).map((d) => <li>{d.name}</li>)}</ul></div>
+        ))}
+        <p class="mt-8">Send the dishes you would like on WhatsApp to {b.contacts[0].phone}.</p>
+      </noscript>
+    </div>
+  </section>
+</BaseLayout>

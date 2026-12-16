@@ -1,0 +1,10 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import AuthForm from '../../components/admin/AuthForm';
+export const prerender = false;
+const raw = Astro.url.searchParams.get('next') ?? '/admin';
+const next = raw.startsWith('/admin') && !raw.startsWith('//') ? raw : '/admin';
+---
+<AdminLayout title="Sign in" bare>
+  <AuthForm client:only="react" mode="login" next={next} />
+</AdminLayout>

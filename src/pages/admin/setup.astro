@@ -1,0 +1,19 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { dbConfigured } from '../../lib/server/db';
+export const prerender = false;
+if (dbConfigured()) return Astro.redirect('/admin');
+---
+<AdminLayout title="Setup needed" bare>
+  <div class="w-full max-w-lg rounded-lg bg-white p-7 shadow-2xl">
+    <h1 class="font-display text-2xl font-semibold text-ink">The admin panel needs its database</h1>
+    <p class="mt-3 text-sm text-stone">Add these settings to the server (on Vercel: Project Settings → Environment Variables), redeploy, then create the first admin account.</p>
+    <ol class="mt-4 list-decimal space-y-2 pl-5 text-sm text-umber">
+      <li><code class="rounded bg-sand px-1">MONGODB_URI</code>: the connection string from MongoDB Atlas.</li>
+      <li><code class="rounded bg-sand px-1">MONGODB_DB_NAME</code>: the database name, for example <code>zauq_taqreeb</code>.</li>
+      <li><code class="rounded bg-sand px-1">SESSION_SECRET</code>: a long random string.</li>
+      <li>Run <code class="rounded bg-sand px-1">npm run seed</code> and <code class="rounded bg-sand px-1">npm run create-admin</code> from a computer that has the same settings.</li>
+    </ol>
+    <p class="mt-4 text-sm text-stone">The full list is in <code>README.md</code> and <code>.env.example</code>.</p>
+  </div>
+</AdminLayout>

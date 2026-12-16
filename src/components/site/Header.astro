@@ -1,0 +1,99 @@
+---
+import { Menu, X, Phone } from '@lucide/astro';
+import BrandIcon from './BrandIcon.astro';
+import { whatsappUrl, telUrl, buildWhatsAppMessage } from '../../lib/shared/whatsapp';
+import type { Business } from '../../data/business';
+interface Props { business: Business; path: string; tone?: 'dark' | 'light' }
+const { business: b, path, tone = 'dark' } = Astro.props;
+const nav = [
+  { href: '/', label: 'Home' },
+  { href: '/packages', label: 'Packages' },
+  { href: '/custom-menu', label: 'Custom Menu' },
+  { href: '/services', label: 'Services' },
+  { href: '/gallery', label: 'Gallery' },
+  { href: '/about', label: 'About Us' },
+  { href: '/contact', label: 'Contact' },
+];
+const isActive = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`));
+const primary = b.contacts[0];
+const dark = tone === 'dark';
+---
+<header data-header data-tone={tone} class:list={['sticky top-0 z-50 border-b transition-colors duration-300', dark ? 'border-white/10 bg-ink/95 text-ivory backdrop-blur supports-[backdrop-filter]:bg-ink/85' : 'border-line bg-ivory/95 text-ink backdrop-blur']}>
+  <div class="container-x flex h-[72px] items-center justify-between gap-6">
+    <a href="/" class="group flex shrink-0 items-center gap-3" aria-label={`${b.name} home`}>
+      <img src={b.logo || '/brand/logo-crest-96.webp'} alt="" width="44" height="44" class="h-11 w-11 object-contain" />
+      <span class="leading-none">
+        <span class="block font-display text-[1.42rem] font-semibold tracking-wide">{b.name}</span>
+        <span class:list={['mt-1 block text-[10px] font-semibold uppercase tracking-[0.3em]', dark ? 'text-gold' : 'text-gold-deep']}>Catering · Karachi</span>
+      </span>
+    </a>
+
+    <nav aria-label="Main" class="hidden lg:block">
+      <ul class="flex items-center gap-7 text-[0.88rem] font-medium">
+        {nav.map((n) => (
+          <li>
+            <a href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}
+              class:list={['relative py-2 transition-colors after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-gold after:transition-transform hover:after:scale-x-100', isActive(n.href) ? 'after:scale-x-100 ' + (dark ? 'text-gold-soft' : 'text-ink') : dark ? 'text-ivory/80 hover:text-ivory' : 'text-umber/80 hover:text-ink']}>
+              {n.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <a href={telUrl(primary.phone)} data-track="phone_click" data-target="header" class:list={['hidden items-center gap-2 text-sm font-medium xl:flex', dark ? 'text-ivory/80 hover:text-gold' : 'text-umber hover:text-gold-deep']}>
+        <Phone size={16} aria-hidden="true" /> {primary.phone}
+      </a>
+      <a href="/contact#quote" class="btn-gold btn-sm hidden sm:inline-flex">Get a Quote</a>
+      <button type="button" data-menu-open aria-controls="mobile-menu" aria-expanded="false" class:list={['-mr-2 inline-flex h-11 w-11 items-center justify-center lg:hidden', dark ? 'text-ivory' : 'text-ink']}>
+        <Menu size={26} aria-hidden="true" /><span class="sr-only">Open menu</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-menu" data-menu hidden class="fixed inset-0 z-[70] overflow-y-auto bg-ink text-ivory marble lg:hidden">
+    <div class="container-x flex h-[72px] items-center justify-between">
+      <span class="font-display text-[1.42rem] font-semibold">{b.name}</span>
+      <button type="button" data-menu-close class="-mr-2 inline-flex h-11 w-11 items-center justify-center"><X size={26} aria-hidden="true" /><span class="sr-only">Close menu</span></button>
+    </div>
+    <nav aria-label="Mobile" class="container-x pb-10 pt-4">
+      <ul class="divide-y divide-white/10 border-y border-white/10">
+        {nav.map((n, i) => (
+          <li>
+            <a href={n.href} class:list={['flex items-baseline justify-between py-4 font-display text-[1.9rem]', isActive(n.href) ? 'text-gold-soft' : 'text-ivory']}>
+              {n.label}<span class="font-sans text-xs tracking-[0.2em] text-ivory/40">0{i + 1}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <a href="/contact#quote" class="btn-gold mt-8 w-full">Get a Quote</a>
+      <div class="mt-8 space-y-3">
+        {b.contacts.map((c) => (
+          <div class="flex items-center justify-between gap-3 border border-white/10 p-4">
+            <div><p class="font-medium">{c.name}</p><p class="tnum text-sm text-ivory/60">{c.phone}</p></div>
+            <div class="flex gap-2">
+              <a href={telUrl(c.phone)} data-track="phone_click" data-target="mobile-menu" class="inline-flex h-11 w-11 items-center justify-center border border-white/20" aria-label={`Call ${c.name}`}><Phone size={18} aria-hidden="true" /></a>
+              <a href={whatsappUrl(c.whatsapp, buildWhatsAppMessage({}, b.name))} target="_blank" rel="noopener" data-track="whatsapp_click" data-target="mobile-menu" class="inline-flex h-11 w-11 items-center justify-center bg-wa text-white" aria-label={`WhatsApp ${c.name}`}><BrandIcon name="whatsapp" size={18} /></a>
+            </div>
+          </div>
+        ))}
+      </div>
+    </nav>
+  </div>
+</header>
+<script>
+  const menu = document.querySelector<HTMLElement>('[data-menu]');
+  const openBtn = document.querySelector<HTMLButtonElement>('[data-menu-open]');
+  const closeBtn = document.querySelector<HTMLButtonElement>('[data-menu-close]');
+  const setOpen = (open: boolean) => {
+    if (!menu || !openBtn) return;
+    menu.hidden = !open;
+    openBtn.setAttribute('aria-expanded', String(open));
+    document.documentElement.style.overflow = open ? 'hidden' : '';
+    (open ? closeBtn : openBtn)?.focus();
+  };
+  openBtn?.addEventListener('click', () => setOpen(true));
+  closeBtn?.addEventListener('click', () => setOpen(false));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu && !menu.hidden) setOpen(false); });
+</script>

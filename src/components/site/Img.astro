@@ -1,0 +1,18 @@
+---
+import { optimizedUrl, stockSrcset } from '../../lib/shared/images';
+interface Props { src: string; alt: string; sizes?: string; class?: string; eager?: boolean; width?: number; height?: number; fetchpriority?: 'high' | 'low' | 'auto' }
+const { src, alt, sizes = '100vw', class: cls, eager = false, width = 1200, height = 620, fetchpriority } = Astro.props;
+const srcset = stockSrcset(src);
+---
+<img
+  src={optimizedUrl(src, 1200)}
+  srcset={srcset}
+  sizes={srcset ? sizes : undefined}
+  alt={alt}
+  width={width}
+  height={height}
+  loading={eager ? 'eager' : 'lazy'}
+  decoding={eager ? 'sync' : 'async'}
+  fetchpriority={fetchpriority}
+  class={cls}
+/>

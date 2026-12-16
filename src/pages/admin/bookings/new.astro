@@ -1,0 +1,14 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import NewBooking from '../../../components/admin/NewBooking';
+import { connectDB } from '../../../lib/server/db';
+import { Package } from '../../../lib/server/models';
+import { BOOKING_STATUSES } from '../../../lib/shared/constants';
+import { eventTypes } from '../../../data/business';
+export const prerender = false;
+await connectDB();
+const packages = (await Package.find({ archived: false }).sort({ order: 1 }).select('slug name pricePerHead items').lean()).map((p) => ({ slug: p.slug, name: p.name, pricePerHead: p.pricePerHead, items: p.items ?? [] }));
+---
+<AdminLayout title="New booking" active="bookings">
+  <NewBooking client:only="react" packages={packages} eventTypes={[...eventTypes]} statuses={[...BOOKING_STATUSES]} />
+</AdminLayout>

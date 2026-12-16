@@ -1,0 +1,48 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/site/PageHero.astro';
+import { loadPage } from '../lib/server/page';
+
+const data = await loadPage(Astro);
+const { content: c, config } = data;
+const b = c.business;
+const usesAnalytics = Boolean(config.analytics.ga4Id || config.analytics.metaPixelId);
+---
+<BaseLayout data={data} title={c.seo.privacy.title} description={c.seo.privacy.description} path="/privacy" breadcrumbs={[{ name: 'Privacy Policy', path: '/privacy' }]}>
+  <PageHero eyebrow="Privacy" title="Privacy policy" crumbs={[{ name: 'Privacy Policy', path: '/privacy' }]} />
+  <section class="section-tight">
+    <div class="container-x max-w-3xl space-y-8 text-[1.05rem] leading-relaxed text-umber [&_h2]:font-display [&_h2]:text-3xl [&_h2]:text-ink [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-6">
+      <p>This page explains what {b.name} does with the information you send us through this website, by WhatsApp, by phone or by email.</p>
+      <div>
+        <h2>What we collect</h2>
+        <p class="mt-3">When you ask for a quote we collect what you type into the form: your name, WhatsApp number, email address if you give one, and your event details such as the date, guest count, venue, area, package, budget and menu choices.</p>
+        <p class="mt-3">We also keep simple records of how the website is used, such as which package pages are opened and when a WhatsApp or call button is pressed. These records do not contain your name or phone number. We store a shortened, one-way code of your internet address to stop spam and repeated submissions.</p>
+      </div>
+      <div>
+        <h2>How we use it</h2>
+        <ul class="mt-3">
+          <li>To reply to your inquiry, prepare quotations and plan your event.</li>
+          <li>To send you emails about your inquiry or booking, such as a confirmation, quotation, invoice or event reminder.</li>
+          <li>To keep our booking and payment records.</li>
+          <li>To understand which pages and packages are useful, so we can improve the website.</li>
+        </ul>
+        <p class="mt-3">We do not sell your information and we do not send it to advertisers.</p>
+      </div>
+      {usesAnalytics && (
+        <div>
+          <h2>Analytics and advertising tools</h2>
+          <p class="mt-3">This website uses {[config.analytics.ga4Id && 'Google Analytics', config.analytics.metaPixelId && 'the Meta Pixel'].filter(Boolean).join(' and ')} to measure visits and button presses. We never send your name, phone number, email or event details to these services. They may set cookies in your browser, which you can clear or block in your browser settings.</p>
+        </div>
+      )}
+      <div>
+        <h2>Where it is stored</h2>
+        <p class="mt-3">Your information is stored in our secure database and email account. Only our team can see it, through a password-protected admin area.</p>
+      </div>
+      <div>
+        <h2>Your choices</h2>
+        <p class="mt-3">You can ask us to show, correct or delete the information we hold about you. Email us at <a class="link-gold" href={`mailto:${b.email}`}>{b.email}</a> or message {b.contacts[0].name} on {b.contacts[0].phone}.</p>
+      </div>
+      <p class="text-sm text-stone">Last updated December 2026.</p>
+    </div>
+  </section>
+</BaseLayout>

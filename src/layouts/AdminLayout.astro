@@ -1,0 +1,99 @@
+---
+import '../styles/global.css';
+import '../styles/admin.css';
+import {
+  LayoutDashboard, Inbox, CalendarCheck, Users, Package, ChefHat, UtensilsCrossed, Briefcase, Images, MessageSquareQuote,
+  FileText, Mail, BarChart3, Settings, LogOut, Menu, ExternalLink,
+} from '@lucide/astro';
+
+interface Props { title: string; active?: string; bare?: boolean }
+const { title, active = '', bare = false } = Astro.props;
+const admin = Astro.locals.admin;
+const nav = [
+  { href: '/admin', key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/admin/leads', key: 'leads', label: 'Leads', icon: Inbox },
+  { href: '/admin/bookings', key: 'bookings', label: 'Bookings', icon: CalendarCheck },
+  { href: '/admin/customers', key: 'customers', label: 'Customers', icon: Users },
+  { href: '/admin/packages', key: 'packages', label: 'Packages', icon: Package },
+  { href: '/admin/custom-menu', key: 'custom-menu', label: 'Custom Menu', icon: ChefHat },
+  { href: '/admin/dishes', key: 'dishes', label: 'Dishes', icon: UtensilsCrossed },
+  { href: '/admin/services', key: 'services', label: 'Services', icon: Briefcase },
+  { href: '/admin/gallery', key: 'gallery', label: 'Gallery', icon: Images },
+  { href: '/admin/testimonials', key: 'testimonials', label: 'Testimonials', icon: MessageSquareQuote },
+  { href: '/admin/content', key: 'content', label: 'Website Content', icon: FileText },
+  { href: '/admin/email', key: 'email', label: 'Email Settings', icon: Mail },
+  { href: '/admin/analytics', key: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { href: '/admin/settings', key: 'settings', label: 'Website Settings', icon: Settings },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    {admin && <meta name="csrf-token" content={admin.csrfToken} />}
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <title>{title} · Zauq-e-Taqreeb admin</title>
+  </head>
+  <body class="adm-body min-h-dvh">
+    {bare ? (
+      <main class="grid min-h-dvh place-items-center bg-ink px-4 py-10" style="background-image: radial-gradient(ellipse at 30% 0%, rgb(212 175 103 / .10), transparent 60%)">
+        <slot />
+      </main>
+    ) : (
+      <>
+        <input type="checkbox" id="adm-nav-toggle" class="peer sr-only" />
+        <header class="adm-noprint sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/10 bg-ink px-4 text-ivory lg:hidden">
+          <label for="adm-nav-toggle" class="-ml-2 inline-flex size-10 cursor-pointer items-center justify-center rounded hover:bg-white/10" aria-label="Open menu"><Menu size={20} /></label>
+          <a href="/admin" class="flex items-center gap-2"><img src="/brand/logo-crest-96.webp" alt="" width="28" height="28" /><span class="font-display text-lg">Zauq-e-Taqreeb</span></a>
+          <span class="w-8"></span>
+        </header>
+        <label for="adm-nav-toggle" class="adm-noprint fixed inset-0 z-30 hidden bg-black/40 peer-checked:block lg:hidden!" aria-hidden="true"></label>
+        <aside class="adm-noprint fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col bg-ink text-ivory/80 transition-transform peer-checked:translate-x-0 lg:translate-x-0">
+          <a href="/admin" class="flex items-center gap-3 border-b border-white/10 px-5 py-4">
+            <img src="/brand/logo-crest-96.webp" alt="" width="36" height="36" />
+            <span class="leading-tight"><span class="block font-display text-[1.2rem] text-ivory">Zauq-e-Taqreeb</span><span class="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-gold/80">Admin</span></span>
+          </a>
+          <nav class="adm-nav flex-1 overflow-y-auto px-3 py-3" aria-label="Admin">
+            {nav.map((n) => (
+              <a href={n.href} aria-current={active === n.key ? 'page' : undefined} class="relative flex items-center gap-3 rounded px-3 py-2 text-[0.88rem] font-medium hover:bg-white/5 hover:text-ivory">
+                <n.icon size={17} strokeWidth={1.75} />{n.label}
+              </a>
+            ))}
+          </nav>
+          <div class="border-t border-white/10 px-3 py-3 text-[0.82rem]">
+            <a href="/" target="_blank" rel="noopener" class="flex items-center gap-3 rounded px-3 py-2 hover:bg-white/5 hover:text-ivory"><ExternalLink size={16} />View website</a>
+            {admin && <p class="px-3 pt-2 text-ivory/50">Signed in as <span class="text-ivory/80">{admin.user.name}</span></p>}
+            <form method="post" action="/api/admin/auth/logout" id="adm-logout">
+              <button type="submit" class="mt-1 flex w-full items-center gap-3 rounded px-3 py-2 text-left hover:bg-white/5 hover:text-ivory"><LogOut size={16} />Logout</button>
+            </form>
+          </div>
+        </aside>
+        <main class="adm-main px-4 py-6 sm:px-6 lg:ml-64 lg:px-8 lg:py-8">
+          <slot />
+        </main>
+      </>
+    )}
+    <div id="adm-toasts" class="adm-noprint pointer-events-none fixed right-4 bottom-4 z-[100] flex max-w-sm flex-col gap-2" aria-live="polite"></div>
+    <script>
+      // Toasts any island can raise with: window.dispatchEvent(new CustomEvent('adm:toast', { detail: { text, tone } }))
+      const box = document.getElementById('adm-toasts')!;
+      window.addEventListener('adm:toast', (e) => {
+        const { text, tone } = (e as CustomEvent<{ text: string; tone?: 'ok' | 'error' }>).detail;
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto rounded-md px-4 py-3 text-sm font-medium shadow-lg ${tone === 'error' ? 'bg-red-800 text-white' : 'bg-ink text-ivory'}`;
+        el.textContent = text;
+        box.appendChild(el);
+        setTimeout(() => el.remove(), tone === 'error' ? 7000 : 3500);
+      });
+      // Logout needs the CSRF header, so submit it with fetch.
+      document.getElementById('adm-logout')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
+        await fetch('/api/admin/auth/logout', { method: 'POST', headers: { 'x-csrf-token': token } }).catch(() => null);
+        location.href = '/admin/login';
+      });
+    </script>
+  </body>
+</html>
