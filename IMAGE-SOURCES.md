@@ -14,6 +14,19 @@ Every stock photo on the website is listed here. These are illustrative stock ph
 | public/images/stock/hero-buffet-*.webp/jpg | Wedding buffet picture for the homepage hero, supplied by the client on 17 December 2026. Its origin and licence are the client's to confirm; it is not described on the site as a photo of a Zauq-e-Taqreeb event |
 | public/images/stock/dish-*.webp/jpg | Eight dish pictures supplied by the client on 17 December 2026, one each for Chicken Biryani, Beef Raseeli Biryani, Chicken Karahi, Mutton Kunna Paya, Chicken Balochi Tikka, Chicken Turkish Kebab, Chicken Lebanese Grill and Cherry Crunch. Used for those signature dishes, three of the About photos on the homepage and About page, and as the share picture of four packages. Their origin and licence are the client's to confirm; they are not described on the site as photos of a Zauq-e-Taqreeb event |
 
+## Service card photos (Pexels, added 17 December 2026)
+
+Same Pexels License as below, checked on Pexels on 17 December 2026. Cropped to 4:3 for the service cards on the homepage and the Services page. The people shown are stock models, not Zauq-e-Taqreeb customers, and the site never says these are its events.
+
+| Files (public/images/stock/) | Used for | What it shows | Original |
+|---|---|---|---|
+| svc-wedding-hall-*.webp / .jpg | Wedding Catering | A wedding hall with chandeliers, a floral stage, gold-sashed chairs and laid tables | https://www.pexels.com/photo/elegant-wedding-hall-with-luxurious-decor-33914530/ |
+| svc-valima-couple-*.webp / .jpg | Valima Catering | A bride and groom in traditional Pakistani clothes in front of a flower stage | https://www.pexels.com/photo/bride-and-groom-in-traditional-clothing-standing-on-the-background-of-a-flower-arrangement-16156621/ |
+| svc-birthday-sweets-*.webp / .jpg | Birthday Parties | A golden tray of traditional sweets | https://www.pexels.com/photo/festive-display-of-traditional-sweets-32044781/ |
+| svc-corporate-buffet-*.webp / .jpg | Corporate Catering | A row of steel chafing dishes on a buffet, with biryani in front | https://www.pexels.com/photo/assorted-cooked-foods-inside-food-warmers-2291367/ |
+| svc-private-bbq-*.webp / .jpg | Private Gatherings | Chicken tikka skewers on lettuce with tomatoes and onions on a rug, Pakistan | https://www.pexels.com/photo/delicious-pakistani-barbecue-platter-display-38762914/ |
+| svc-event-mehndi-*.webp / .jpg | Event Planning | A mehndi stage with marigold garlands and a guest in a green outfit | https://www.pexels.com/photo/colorful-traditional-mehndi-ceremony-with-decor-31750735/ |
+
 ## Pakistani photos added for the December 2026 redesign (Pexels)
 
 Same Pexels License as below. These replaced the earlier photos in the files named here, so every package, dish and service that used those files now shows the new photo. Checked on Pexels on 17 December 2026.
