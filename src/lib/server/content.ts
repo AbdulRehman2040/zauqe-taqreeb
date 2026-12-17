@@ -49,7 +49,7 @@ export const defaultSiteContent = {
     reviewsHeading: 'What our customers say',
     ctaHeading: "Let's Plan Your Next Celebration",
     ctaText: 'Tell us the date, the guest count and the kind of event. We will come back with availability and a quotation.',
-    ctaImage: img('wedding-buffet'),
+    ctaImage: img('mutton-curry'),
   },
   about: {
     heading: 'About Zauq-e-Taqreeb',
@@ -59,9 +59,9 @@ export const defaultSiteContent = {
     imageAlt: 'Karahis cooking over a long bed of charcoal in Karachi',
     collage: [
       { image: img('food-preparation', 1200), alt: 'Karahis cooking over a long bed of charcoal in Karachi' },
-      { image: img('bride-stage', 1200), alt: 'A bride in maroon walking towards a floral wedding stage' },
+      { image: img('hero-feast', 1200), alt: 'Chicken tikka with raita and green chutney on a brass tray' },
       { image: img('kebab', 1200), alt: 'Seekh kebabs on a silver tray with a gold rim' },
-      { image: img('wedding-buffet', 1200), alt: 'A row of gold chafing dishes at an event buffet' },
+      { image: img('buffet-food', 1200), alt: 'Chafing dishes of chicken curry and keema on an outdoor buffet' },
     ],
   },
   faqs: defaultFaqs.map(({ question, answer }) => ({ question, answer })),

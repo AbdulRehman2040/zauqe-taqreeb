@@ -23,7 +23,7 @@ export const defaultPackages: PackageSeed[] = [
     items: ['Chicken Biryani', 'Chicken Qurma', 'Lab-e-Shireen', 'Taftan', 'Naan', 'Salad', 'Raita'],
     highlights: ['Chicken Biryani', 'Chicken Qurma', 'Lab-e-Shireen'],
     summary: 'A classic Karachi spread of biryani and qurma, finished with Lab-e-Shireen.',
-    image: img('chicken-biryani'), menuCard: '/menus/menu-classic-650.jpg', featured: true, order: 1,
+    image: img('dish-chicken-biryani'), menuCard: '/menus/menu-classic-650.jpg', featured: true, order: 1,
   },
   {
     slug: 'delight', number: '02', name: 'Delight', pricePerHead: 950, minGuests: 200,
@@ -37,14 +37,14 @@ export const defaultPackages: PackageSeed[] = [
     items: ['Chicken Yakhni Pulao', 'Chicken Green Karahi', 'Chicken Turkish Kebab', 'Arabian Puff', 'Gajjar Halwa', 'Naan', 'Taftan', 'Salad Platter', 'Raita'],
     highlights: ['Chicken Yakhni Pulao', 'Chicken Green Karahi', 'Chicken Turkish Kebab'],
     summary: 'Yakhni pulao, green karahi and Turkish kebab, finished with warm Gajjar Halwa.',
-    image: img('kebab'), menuCard: '/menus/menu-signature-1010.jpg', featured: false, order: 3,
+    image: img('dish-chicken-turkish-kebab'), menuCard: '/menus/menu-signature-1010.jpg', featured: false, order: 3,
   },
   {
     slug: 'premium', number: '04', name: 'Premium', pricePerHead: 1100, minGuests: 200,
     items: ['Mocktail Juice', 'Chicken Biryani', 'Chicken Karahi', 'Chicken Balochi Tikka', 'Wonton', 'Rabri Kheer', 'Naan', 'Taftan', 'Salad Bar', 'Raita'],
     highlights: ['Chicken Biryani', 'Chicken Karahi', 'Chicken Balochi Tikka'],
     summary: 'A welcome mocktail, biryani, karahi and Balochi tikka, with a full salad bar.',
-    image: img('chicken-tikka'), menuCard: '/menus/menu-premium-1100.jpg', featured: true, order: 4,
+    image: img('dish-chicken-balochi-tikka'), menuCard: '/menus/menu-premium-1100.jpg', featured: true, order: 4,
   },
   {
     slug: 'royal', number: '05', name: 'Royal', pricePerHead: 1400, minGuests: 200,
@@ -58,6 +58,6 @@ export const defaultPackages: PackageSeed[] = [
     items: ['Chicken Biryani', 'Mutton Kunna Paya', 'Chicken Turkish Kebab', 'Fish Fried', 'Almond Ice Cream', 'Gulab Jamun', 'Tandoor', 'Taftan', 'Salad Bar', 'Raita', 'Chai + Green Tea'],
     highlights: ['Mutton Kunna Paya', 'Chicken Turkish Kebab', 'Fish Fried'],
     summary: 'Mutton kunna paya, fried fish and Turkish kebab, two desserts and chai to close.',
-    image: img('mutton-curry'), menuCard: '/menus/menu-grandfeast-1400.jpg', featured: false, order: 6,
+    image: img('dish-mutton-kunna-paya'), menuCard: '/menus/menu-grandfeast-1400.jpg', featured: false, order: 6,
   },
 ];

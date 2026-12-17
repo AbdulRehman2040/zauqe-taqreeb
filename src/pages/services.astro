@@ -14,7 +14,7 @@ const eventFor: Record<string, string> = { 'wedding-catering': 'Wedding', 'valim
 const ld = services.map((s) => ({ '@context': 'https://schema.org', '@type': 'Service', name: s.title, serviceType: 'Catering', description: s.summary, areaServed: 'Karachi', provider: { '@id': `${site}/#business` }, url: `${site}/services#${s.slug}` }));
 ---
 <BaseLayout data={data} title={c.seo.services.title} description={c.seo.services.description} path="/services" breadcrumbs={[{ name: 'Services', path: '/services' }]} jsonLd={ld}>
-  <PageHero eyebrow="Services" title="Catering for weddings, valimas, birthdays and more" intro={c.home.servicesIntro} crumbs={[{ name: 'Services', path: '/services' }]} image="/images/stock/corporate-catering-1200.webp" />
+  <PageHero eyebrow="Services" title="Catering for weddings, valimas, birthdays and more" intro={c.home.servicesIntro} crumbs={[{ name: 'Services', path: '/services' }]} image="/images/stock/buffet-food-1200.webp" />
   <section class="section">
     <div class="container-x space-y-20 sm:space-y-28">
       {services.map((s, i) => (
