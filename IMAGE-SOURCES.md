@@ -6,19 +6,48 @@ Every stock photo on the website is listed here. These are illustrative stock ph
 
 | File | Source |
 |---|---|
-| public/brand/logo-crest-*.webp/png, favicon.png, apple-touch-icon.png | Zauq-e-Taqreeb's own logo (supplied by the client) |
+| public/brand/logo-gold-*.webp | Zauq-e-Taqreeb's own gold logo (supplied by the client), background removed and trimmed |
+| public/brand/emblem-gold-240.webp, favicon.png, apple-touch-icon.png, brand/icon-512.png | The crest from the same logo, on the site's maroon colour |
+| public/brand/og-default.jpg | The gold logo on a maroon background, made for link previews |
+| public/brand/jaal.svg | A simple gold lattice pattern drawn for this site |
+| public/brand/logo-crest-*.webp/png | The earlier version of the logo, kept so older saved settings still show a logo |
 | public/menus/menu-*.jpg | Zauq-e-Taqreeb's own printed menu cards (supplied by the client) |
 
-## Stock photography (Pexels)
+## Pakistani photos added for the December 2026 redesign (Pexels)
+
+Same Pexels License as below. These replaced the earlier photos in the files named here, so every package, dish and service that used those files now shows the new photo. Checked on Pexels on 17 December 2026.
+
+| Files (public/images/stock/) | What it shows | Original |
+|---|---|---|
+| hero-dish-*.webp (round cut-out with a transparent background) and chicken-biryani-*.webp / .jpg | Top view of Karachi-style chicken biryani with a leg piece, lemon and green chilli on a white plate | https://www.pexels.com/photo/delicious-chicken-biryani-on-white-plate-39536491/ |
+| hero-feast-*.webp / .jpg (*replaced*) | Chicken tikka on a steel stand with lemon and onion, beside raita and mint chutney in brass bowls on red silk | https://www.pexels.com/photo/chicken-tikka-on-a-silverware-6522616/ |
+| food-preparation-*.webp / .jpg (*replaced*) | Karahis cooking over a long bed of charcoal at night in Karachi (cropped to the fire and pans) | https://www.pexels.com/photo/street-chefs-cooking-karahi-in-karachi-night-scene-33617984/ |
+| bbq-platter-*.webp / .jpg (*replaced*) | Seekh kebabs, chicken tikka and beef boti on skewers at a Karachi BBQ | https://www.pexels.com/photo/delicious-pakistani-barbecue-kebabs-and-grilled-chicken-33617969/ |
+| beef-biryani-*.webp / .jpg (*replaced*) | A dawat plate of pulao with shami kebabs, chicken roast, raita and salad | https://www.pexels.com/photo/delicious-plate-of-biryani-with-sides-37309267/ |
+| kebab-*.webp / .jpg (*replaced*) | Seekh kebabs garnished with coriander on a silver tray | https://www.pexels.com/photo/delicious-seekh-kebabs-on-silver-platter-38579058/ |
+| desserts-*.webp / .jpg (*replaced*) | Gulab jamun with almonds and pistachios in a brass goblet | https://www.pexels.com/photo/38579056/ |
+| chicken-karahi-*.webp / .jpg (*replaced*) | Chicken karahi in a steel karahi with brass handles | https://www.pexels.com/photo/29685076/ |
+| mutton-curry-*.webp / .jpg (*replaced*) | Mutton karahi with green chillies and onion in a steel karahi, dark background | https://www.pexels.com/photo/28674566/ |
+| wedding-buffet-*.webp / .jpg (*replaced*) | A row of gold chafing dishes at an event buffet | https://www.pexels.com/photo/39621982/ |
+| bride-stage-*.webp / .jpg | A Pakistani bride in maroon walking towards a floral wedding stage | https://www.pexels.com/photo/39083731/ |
+| nikkah-ring-*.webp / .jpg | A groom placing a ring on a bride's hennaed hand | https://www.pexels.com/photo/25350314/ |
+| birthday-catering-*.webp / .jpg (*replaced*) | Kesar kheer with almonds and saffron in a gold bowl | https://www.pexels.com/photo/33430555/ |
+| chicken-tikka-*.webp / .jpg | Chicken tikka skewers grilling over charcoal (photographer: Muhammad Khawar Nazir) | https://www.pexels.com/photo/41087881/ |
+
+No AI-generated images are used on the site.
+
+## Earlier stock photography (Pexels)
 
 Licence: [Pexels License](https://www.pexels.com/license/) — free for commercial use, modification allowed, attribution not required. Not allowed: selling unaltered copies, or implying that people or brands in a photo endorse the business.
+
+Rows marked *replaced* now hold the newer photo listed above; the rest are still in use.
 
 | Files (public/images/stock/) | What it shows | Photographer | Original |
 |---|---|---|---|
 | hero-feast-*.webp / .jpg | A spread of curries, meat dishes and sides in metal bowls on a brass tray over a dark carved wooden table. | Pure Punjabi | https://www.pexels.com/photo/different-traditional-food-on-a-brass-tray-7340914/ |
 | wedding-buffet-*.webp / .jpg | A banquet hall buffet with gold damask walls, a tall red and peach flower arrangement, stacked plates and polished chafing dishes. | kevin yung | https://www.pexels.com/photo/elegant-buffet-setup-in-bandung-banquet-hall-36766881/ |
 | beef-biryani-*.webp / .jpg | A bowl of meat biryani with whole spices, served with curry and yogurt raita on the side. | Prabal Pratap Singh | https://www.pexels.com/photo/a-rice-meal-in-a-ceramic-bowl-9609856/ |
-| chicken-biryani-*.webp / .jpg | Chicken biryani with a side of spicy curry against a dark background. | Kunal Lakhotia | https://www.pexels.com/photo/delicious-indian-chicken-biryani-with-spicy-curry-28674660/ |
+| chicken-biryani-*.webp / .jpg (*replaced*) | Chicken biryani with a side of spicy curry against a dark background. | Kunal Lakhotia | https://www.pexels.com/photo/delicious-indian-chicken-biryani-with-spicy-curry-28674660/ |
 | chicken-karahi-*.webp / .jpg | Chicken curry in a rich red masala, served in a traditional two-handled karahi. | Bachir Mamud | https://www.pexels.com/photo/spicy-chicken-curry-in-traditional-karahi-39378356/ |
 | chicken-tikka-*.webp / .jpg | Skewers of chicken tikka grilling over glowing charcoal. | Muhammad Khawar Nazir | https://www.pexels.com/photo/delicious-chicken-tikka-skewers-grilling-outdoors-41087881/ |
 | mutton-curry-*.webp / .jpg | Mutton curry with a bone-in shank, garnished with fresh coriander, in a hammered steel bowl on a black background. | Kunal Lakhotia | https://www.pexels.com/photo/rich-indian-lamb-curry-in-traditional-metal-bowl-28674690/ |

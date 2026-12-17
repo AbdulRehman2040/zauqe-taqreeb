@@ -1,8 +1,9 @@
 ---
-import { Mail, Phone } from '@lucide/astro';
+import { Mail, Phone, MapPin } from '@lucide/astro';
 import BrandIcon from './BrandIcon.astro';
 import { whatsappUrl, telUrl, buildWhatsAppMessage } from '../../lib/shared/whatsapp';
 import { formatPKR } from '../../lib/shared/format';
+import { brandLogo } from '../../lib/shared/brand';
 import type { Business } from '../../data/business';
 import type { PublicService, PublicPackage } from '../../lib/server/content';
 interface Props { business: Business; footerText: string; services: PublicService[]; packages: PublicPackage[] }
@@ -15,33 +16,31 @@ const socials = [
 ].filter((s) => s.href);
 ---
 <footer class="marble on-dark relative text-ivory">
-  <div class="container-x grid gap-12 py-16 sm:py-20 lg:grid-cols-[1.3fr_1fr_1fr_1.2fr]">
+  <div class="h-1 bg-[linear-gradient(90deg,transparent,var(--color-gold),transparent)]" aria-hidden="true"></div>
+  <div class="container-x grid gap-12 py-16 sm:py-20 lg:grid-cols-[1.35fr_1fr_0.9fr_1.25fr]">
     <div>
-      <a href="/" class="flex items-center gap-3">
-        <img src={b.logo || '/brand/logo-crest-96.webp'} alt="" width="56" height="56" loading="lazy" class="h-14 w-14 object-contain" />
-        <span class="font-display text-[1.7rem] font-semibold">{b.name}</span>
-      </a>
-      <p class="mt-5 font-display text-xl italic text-gold-soft">{b.tagline}</p>
-      <p class="mt-3 max-w-sm text-sm leading-relaxed text-ivory/60">{footerText}</p>
+      <a href="/" aria-label={`${b.name} home`}><img src={brandLogo(b.logo)} alt={b.name} width="200" height="85" loading="lazy" class="h-[78px] w-auto" /></a>
+      <p class="font-accent mt-5 text-2xl italic text-gold-soft">{b.tagline}</p>
+      <p class="mt-3 max-w-sm text-sm leading-relaxed text-ivory/65">{footerText}</p>
       <div class="mt-6 flex gap-2">
         {socials.map((s) => (
-          <a href={s.href} target="_blank" rel="noopener" aria-label={`${b.name} on ${s.label}`} class="inline-flex h-11 w-11 items-center justify-center border border-white/15 text-ivory/80 transition hover:border-gold hover:text-gold">
+          <a href={s.href} target="_blank" rel="noopener" aria-label={`${b.name} on ${s.label}`} class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-gold/30 text-ivory/85 transition hover:border-gold hover:bg-gold hover:text-ink">
             <BrandIcon name={s.name} size={18} />
           </a>
         ))}
       </div>
     </div>
     <div>
-      <p class="eyebrow">Packages</p>
+      <p class="font-display text-lg font-semibold text-gold-soft">Packages</p>
       <ul class="mt-5 space-y-2.5 text-sm">
         {packages.map((p) => (
-          <li><a href={`/packages/${p.slug}`} class="flex justify-between gap-4 text-ivory/75 hover:text-gold-soft"><span>{p.name}</span><span class="tnum text-ivory/40">{formatPKR(p.pricePerHead)}</span></a></li>
+          <li><a href={`/packages/${p.slug}`} class="flex justify-between gap-4 text-ivory/75 hover:text-gold-soft"><span>{p.name}</span><span class="tnum text-ivory/45">{formatPKR(p.pricePerHead)}</span></a></li>
         ))}
         <li><a href="/custom-menu" class="text-ivory/75 hover:text-gold-soft">Build a custom menu</a></li>
       </ul>
     </div>
     <div>
-      <p class="eyebrow">Explore</p>
+      <p class="font-display text-lg font-semibold text-gold-soft">Explore</p>
       <ul class="mt-5 space-y-2.5 text-sm">
         {services.slice(0, 5).map((s) => <li><a href={`/services#${s.slug}`} class="text-ivory/75 hover:text-gold-soft">{s.title}</a></li>)}
         <li><a href="/gallery" class="text-ivory/75 hover:text-gold-soft">Gallery</a></li>
@@ -50,25 +49,26 @@ const socials = [
       </ul>
     </div>
     <div>
-      <p class="eyebrow">Talk to us</p>
-      <ul class="mt-5 space-y-5 text-sm">
+      <p class="font-display text-lg font-semibold text-gold-soft">Book your event</p>
+      <ul class="mt-5 space-y-4 text-sm">
         {b.contacts.map((c) => (
-          <li>
-            <p class="font-medium text-ivory">{c.name}</p>
-            <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
-              <a href={telUrl(c.phone)} data-track="phone_click" data-target="footer" class="tnum inline-flex items-center gap-1.5 text-ivory/70 hover:text-gold-soft"><Phone size={14} aria-hidden="true" />{c.phone}</a>
-              <a href={whatsappUrl(c.whatsapp, buildWhatsAppMessage({}, b.name))} target="_blank" rel="noopener" data-track="whatsapp_click" data-target="footer" class="inline-flex items-center gap-1.5 text-ivory/70 hover:text-gold-soft"><BrandIcon name="whatsapp" size={14} />WhatsApp</a>
+          <li class="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+            <p class="font-semibold text-ivory">{c.name}</p>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <a href={telUrl(c.phone)} data-track="phone_click" data-target="footer" class="tnum inline-flex items-center gap-1.5 rounded-full border border-gold/30 px-3 py-1.5 text-ivory/85 hover:border-gold hover:text-gold-soft"><Phone size={14} aria-hidden="true" />{c.phone}</a>
+              <a href={whatsappUrl(c.whatsapp, buildWhatsAppMessage({}, b.name))} target="_blank" rel="noopener" data-track="whatsapp_click" data-target="footer" class="inline-flex items-center gap-1.5 rounded-full bg-wa px-3 py-1.5 font-semibold text-white hover:brightness-110"><BrandIcon name="whatsapp" size={14} />WhatsApp</a>
             </div>
           </li>
         ))}
-        <li><a href={`mailto:${b.email}`} class="inline-flex items-center gap-2 text-ivory/70 hover:text-gold-soft"><Mail size={14} aria-hidden="true" />{b.email}</a></li>
-        <li class="text-ivory/50">Serving events across {b.city}</li>
+        <li><a href={`mailto:${b.email}`} class="inline-flex items-center gap-2 text-ivory/75 hover:text-gold-soft"><Mail size={15} aria-hidden="true" class="text-gold" />{b.email}</a></li>
+        <li class="inline-flex items-center gap-2 text-ivory/60"><MapPin size={15} aria-hidden="true" class="text-gold" />Serving events across {b.city}</li>
       </ul>
     </div>
   </div>
   <div class="border-t border-white/10">
-    <div class="container-x flex flex-col gap-3 py-6 text-xs text-ivory/45 sm:flex-row sm:items-center sm:justify-between">
+    <div class="container-x flex flex-col gap-3 py-6 text-xs text-ivory/50 sm:flex-row sm:items-center sm:justify-between">
       <p>© {year} {b.name}. {b.secondaryTagline}.</p>
+      <p class="font-urdu text-base text-gold-soft/70" lang="ur" dir="rtl">ذوقِ تقریب</p>
       <p class="flex gap-5"><a href="/privacy" class="hover:text-gold-soft">Privacy policy</a><a href="/contact#quote" class="hover:text-gold-soft">Request a quotation</a></p>
     </div>
   </div>

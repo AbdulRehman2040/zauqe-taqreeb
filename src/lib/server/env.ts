@@ -1,7 +1,7 @@
 // Server-only configuration. Never import this file from client components.
 // Values are read from process.env at run time, so they are never copied into the build output
 // and a changed setting takes effect on the next start without a rebuild.
-if (import.meta.env.DEV) {
+if (import.meta.env?.DEV) {
   try { process.loadEnvFile(); } catch { /* no .env file: rely on the shell environment */ }
 }
 const read = (k: string) => {

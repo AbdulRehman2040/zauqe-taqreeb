@@ -176,10 +176,10 @@ export default function PackageExplorer({ packages, contact, businessName, siteU
               const est = guests ? estimate(p.pricePerHead, guests, p.minGuests) : null;
               const inCompare = compare.includes(p.slug);
               return (
-                <li key={p.slug} className="flex flex-col border border-line bg-white">
+                <li key={p.slug} className="flex flex-col overflow-hidden rounded-[26px] border border-line bg-white shadow-[0_24px_50px_-36px_rgba(90,26,43,.55)] transition hover:-translate-y-1">
                   <a href={`/packages/${p.slug}${guests ? `?guests=${guests}` : ''}`} className="img-zoom relative block aspect-[16/10] overflow-hidden bg-sand">
                     <img src={p.image} alt={`${p.highlights[0] ?? p.name}, one of the dishes in the ${p.name} package`} loading="lazy" width={640} height={400} className="h-full w-full object-cover" />
-                    {p.featured && <span className="absolute left-3 top-3 bg-ink px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">Featured</span>}
+                    {p.featured && <span className="absolute left-3 top-3 rounded-full bg-gold px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-ink">Featured</span>}
                   </a>
                   <div className="flex flex-1 flex-col p-6">
                     <div className="flex items-start justify-between gap-4">
@@ -205,7 +205,7 @@ export default function PackageExplorer({ packages, contact, businessName, siteU
                       </div>
                       <a href={waFor(p)} target="_blank" rel="noopener" data-track="whatsapp_click" data-target="package-card" data-package={p.slug} data-guests={guests} className="btn-wa mt-4 w-full">Get This Quote on WhatsApp</a>
                       <div className="mt-2 grid grid-cols-[1fr_auto_auto] gap-2">
-                        <a href={`/contact?package=${p.slug}#quote`} className="btn-outline btn-sm" onClick={() => saveEvent({ packageSlug: p.slug })}>Request quotation</a>
+                        <a href={`/contact?package=${p.slug}#quote`} className="btn-outline btn-sm whitespace-nowrap !px-3" onClick={() => saveEvent({ packageSlug: p.slug })}>Request quotation</a>
                         <button type="button" className={`btn-sm btn border ${inCompare ? 'border-ink bg-ink text-ivory' : 'border-line text-umber hover:border-ink'}`} aria-pressed={inCompare} onClick={() => toggleCompare(p.slug)}>
                           {inCompare ? <Check size={16} aria-hidden="true" /> : null}Compare
                         </button>
@@ -226,7 +226,7 @@ export default function PackageExplorer({ packages, contact, businessName, siteU
             <div><p className="eyebrow">Side by side</p><h2 id="compare-h" className="mt-2 font-display text-4xl text-ink">Compare packages</h2></div>
             <button type="button" className="inline-flex items-center gap-1.5 text-sm font-semibold text-stone hover:text-ink" onClick={() => { setShowCompare(false); setCompare([]); }}><X size={16} aria-hidden="true" />Close</button>
           </div>
-          <div className="mt-6 overflow-x-auto border border-line bg-white">
+          <div className="mt-6 overflow-x-auto rounded-[22px] border border-line bg-white">
             <table className="w-full min-w-[560px] border-collapse text-left text-[0.95rem]">
               <thead>
                 <tr className="border-b border-line">
@@ -261,7 +261,7 @@ export default function PackageExplorer({ packages, contact, businessName, siteU
       )}
 
       {compare.length > 0 && !(showCompare && comparing.length > 1) && (
-        <div className="fixed inset-x-3 bottom-[88px] z-30 mx-auto flex max-w-xl items-center justify-between gap-3 bg-ink px-4 py-3 text-ivory shadow-2xl lg:bottom-6">
+        <div className="fixed inset-x-3 bottom-[88px] z-30 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-full bg-charcoal px-4 py-3 text-ivory shadow-2xl lg:bottom-6">
           <span className="text-sm">{compare.length === 1 ? 'Pick one more package to compare' : `${compare.length} packages selected`}</span>
           <div className="flex items-center gap-2">
             <button type="button" className="text-sm text-ivory/60 hover:text-ivory" onClick={() => setCompare([])}>Clear</button>
@@ -269,7 +269,7 @@ export default function PackageExplorer({ packages, contact, businessName, siteU
           </div>
         </div>
       )}
-      {toast && <div role="status" className="fixed left-1/2 top-24 z-[80] -translate-x-1/2 bg-ink px-4 py-2.5 text-sm text-ivory shadow-xl">{toast}</div>}
+      {toast && <div role="status" className="fixed left-1/2 top-24 z-[80] -translate-x-1/2 rounded-full bg-ink px-4 py-2.5 text-sm text-ivory shadow-xl">{toast}</div>}
     </div>
   );
 }

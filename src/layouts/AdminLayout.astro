@@ -58,7 +58,7 @@ const nav = [
           <nav class="adm-nav flex-1 overflow-y-auto px-3 py-3" aria-label="Admin">
             {nav.map((n) => (
               <a href={n.href} aria-current={active === n.key ? 'page' : undefined} class="relative flex items-center gap-3 rounded px-3 py-2 text-[0.88rem] font-medium hover:bg-white/5 hover:text-ivory">
-                <n.icon size={17} strokeWidth={1.75} />{n.label}
+                <n.icon size={17} stroke-width={1.75} />{n.label}
               </a>
             ))}
           </nav>

@@ -37,7 +37,7 @@ const business = {
   name: b.name,
   slogan: b.tagline,
   url: `${site}/`,
-  logo: `${site}/brand/logo-crest-512.png`,
+  logo: `${site}/brand/icon-512.png`,
   image: `${site}/brand/og-default.jpg`,
   email: b.email,
   telephone: contacts.map((c) => `+${c.whatsapp}`),
@@ -67,7 +67,7 @@ const ld = [business, ...(crumbLd ? [crumbLd] : []), ...jsonLd];
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {(noindex || data.preview) && <meta name="robots" content="noindex, nofollow" />}
-    <meta name="theme-color" content="#0b0b0b" />
+    <meta name="theme-color" content="#3b0f1c" />
     <link rel="icon" type="image/png" href={b.favicon || '/favicon.png'} />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="sitemap" href="/sitemap.xml" />

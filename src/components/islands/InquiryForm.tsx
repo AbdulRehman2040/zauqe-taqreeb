@@ -155,8 +155,8 @@ export default function InquiryForm({ packages, eventTypes, contacts, businessNa
 
   if (done) {
     return (
-      <div ref={top} className="scroll-mt-28 border border-line bg-white p-6 sm:p-10" role="status" aria-live="polite">
-        <span className="inline-flex h-12 w-12 items-center justify-center bg-ink text-gold"><Check size={24} aria-hidden="true" /></span>
+      <div ref={top} className="scroll-mt-28 rounded-[26px] border border-line bg-white p-6 shadow-[0_30px_60px_-40px_rgba(90,26,43,.5)] sm:p-10" role="status" aria-live="polite">
+        <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-maroon text-gold-soft"><Check size={24} aria-hidden="true" /></span>
         <h2 className="mt-5 font-display text-4xl text-ink">Thank you, we have your inquiry</h2>
         <p className="mt-3 text-lg text-stone">Your reference number is <strong className="tnum whitespace-nowrap text-ink">{done.reference}</strong>. Please keep it for your records.</p>
         <p className="mt-3 text-stone">Our team will contact you soon by {f.preferredContact === 'Phone call' ? 'phone' : f.preferredContact === 'Email' ? 'email' : 'WhatsApp'} to confirm availability, menu details and pricing. Your booking is pending confirmation until then.</p>
@@ -309,7 +309,7 @@ export default function InquiryForm({ packages, eventTypes, contacts, businessNa
   ];
 
   return (
-    <div ref={top} className="scroll-mt-28 border border-line bg-white">
+    <div ref={top} className="scroll-mt-28 overflow-hidden rounded-[26px] border border-line bg-white shadow-[0_30px_60px_-40px_rgba(90,26,43,.5)]">
       <ol className="grid grid-cols-3 border-b border-line" aria-label="Form steps">
         {STEPS.map((s, i) => {
           const state = review || i < step ? 'done' : i === step ? 'current' : 'todo';
@@ -324,7 +324,7 @@ export default function InquiryForm({ packages, eventTypes, contacts, businessNa
       </ol>
       <form className="p-5 sm:p-8" noValidate onSubmit={(e) => { e.preventDefault(); if (review) submit(); else next(); }}>
         {errors.form && (
-          <div className="mb-6 border-l-[3px] border-red-800 bg-red-50 p-4 text-sm text-red-900" role="alert">
+          <div className="mb-6 rounded-xl border-l-[3px] border-red-800 bg-red-50 p-4 text-sm text-red-900" role="alert">
             <p>{errors.form}</p>
             <p className="mt-1">You can also reach us directly on <a className="font-semibold underline" href={whatsappUrl(contacts[0].whatsapp, waMessage)} target="_blank" rel="noopener">WhatsApp</a>.</p>
           </div>

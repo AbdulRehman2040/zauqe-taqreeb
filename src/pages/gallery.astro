@@ -38,7 +38,7 @@ const cats = [...new Set(gallery.map((g) => g.category).filter(Boolean))];
             {gallery.map((g) => (
               <li class="mb-4 break-inside-avoid" data-cat={g.category}>
                 <figure>
-                  <img src={optimizedUrl(g.url, 900)} alt={g.alt} loading="lazy" width={g.width ?? 900} height={g.height ?? 675} class="w-full bg-sand" />
+                  <img src={optimizedUrl(g.url, 900)} alt={g.alt} loading="lazy" width={g.width ?? 900} height={g.height ?? 675} class="w-full rounded-[20px] bg-sand" />
                   {g.caption && <figcaption class="mt-2 text-sm text-stone">{g.caption}</figcaption>}
                 </figure>
               </li>

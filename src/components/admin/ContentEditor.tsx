@@ -142,16 +142,21 @@ export default function ContentEditor() {
           <div className="grid gap-4 sm:grid-cols-2">
             {text('hero.eyebrow', 'Small line above the heading')}{text('hero.priceNote', 'Price note')}
             {text('hero.heading', 'Heading', { rows: 2, max: 120 })}{text('hero.subheading', 'Text under the heading', { rows: 3, max: 400 })}
-            {image('hero.image', 'Main photo', 'site')}{text('hero.imageAlt', 'Describe the photo', { rows: 1 })}
+            {image('hero.dishImage', 'Round dish photo (a plate photographed from above works best)', 'site')}{text('hero.dishImageAlt', 'Describe the dish photo', { rows: 1 })}
+            {image('hero.image', 'Small photo beside the dish, also used when the page is shared', 'site')}{text('hero.imageAlt', 'Describe the photo', { rows: 1 })}
           </div>
         )}
         {tab === 'home' && (
           <div className="grid gap-4 sm:grid-cols-2">
+            <h3 className="adm-h2 sm:col-span-2">Four cards under the top section</h3>
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="grid gap-2 rounded border border-[#ece6da] p-3">{text(`home.features.${i}.title`, `Card ${i + 1} title`)}{text(`home.features.${i}.text`, 'Text')}</div>
+            ))}
             <h3 className="adm-h2 sm:col-span-2">Packages</h3>{text('home.packagesHeading', 'Heading')}{text('home.packagesIntro', 'Intro', { rows: 2 })}
             <h3 className="adm-h2 sm:col-span-2">Services</h3>{text('home.servicesHeading', 'Heading')}{text('home.servicesIntro', 'Intro', { rows: 2 })}
             <h3 className="adm-h2 sm:col-span-2">Popular dishes</h3>{text('home.dishesHeading', 'Heading')}{text('home.dishesIntro', 'Intro', { rows: 2 })}
             <h3 className="adm-h2 sm:col-span-2">Custom menu</h3>{text('home.menuTeaserHeading', 'Heading')}{text('home.menuTeaserText', 'Text', { rows: 2 })}{image('home.menuTeaserImage', 'Photo')}
-            <h3 className="adm-h2 sm:col-span-2">Why choose us</h3>{text('home.whyHeading', 'Heading')}<span />
+            <h3 className="adm-h2 sm:col-span-2">Why choose us (the gold band; three or four points look best)</h3>{text('home.whyHeading', 'Heading')}<span />
             <div className="space-y-2 sm:col-span-2">
               {listOf('home.whyItems').map((_, i) => (
                 <div key={i} className="grid gap-2 rounded border border-[#ece6da] p-3 sm:grid-cols-[1fr_2fr_auto]">
@@ -174,6 +179,10 @@ export default function ContentEditor() {
             {text('about.heading', 'Heading')}<span />{text('about.intro', 'Intro', { rows: 3 })}
             {text('about.body', 'Story', { rows: 10, hint: 'Leave an empty line between paragraphs.' })}
             {image('about.image', 'Photo')}{text('about.imageAlt', 'Describe the photo', { rows: 1 })}
+            <h3 className="adm-h2 sm:col-span-2">Four rounded photos (Home and About pages)</h3>
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="grid gap-2 rounded border border-[#ece6da] p-3 sm:col-span-2">{image(`about.collage.${i}.image`, `Photo ${i + 1}`)}{text(`about.collage.${i}.alt`, 'Describe the photo')}</div>
+            ))}
           </div>
         )}
         {tab === 'faqs' && (

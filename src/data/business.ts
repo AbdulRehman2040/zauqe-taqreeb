@@ -16,7 +16,7 @@ export const defaultBusiness = {
     facebook: 'https://www.facebook.com/profile.php?id=61597488335565',
     tiktok: 'https://www.tiktok.com/@zauqetaqreeb',
   },
-  logo: '/brand/logo-crest-320.webp',
+  logo: '/brand/logo-gold-480.webp',
   favicon: '/favicon.png',
 };
 

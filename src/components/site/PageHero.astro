@@ -5,28 +5,30 @@ interface Props { eyebrow: string; title: string; intro?: string; crumbs?: Crumb
 const { eyebrow, title, intro, crumbs = [], image, imageAlt = '' } = Astro.props;
 ---
 <section class="marble on-dark relative overflow-hidden text-ivory">
-  {image && (
-    <div class="absolute inset-y-0 right-0 hidden w-[46%] lg:block" aria-hidden={imageAlt ? undefined : 'true'}>
-      <Img src={image} alt={imageAlt} eager fetchpriority="high" sizes="46vw" class="h-full w-full object-cover opacity-80" />
-      <div class="absolute inset-0 bg-gradient-to-r from-[#0d0d0d] via-[#0d0d0d]/40 to-transparent"></div>
-    </div>
-  )}
-  <div class="container-x relative py-14 sm:py-20 lg:py-24">
-    {crumbs.length > 0 && (
-      <nav aria-label="Breadcrumb" class="mb-6 text-xs text-ivory/50">
-        <ol class="flex flex-wrap items-center gap-2">
-          <li><a href="/" class="hover:text-gold-soft">Home</a></li>
-          {crumbs.map((c, i) => (
-            <li class="flex items-center gap-2"><span aria-hidden="true">/</span>{i === crumbs.length - 1 ? <span aria-current="page" class="text-ivory/80">{c.name}</span> : <a href={c.path} class="hover:text-gold-soft">{c.name}</a>}</li>
-          ))}
-        </ol>
-      </nav>
-    )}
+  <div class="container-x relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
     <div class="max-w-2xl">
+      {crumbs.length > 0 && (
+        <nav aria-label="Breadcrumb" class="mb-6 text-xs text-ivory/55">
+          <ol class="flex flex-wrap items-center gap-2">
+            <li><a href="/" class="hover:text-gold-soft">Home</a></li>
+            {crumbs.map((c, i) => (
+              <li class="flex items-center gap-2"><span aria-hidden="true" class="text-gold">›</span>{i === crumbs.length - 1 ? <span aria-current="page" class="text-ivory/85">{c.name}</span> : <a href={c.path} class="hover:text-gold-soft">{c.name}</a>}</li>
+            ))}
+          </ol>
+        </nav>
+      )}
       <p class="eyebrow">{eyebrow}</p>
-      <h1 class="mt-4 font-display text-[2.7rem] font-medium leading-[1.02] sm:text-6xl">{title}</h1>
-      {intro && <p class="mt-5 max-w-xl text-[1.05rem] leading-relaxed text-ivory/70 sm:text-lg">{intro}</p>}
+      <h1 class="mt-4 font-display text-[2.1rem] font-semibold leading-[1.1] sm:text-5xl">{title}</h1>
+      {intro && <p class="mt-5 max-w-xl text-[1.04rem] leading-relaxed text-ivory/75 sm:text-lg">{intro}</p>}
       <slot />
     </div>
+    {image && (
+      <div class="relative hidden lg:block" aria-hidden={imageAlt ? undefined : 'true'}>
+        <div class="absolute -inset-3 rounded-[36px] border border-gold/35" aria-hidden="true"></div>
+        <div class="ring-photo aspect-[5/4]">
+          <Img src={image} alt={imageAlt} eager fetchpriority="high" sizes="40vw" class="h-full w-full object-cover" />
+        </div>
+      </div>
+    )}
   </div>
 </section>

@@ -52,7 +52,7 @@ const clientPkg = { slug: pkg.slug, number: pkg.number, name: pkg.name, pricePer
   <section class="section-tight">
     <div class="container-x grid gap-12 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16">
       <div>
-        <div class="aspect-[16/9] overflow-hidden bg-sand">
+        <div class="ring-photo aspect-[16/9]">
           <Img src={pkg.image} alt={`${pkg.highlights[0] ?? pkg.name}, part of the ${pkg.name} package`} eager sizes="(min-width:1024px) 60vw, 100vw" class="h-full w-full object-cover" />
         </div>
         <div class="mt-12" id="menu">
@@ -71,7 +71,7 @@ const clientPkg = { slug: pkg.slug, number: pkg.number, name: pkg.name, pricePer
         {pkg.menuCard && (
           <div class="mt-12 no-print">
             <p class="eyebrow">Menu card</p>
-            <a href={pkg.menuCard} target="_blank" rel="noopener" class="mt-4 block max-w-md border border-line bg-white p-3" data-track="package_download" data-target="menu-card-preview" data-package={pkg.slug}>
+            <a href={pkg.menuCard} target="_blank" rel="noopener" class="mt-4 block max-w-md rounded-[22px] border border-line bg-white p-3" data-track="package_download" data-target="menu-card-preview" data-package={pkg.slug}>
               <img src={pkg.menuCard.replace('.jpg', '-640.webp')} alt={`${pkg.name} package menu card with the full dish list and price`} width="640" height="853" loading="lazy" class="w-full" />
             </a>
           </div>
@@ -93,7 +93,7 @@ const clientPkg = { slug: pkg.slug, number: pkg.number, name: pkg.name, pricePer
       <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {others.map((p) => (
           <li>
-            <a href={`/packages/${p.slug}`} class="group flex h-full flex-col justify-between border border-line bg-white p-5 transition hover:border-gold">
+            <a href={`/packages/${p.slug}`} class="group flex h-full flex-col justify-between rounded-[22px] border border-line bg-white p-5 transition hover:border-gold">
               <span><span class="eyebrow block">No. {p.number}</span><span class="mt-1 block font-display text-2xl text-ink">{p.name}</span></span>
               <span class="mt-5 flex items-center justify-between"><span class="tnum font-semibold text-ink">{formatPKR(p.pricePerHead)}</span><ArrowRight size={16} class="text-gold-deep transition group-hover:translate-x-1" aria-hidden="true" /></span>
             </a>

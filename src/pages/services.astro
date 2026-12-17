@@ -19,7 +19,7 @@ const ld = services.map((s) => ({ '@context': 'https://schema.org', '@type': 'Se
     <div class="container-x space-y-20 sm:space-y-28">
       {services.map((s, i) => (
         <article id={s.slug} class="grid scroll-mt-28 items-center gap-10 lg:grid-cols-2 lg:gap-20">
-          <div class:list={['img-zoom aspect-[4/3] overflow-hidden bg-sand', i % 2 === 1 && 'lg:order-2']}>
+          <div class:list={['ring-photo img-zoom aspect-[4/3]', i % 2 === 1 && 'lg:order-2']}>
             <Img src={s.image} alt={`${s.title} by ${b.name} in Karachi (illustrative photo)`} sizes="(min-width:1024px) 50vw, 100vw" width={1200} height={900} class="h-full w-full object-cover" />
           </div>
           <div>

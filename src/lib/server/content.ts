@@ -16,9 +16,17 @@ export const defaultSiteContent = {
     subheading: 'From intimate gatherings to grand weddings, discover authentic Pakistani flavours and thoughtfully planned menus for your celebrations across Karachi.',
     priceNote: 'Packages starting from Rs. 650 per person',
     image: img('hero-feast'),
-    imageAlt: 'A spread of Pakistani curries, meat dishes and sides on a brass tray',
+    imageAlt: 'Chicken tikka served with raita and mint chutney in brass bowls',
+    dishImage: '/images/stock/hero-dish-1200.webp',
+    dishImageAlt: 'A plate of Karachi-style chicken biryani with a lemon wedge and green chilli',
   },
   home: {
+    features: [
+      { title: 'Six set menus', text: 'Every package shows its price per guest and the full dish list.' },
+      { title: 'Build your own menu', text: 'Choose dishes course by course and we will price your menu.' },
+      { title: 'Mehndi to valima', text: 'Weddings, birthdays, office events and family dawats.' },
+      { title: 'Across Karachi', text: 'Marquees, banquet halls, homes and offices throughout the city.' },
+    ],
     packagesHeading: 'Menus priced per guest, with nothing hidden',
     packagesIntro: 'Six set menus, each with its full dish list, price per head and minimum booking. Change anything you like when you ask for a quote.',
     servicesHeading: 'Catering for every kind of celebration',
@@ -48,7 +56,13 @@ export const defaultSiteContent = {
     intro: 'Zauq-e-Taqreeb is a catering and event planning service based in Karachi.',
     body: 'Our name means a taste for celebration. We cook Pakistani food for weddings, valimas, birthdays, corporate events and family gatherings, and we help our customers plan the menu, the quantities and the service for their day.\n\nYou can choose one of our six set packages or build a menu dish by dish. Either way, you speak directly with our team, Abu Baker Zafar and Basit Khatri, who will confirm availability and send you a clear quotation.',
     image: img('food-preparation'),
-    imageAlt: 'A cook stirring a large steel pot in a traditional Karachi kitchen',
+    imageAlt: 'Karahis cooking over a long bed of charcoal in Karachi',
+    collage: [
+      { image: img('food-preparation', 1200), alt: 'Karahis cooking over a long bed of charcoal in Karachi' },
+      { image: img('bride-stage', 1200), alt: 'A bride in maroon walking towards a floral wedding stage' },
+      { image: img('kebab', 1200), alt: 'Seekh kebabs on a silver tray with a gold rim' },
+      { image: img('wedding-buffet', 1200), alt: 'A row of gold chafing dishes at an event buffet' },
+    ],
   },
   faqs: defaultFaqs.map(({ question, answer }) => ({ question, answer })),
   footer: {

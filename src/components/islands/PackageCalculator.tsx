@@ -43,7 +43,7 @@ export default function PackageCalculator({ pkg, contacts, businessName, siteUrl
   }, businessName);
 
   return (
-    <div className="border border-line bg-white p-6 sm:p-7">
+    <div className="rounded-[26px] border border-line bg-white p-6 shadow-[0_30px_60px_-40px_rgba(90,26,43,.5)] sm:p-7">
       <GuestPicker value={guests} onChange={change} />
       <dl className="mt-6 space-y-2 border-t border-line pt-5 text-[0.95rem]">
         <div className="flex justify-between"><dt className="text-stone">Price per person</dt><dd className="tnum font-medium text-ink">{formatPKR(pkg.pricePerHead)}</dd></div>
@@ -70,7 +70,7 @@ export default function PackageCalculator({ pkg, contacts, businessName, siteUrl
         {pkg.menuCard && <a href={pkg.menuCard} download={`${businessName}-${pkg.name}-menu.jpg`} className="btn-sm btn border border-line text-umber hover:border-ink" data-track="package_download" data-target="menu-card" data-package={pkg.slug}><Download size={15} aria-hidden="true" />Menu card</a>}
         <button type="button" className="btn-sm btn border border-line text-umber hover:border-ink" onClick={() => { track('package_download', { packageSlug: pkg.slug, target: 'print' }); window.print(); }}><Printer size={15} aria-hidden="true" />Print menu</button>
       </div>
-      {toast && <div role="status" className="fixed left-1/2 top-24 z-[80] -translate-x-1/2 bg-ink px-4 py-2.5 text-sm text-ivory shadow-xl">{toast}</div>}
+      {toast && <div role="status" className="fixed left-1/2 top-24 z-[80] -translate-x-1/2 rounded-full bg-ink px-4 py-2.5 text-sm text-ivory shadow-xl">{toast}</div>}
     </div>
   );
 }

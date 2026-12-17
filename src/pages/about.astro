@@ -4,6 +4,7 @@ import PageHero from '../components/site/PageHero.astro';
 import Img from '../components/site/Img.astro';
 import CtaBand from '../components/site/CtaBand.astro';
 import BrandIcon from '../components/site/BrandIcon.astro';
+import { Phone } from '@lucide/astro';
 import { loadPage } from '../lib/server/page';
 import { whatsappUrl, telUrl, buildWhatsAppMessage } from '../lib/shared/whatsapp';
 
@@ -11,40 +12,60 @@ const data = await loadPage(Astro);
 const { content: c } = data;
 const b = c.business;
 const a = c.about;
+const collage = a.collage.filter((x) => x.image).slice(0, 4);
+const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 const paragraphs = a.body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
 ---
 <BaseLayout data={data} title={c.seo.about.title} description={c.seo.about.description} path="/about" breadcrumbs={[{ name: 'About Us', path: '/about' }]} image={a.image.replace(/-\d+\.webp$/, '-1200.jpg')}>
   <PageHero eyebrow="About us" title={a.heading} intro={a.intro} crumbs={[{ name: 'About Us', path: '/about' }]} />
   <section class="section">
-    <div class="container-x grid items-start gap-12 lg:grid-cols-[1.05fr_1fr] lg:gap-20">
-      <div>
-        <p class="font-display text-3xl italic leading-snug text-gold-deep sm:text-4xl">“{b.tagline}”</p>
-        <div class="mt-8 space-y-5 text-lg leading-relaxed text-umber">
+    <div class="container-x grid items-center gap-14 lg:grid-cols-[1fr_1.05fr] lg:gap-20">
+      <div class="reveal">
+        <p class="eyebrow">Our story</p>
+        <p class="font-accent mt-4 text-3xl italic leading-snug text-maroon sm:text-4xl">“{b.tagline}”</p>
+        <div class="mt-7 space-y-5 text-lg leading-relaxed text-umber">
           {paragraphs.map((p) => <p>{p}</p>)}
         </div>
-        <p class="mt-8 font-display text-2xl text-ink">{b.secondaryTagline}</p>
+        <p class="mt-8 inline-flex items-center gap-3 font-display text-xl font-bold text-ink"><span class="h-px w-10 bg-gold" aria-hidden="true"></span>{b.secondaryTagline}</p>
+        <p class="font-urdu mt-5 text-3xl leading-[2.2] text-gold-deep" lang="ur" dir="rtl">ذوقِ تقریب</p>
       </div>
-      <figure class="img-zoom aspect-[4/5] overflow-hidden bg-sand">
-        <Img src={a.image} alt={a.imageAlt} sizes="(min-width:1024px) 45vw, 100vw" width={1200} height={1500} class="h-full w-full object-cover" />
-      </figure>
+      {collage.length > 0 ? (
+        <div class="reveal relative grid grid-cols-2 gap-3 sm:gap-4">
+          {collage.map((p, i) => (
+            <div class:list={['ring-photo img-zoom aspect-[4/5]', i === 1 && 'mt-10', i === 2 && '-mt-10']}>
+              <Img src={p.image} alt={p.alt} sizes="(min-width:1024px) 300px, 50vw" width={600} height={750} class="h-full w-full object-cover" />
+            </div>
+          ))}
+          <div class="absolute left-1/2 top-1/2 flex h-28 w-28 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-4 border-ivory bg-charcoal shadow-xl sm:h-32 sm:w-32" aria-hidden="true">
+            <img src="/brand/emblem-gold-240.webp" alt="" width="80" height="55" loading="lazy" class="w-16 sm:w-20" />
+          </div>
+        </div>
+      ) : (
+        <figure class="ring-photo img-zoom aspect-[4/5]">
+          <Img src={a.image} alt={a.imageAlt} sizes="(min-width:1024px) 45vw, 100vw" width={1200} height={1500} class="h-full w-full object-cover" />
+        </figure>
+      )}
     </div>
   </section>
-  <section class="section-tight marble on-dark text-ivory">
+  <section class="section marble on-dark text-ivory" aria-labelledby="tm-h">
     <div class="container-x">
-      <p class="eyebrow">Talk to us directly</p>
-      <h2 class="mt-3 font-display text-4xl font-medium sm:text-5xl">The people who will plan your menu</h2>
-      <div class="mt-10 grid gap-5 sm:grid-cols-2">
-        {b.contacts.map((p) => (
-          <div class="border border-white/10 p-6 sm:p-8">
-            <p class="font-display text-3xl">{p.name}</p>
-            <p class="tnum mt-1 text-ivory/60">{p.phone}</p>
-            <div class="mt-6 flex flex-wrap gap-3">
-              <a href={telUrl(p.phone)} class="btn-outline-light btn-sm" data-track="phone_click" data-target="about">Call</a>
-              <a href={whatsappUrl(p.whatsapp, buildWhatsAppMessage({}, b.name))} target="_blank" rel="noopener" class="btn-wa btn-sm" data-track="whatsapp_click" data-target="about"><BrandIcon name="whatsapp" size={16} />WhatsApp</a>
-            </div>
-          </div>
-        ))}
+      <div class="mx-auto max-w-2xl text-center">
+        <p class="eyebrow eyebrow-center justify-center">Talk to us directly</p>
+        <h2 id="tm-h" class="h-section mt-3">The people who will plan your menu</h2>
       </div>
+      <ul class="mx-auto mt-12 grid max-w-4xl gap-5 sm:grid-cols-2">
+        {b.contacts.map((p) => (
+          <li class="flex flex-col items-center rounded-[24px] border border-gold/20 bg-white/[0.05] p-8 text-center">
+            <span class="inline-flex h-24 w-24 items-center justify-center rounded-full bg-gold font-display text-3xl font-bold text-ink ring-4 ring-gold/30" aria-hidden="true">{initials(p.name)}</span>
+            <p class="mt-5 font-display text-2xl font-bold text-gold-soft">{p.name}</p>
+            <p class="tnum mt-1 text-ivory/70">{p.phone}</p>
+            <div class="mt-6 grid w-full grid-cols-2 gap-2">
+              <a href={telUrl(p.phone)} class="btn-outline-light btn-sm" data-track="phone_click" data-target="about"><Phone size={15} aria-hidden="true" />Call</a>
+              <a href={whatsappUrl(p.whatsapp, buildWhatsAppMessage({}, b.name))} target="_blank" rel="noopener" class="btn-wa btn-sm" data-track="whatsapp_click" data-target="about"><BrandIcon name="whatsapp" size={15} />WhatsApp</a>
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   </section>
   <CtaBand business={b} heading={c.home.ctaHeading} text={c.home.ctaText} image={c.home.ctaImage} />
