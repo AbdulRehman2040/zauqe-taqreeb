@@ -59,9 +59,9 @@ export const defaultSiteContent = {
     imageAlt: 'Karahis cooking over a long bed of charcoal in Karachi',
     collage: [
       { image: img('food-preparation', 1200), alt: 'Karahis cooking over a long bed of charcoal in Karachi' },
-      { image: img('hero-feast', 1200), alt: 'Chicken tikka with raita and green chutney on a brass tray' },
-      { image: img('kebab', 1200), alt: 'Seekh kebabs on a silver tray with a gold rim' },
-      { image: img('buffet-food', 1200), alt: 'Chafing dishes of chicken curry and keema on an outdoor buffet' },
+      { image: img('dish-chicken-karahi', 1200), alt: 'Chicken karahi with green chillies and ginger over hot coals' },
+      { image: img('dish-chicken-turkish-kebab', 1200), alt: 'Chicken Turkish kebabs on skewers over a charcoal grill' },
+      { image: img('dish-beef-raseeli-biryani', 1200), alt: 'Beef raseeli biryani in a steel serving dish' },
     ],
   },
   faqs: defaultFaqs.map(({ question, answer }) => ({ question, answer })),

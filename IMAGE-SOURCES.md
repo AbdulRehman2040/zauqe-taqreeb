@@ -12,7 +12,7 @@ Every stock photo on the website is listed here. These are illustrative stock ph
 | public/brand/logo-crest-*.webp/png | The earlier version of the logo, kept so older saved settings still show a logo |
 | public/menus/menu-*.jpg and -640/-960.webp | Zauq-e-Taqreeb's own menu card designs (supplied by the client), shown on the package cards and package pages |
 | public/images/stock/hero-buffet-*.webp/jpg | Wedding buffet picture for the homepage hero, supplied by the client on 17 December 2026. Its origin and licence are the client's to confirm; it is not described on the site as a photo of a Zauq-e-Taqreeb event |
-| public/images/stock/dish-*.webp/jpg | Eight dish pictures supplied by the client on 17 December 2026, one each for Chicken Biryani, Beef Raseeli Biryani, Chicken Karahi, Mutton Kunna Paya, Chicken Balochi Tikka, Chicken Turkish Kebab, Chicken Lebanese Grill and Cherry Crunch. Used for those signature dishes and as the share picture of four packages. Their origin and licence are the client's to confirm; they are not described on the site as photos of a Zauq-e-Taqreeb event |
+| public/images/stock/dish-*.webp/jpg | Eight dish pictures supplied by the client on 17 December 2026, one each for Chicken Biryani, Beef Raseeli Biryani, Chicken Karahi, Mutton Kunna Paya, Chicken Balochi Tikka, Chicken Turkish Kebab, Chicken Lebanese Grill and Cherry Crunch. Used for those signature dishes, three of the About photos on the homepage and About page, and as the share picture of four packages. Their origin and licence are the client's to confirm; they are not described on the site as photos of a Zauq-e-Taqreeb event |
 
 ## Pakistani photos added for the December 2026 redesign (Pexels)
 
