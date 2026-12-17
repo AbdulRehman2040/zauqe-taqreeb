@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { handler, json, requireAdmin, pageParams } from '../../../../lib/server/api';
 import { EmailLog } from '../../../../lib/server/models';
-import { smtpConfigured, env } from '../../../../lib/server/env';
+import { emailConfigured, emailProvider, env } from '../../../../lib/server/env';
 import { escapeRegex } from '../../../../lib/server/security';
 
 export const prerender = false;
@@ -24,6 +24,6 @@ export const GET: APIRoute = handler(async ({ url, locals }) => {
   return json({
     items: items.map((i) => ({ ...i, id: String(i._id), exhausted: i.attempts >= (i.maxAttempts ?? 5) })), total, page, size,
     counts: Object.fromEntries(counts.map((c) => [c._id, c.n])),
-    smtp: { configured: smtpConfigured(), host: env.smtpHost, port: env.smtpPort, user: env.smtpUser ? env.smtpUser.replace(/^(.{2}).*(@.*)$/, '$1•••$2') : null },
+    smtp: { configured: emailConfigured(), provider: emailProvider(), host: env.smtpHost, port: env.smtpPort, from: env.emailFrom ? env.emailFrom.replace(/^(.{2}).*(@.*)$/, '$1•••$2') : null },
   });
 });

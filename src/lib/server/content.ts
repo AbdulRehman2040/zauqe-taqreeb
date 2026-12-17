@@ -75,7 +75,8 @@ export const defaultSiteContent = {
     services: { title: 'Wedding, Valima & Corporate Catering in Karachi | Zauq-e-Taqreeb', description: 'Wedding catering, valima catering, birthday party catering, corporate catering and event planning across Karachi.' },
     gallery: { title: 'Gallery | Zauq-e-Taqreeb Catering Karachi', description: 'Photos from Zauq-e-Taqreeb catering events in Karachi.' },
     about: { title: 'About Us | Zauq-e-Taqreeb Catering Karachi', description: 'Zauq-e-Taqreeb is a Pakistani catering and event planning service in Karachi. Your Vision, Our Expertise.' },
-    contact: { title: 'Contact & Get a Quote | Zauq-e-Taqreeb Catering Karachi', description: 'Request a catering quotation in Karachi. Call or WhatsApp Abu Baker Zafar (0323-8234457) or Basit Khatri (0323-3325612).' },
+    quote: { title: 'Get a Catering Quote in Karachi | Zauq-e-Taqreeb', description: 'Pick a catering package or build your own menu, add your guest count, and get a written quotation from Zauq-e-Taqreeb, usually the same day on WhatsApp.' },
+    contact: { title: 'Contact Us | Zauq-e-Taqreeb Catering Karachi', description: 'Contact Zauq-e-Taqreeb catering in Karachi. Call or WhatsApp Abu Baker Zafar (0323-8234457) or Basit Khatri (0323-3325612), or send a short message.' },
     privacy: { title: 'Privacy Policy | Zauq-e-Taqreeb', description: 'How Zauq-e-Taqreeb collects and uses the information you send with a catering inquiry.' },
   },
 };

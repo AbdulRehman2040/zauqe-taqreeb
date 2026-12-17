@@ -10,8 +10,10 @@ const data = await loadPage(Astro);
 const { content: c, gallery } = data;
 const b = c.business;
 const cats = [...new Set(gallery.map((g) => g.category).filter(Boolean))];
+// TikTok's official creator embed for the account in Business & contacts. It loads only when scrolled near.
+const tiktokUser = (b.social.tiktok.match(/tiktok\.com\/@([A-Za-z0-9._]{2,24})/) ?? [])[1];
 ---
-<BaseLayout data={data} title={c.seo.gallery.title} description={c.seo.gallery.description} path="/gallery" breadcrumbs={[{ name: 'Gallery', path: '/gallery' }]} noindex={gallery.length === 0}>
+<BaseLayout data={data} title={c.seo.gallery.title} description={c.seo.gallery.description} path="/gallery" breadcrumbs={[{ name: 'Gallery', path: '/gallery' }]} noindex={gallery.length === 0 && !tiktokUser}>
   <PageHero eyebrow="Gallery" title={c.home.galleryHeading} intro={gallery.length ? c.home.galleryIntro : undefined} crumbs={[{ name: 'Gallery', path: '/gallery' }]} />
   <section class="section-tight">
     <div class="container-x">
@@ -48,9 +50,48 @@ const cats = [...new Set(gallery.map((g) => g.category).filter(Boolean))];
       )}
     </div>
   </section>
+  {tiktokUser && (
+    <section class="section-tight border-t border-line bg-ivory" aria-labelledby="tiktok-h">
+      <div class="container-x">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="eyebrow">On TikTok</p>
+            <h2 id="tiktok-h" class="h-section mt-2">Our latest events in video</h2>
+            <p class="mt-3 max-w-xl text-stone">Setups, live cooking and serving from our recent weddings and dawats. New videos appear here as soon as we post them.</p>
+          </div>
+          <a href={b.social.tiktok} target="_blank" rel="noopener" class="btn-onyx"><BrandIcon name="tiktok" size={18} />Follow @{tiktokUser}</a>
+        </div>
+        <div class="mt-8 overflow-hidden rounded-[22px] border border-line bg-white p-2 sm:p-4" data-tiktok>
+          <blockquote class="tiktok-embed !m-0 !max-w-none" cite={`https://www.tiktok.com/@${tiktokUser}`} data-unique-id={tiktokUser} data-embed-type="creator" style="max-width: 100%; min-width: 288px;">
+            <section class="grid min-h-[420px] place-items-center p-8 text-center">
+              <div>
+                <BrandIcon name="tiktok" size={34} />
+                <p class="mt-3 font-display text-2xl text-ink">Loading our TikTok videos…</p>
+                <a target="_blank" rel="noopener" href={`https://www.tiktok.com/@${tiktokUser}?refer=creator_embed`} class="link-gold mt-2 inline-block font-semibold">Watch @{tiktokUser} on TikTok</a>
+              </div>
+            </section>
+          </blockquote>
+        </div>
+      </div>
+    </section>
+  )}
   <CtaBand business={b} heading={c.home.ctaHeading} text={c.home.ctaText} />
 </BaseLayout>
 <script>
+  // Load TikTok's embed script only when the video section is about to scroll into view.
+  const tt = document.querySelector('[data-tiktok]');
+  if (tt) {
+    const load = () => {
+      if (document.querySelector('script[data-tiktok-embed]')) return;
+      const s = document.createElement('script');
+      s.src = 'https://www.tiktok.com/embed.js'; s.async = true; s.dataset.tiktokEmbed = '';
+      document.body.appendChild(s);
+    };
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: '600px 0px' });
+      io.observe(tt);
+    } else load();
+  }
   const root = document.querySelector('[data-gallery]');
   root?.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {

@@ -59,7 +59,7 @@ export default function PackageCalculator({ pkg, contacts, businessName, siteUrl
       <p className="mt-3 text-xs leading-relaxed text-stone">This is an estimate. The final price depends on the date, venue, menu changes and service requirements, and is confirmed in your quotation.</p>
       <div className="mt-5 space-y-2">
         <a href={whatsappUrl(contacts[0].whatsapp, message)} target="_blank" rel="noopener" data-track="whatsapp_click" data-target="package-detail" data-package={pkg.slug} data-guests={guests} className="btn-wa w-full">Get This Quote on WhatsApp</a>
-        <a href={`/contact?package=${pkg.slug}#quote`} onClick={() => saveEvent({ packageSlug: pkg.slug })} className="btn-ink w-full">Request a written quotation</a>
+        <a href={`/quote?package=${pkg.slug}`} onClick={() => saveEvent({ packageSlug: pkg.slug })} className="btn-ink w-full">Request a written quotation</a>
       </div>
       {contacts[1] && (
         <p className="mt-3 text-center text-xs text-stone">or WhatsApp <a className="link-gold" href={whatsappUrl(contacts[1].whatsapp, message)} target="_blank" rel="noopener" data-track="whatsapp_click" data-target="package-detail-secondary" data-package={pkg.slug}>{contacts[1].name}</a></p>

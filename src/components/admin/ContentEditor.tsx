@@ -13,7 +13,7 @@ const TABS = [
 ] as const;
 const SEO_PAGES: [string, string, string][] = [
   ['home', 'Home', '/'], ['packages', 'Packages', '/packages'], ['customMenu', 'Custom menu', '/custom-menu'], ['services', 'Services', '/services'],
-  ['gallery', 'Gallery', '/gallery'], ['about', 'About us', '/about'], ['contact', 'Contact', '/contact'], ['privacy', 'Privacy policy', '/privacy'],
+  ['gallery', 'Gallery', '/gallery'], ['about', 'About us', '/about'], ['quote', 'Get a quote', '/quote'], ['contact', 'Contact', '/contact'], ['privacy', 'Privacy policy', '/privacy'],
 ];
 
 const getAt = (o: Any, path: string) => path.split('.').reduce((x, k) => (x == null ? x : x[k]), o);

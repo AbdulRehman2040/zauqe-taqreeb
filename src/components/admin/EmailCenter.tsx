@@ -51,13 +51,13 @@ export default function EmailCenter({ isOwner, recipients, adminNotificationEmai
       <PageHead title="Email settings" sub="Who gets notified, whether mail is working, and every email the site has sent." />
       <div className="mb-6 grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <section className="adm-card adm-card-pad">
-          <h2 className="adm-h2 mb-3">Mail server</h2>
+          <h2 className="adm-h2 mb-3">Sending</h2>
           {!data ? <Spinner /> : smtp?.configured ? (
             <p className="flex items-start gap-2 text-sm"><CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-700" />
-              <span>Set up to send from <strong>{smtp.user}</strong> through {smtp.host}:{smtp.port}. The password is stored only in the server settings and is never shown here.</span></p>
+              <span>Set up to send from <strong>{smtp.from}</strong> through {smtp.provider === 'resend' ? 'Resend' : `Gmail (${smtp.host})`}. The key is stored only in the server settings and is never shown here.</span></p>
           ) : (
             <p className="flex items-start gap-2 text-sm"><AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-700" />
-              <span>Email is not set up yet. Inquiries are still saved, and their emails wait in the queue. Add SMTP_USER and SMTP_PASS (a Gmail App Password, not the normal password) to the server settings, then press Run queue.</span></p>
+              <span>Email is not set up yet. Inquiries are still saved, and their emails wait in the queue. Add RESEND_API_KEY and EMAIL_FROM to the server settings, then press Run queue.</span></p>
           )}
           <div className="mt-4 flex flex-wrap items-end gap-2">
             <button type="button" className="adm-btn" disabled={!!busy || !smtp?.configured} onClick={() => void verify()}><PlugZap size={14} />{busy === 'verify' ? 'Checking…' : 'Check connection'}</button>

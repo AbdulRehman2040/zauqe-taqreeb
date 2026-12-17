@@ -66,12 +66,13 @@ export interface LeadEmailData {
   reference: string; name: string; phone: string; email?: string; eventType: string; eventDate?: Date | string | null;
   eventTime?: string; venue?: string; area?: string; city?: string; guests: number; packageName?: string; pricePerHead?: number;
   customDishes?: string[]; estimatedAmount?: number | null; message?: string; preferredContact?: string; source?: string; adminUrl: string;
+  formType?: 'quote' | 'contact';
 }
 
 const plain = (lines: Array<string | number | false | null | undefined>) => lines.filter(Boolean).join('\n');
 
 export function adminNotification(brand: BrandInfo, l: LeadEmailData) {
-  const subject = `New Catering Inquiry | ${brand.name} | ${l.reference}`;
+  const subject = `${l.formType === 'contact' ? 'New Contact Request' : 'New Quote Request'} | ${brand.name} | ${l.reference}`;
   const venue = [l.venue, l.area, l.city].filter(Boolean).join(', ');
   const wa = whatsappUrl(l.phone, `Assalam-o-Alaikum ${l.name}, thank you for your inquiry ${l.reference} with ${brand.name}.`);
   const body = [
@@ -212,8 +213,8 @@ export function passwordResetEmail(brand: BrandInfo, name: string, url: string, 
 }
 
 export function testEmail(brand: BrandInfo, by: string) {
-  const body = [p(`This is a test email sent from the ${e(brand.name)} admin panel by ${e(by)}.`), p('If you can read this, Gmail SMTP is working.')];
-  return { subject: `Test email | ${brand.name}`, html: layout(brand, { preheader: 'SMTP test', title: 'SMTP test successful', body: body.join('') }), text: 'SMTP test successful.' };
+  const body = [p(`This is a test email sent from the ${e(brand.name)} admin panel by ${e(by)}.`), p('If you can read this, email sending is working.')];
+  return { subject: `Test email | ${brand.name}`, html: layout(brand, { preheader: 'Email test', title: 'Email test successful', body: body.join('') }), text: 'Email test successful.' };
 }
 
 export function invoiceEmail(brand: BrandInfo, b: BookingEmailData & { invoiceNumber: string }) {

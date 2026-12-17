@@ -5,7 +5,7 @@ import { Badge, Empty, Field, Modal, PageHead, Pager, Spinner } from './ui';
 
 interface Lead {
   id: string; reference: string; name: string; phone: string; email?: string; eventType: string; eventDate?: string; guests: number;
-  packageSnapshot?: { name?: string }; isCustomMenu?: boolean; estimatedAmount?: number; status: string; source: string;
+  packageSnapshot?: { name?: string }; isCustomMenu?: boolean; formType?: 'quote' | 'contact'; estimatedAmount?: number; status: string; source: string;
   followUpAt?: string; assignedTo?: { id: string; name: string } | null; createdAt: string; booking?: string; whatsappContinued?: boolean;
 }
 interface Props {
@@ -14,7 +14,7 @@ interface Props {
 }
 const FILTER_KEYS = ['q', 'status', 'source', 'eventType', 'package', 'followUp', 'assigned', 'from', 'to', 'eventFrom', 'eventTo', 'archived', 'sort'] as const;
 
-export default function LeadsList({ statuses, sources, eventTypes, packages, customMenuOnly = false, title = 'Leads', sub }: Props) {
+export default function LeadsList({ statuses, sources, eventTypes, packages, customMenuOnly = false, title = 'Requests', sub }: Props) {
   const initial = useMemo(() => {
     const p = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
     return Object.fromEntries(FILTER_KEYS.map((k) => [k, p.get(k) ?? ''])) as Record<(typeof FILTER_KEYS)[number], string>;
@@ -48,9 +48,9 @@ export default function LeadsList({ statuses, sources, eventTypes, packages, cus
 
   return (
     <div>
-      <PageHead title={title} sub={sub ?? 'Every inquiry from the website, WhatsApp and phone. Open one to follow up, quote or book.'} actions={<>
+      <PageHead title={title} sub={sub ?? 'Every quote and contact request from the website, WhatsApp and phone. Open one to reply, quote or book.'} actions={<>
         <a className="adm-btn" href={`/api/admin/leads?${query}&format=csv`} download><Download size={15} />Export CSV</a>
-        <button type="button" className="adm-btn-dark" onClick={() => setShowNew(true)}><Plus size={15} />Add lead</button>
+        <button type="button" className="adm-btn-dark" onClick={() => setShowNew(true)}><Plus size={15} />Add a request</button>
       </>} />
 
       <div className="adm-card mb-4 p-3">
@@ -112,12 +112,12 @@ export default function LeadsList({ statuses, sources, eventTypes, packages, cus
               return (
                 <li key={l.id} className="relative px-4 py-3.5">
                   <div className="flex items-start justify-between gap-3">
-                    <a href={`/admin/leads/${l.id}`} className="font-semibold text-ink after:absolute after:inset-0">{l.name}</a>
+                    <span><a href={`/admin/leads/${l.id}`} className="font-semibold text-ink after:absolute after:inset-0">{l.name}</a> <FormTag t={l.formType} /></span>
                     <Badge value={l.status} />
                   </div>
                   <div className="mt-0.5 text-xs text-stone">{l.reference} · {formatShortDate(l.createdAt)} · {l.source}</div>
                   <div className="mt-1.5 text-sm">{l.eventType} · {l.guests} guests{l.eventDate ? ` · ${formatShortDate(l.eventDate)}` : ''}</div>
-                  <div className="text-sm text-stone">{l.isCustomMenu ? 'Custom menu' : l.packageSnapshot?.name ?? 'No package chosen'}{l.estimatedAmount ? ` · ${formatPKR(l.estimatedAmount)}` : ''}</div>
+                  <div className="text-sm text-stone">{l.isCustomMenu ? 'Custom menu' : l.packageSnapshot?.name ?? (l.formType === 'contact' ? 'Contact form' : 'No package chosen')}{l.estimatedAmount ? ` · ${formatPKR(l.estimatedAmount)}` : ''}</div>
                   {l.followUpAt && <div className={`mt-1 text-xs ${due! < 0 ? 'font-semibold text-red-800' : due === 0 ? 'font-semibold text-amber-800' : 'text-stone'}`}>
                     Follow-up {due! < 0 ? `overdue since ${formatShortDate(l.followUpAt)}` : due === 0 ? 'today' : formatShortDate(l.followUpAt)}</div>}
                 </li>
@@ -133,10 +133,10 @@ export default function LeadsList({ statuses, sources, eventTypes, packages, cus
                   return (
                     <tr key={l.id}>
                       <td className="whitespace-nowrap text-stone">{formatShortDate(l.createdAt)}<div className="text-xs">{l.source}</div></td>
-                      <td><a href={`/admin/leads/${l.id}`} className="font-semibold text-ink hover:text-gold-deep">{l.name}</a>
+                      <td><a href={`/admin/leads/${l.id}`} className="font-semibold text-ink hover:text-gold-deep">{l.name}</a> <FormTag t={l.formType} />
                         <div className="text-xs text-stone">{l.reference} · {displayPkPhone(l.phone)}</div></td>
                       <td>{l.eventType}<div className="text-xs text-stone">{l.guests} guests{l.eventDate ? ` · ${formatShortDate(l.eventDate)}` : ''}</div></td>
-                      <td>{l.isCustomMenu ? 'Custom menu' : l.packageSnapshot?.name ?? <span className="text-stone">Not chosen</span>}</td>
+                      <td>{l.isCustomMenu ? 'Custom menu' : l.packageSnapshot?.name ?? <span className="text-stone">{l.formType === 'contact' ? 'Contact form' : 'Not chosen'}</span>}</td>
                       <td className="whitespace-nowrap tnum">{l.estimatedAmount ? formatPKR(l.estimatedAmount) : '—'}</td>
                       <td><Badge value={l.status} />{l.booking && <div className="mt-1 text-xs text-emerald-800">Booked</div>}</td>
                       <td className={`whitespace-nowrap text-xs ${due !== null && due < 0 ? 'font-semibold text-red-800' : due === 0 ? 'font-semibold text-amber-800' : 'text-stone'}`}>
@@ -182,7 +182,7 @@ function NewLead({ open, onClose, sources, eventTypes, packages }: { open: boole
     } finally { setBusy(false); }
   }
   return (
-    <Modal open={open} onClose={onClose} title="Add a lead">
+    <Modal open={open} onClose={onClose} title="Add a request">
       <p className="mb-4 text-sm text-stone">For inquiries that came in by phone, WhatsApp or in person.</p>
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2" noValidate>
         <Field label="Full name *" error={errors.name}><input className="adm-input" name="name" required /></Field>
@@ -205,4 +205,10 @@ function NewLead({ open, onClose, sources, eventTypes, packages }: { open: boole
       </form>
     </Modal>
   );
+}
+
+function FormTag({ t }: { t?: 'quote' | 'contact' }) {
+  return t === 'contact'
+    ? <span className="adm-badge ml-1 bg-stone-100 align-middle text-stone-700">Contact</span>
+    : <span className="adm-badge ml-1 bg-[#f6ecd6] align-middle text-[#7a5a17]">Quote</span>;
 }

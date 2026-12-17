@@ -33,7 +33,7 @@ export default function LeadDetail({ id, statuses, eventTypes, contactMethods, b
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-3"><h1 className="adm-h1">{l.name}</h1><Badge value={l.status} />{l.archived && <Badge value="Archived" />}</div>
-          <p className="mt-1 text-sm text-stone">{l.reference} · received {formatDate(l.createdAt, true)} · {l.source}{l.whatsappContinued ? ' · continued on WhatsApp' : ''}</p>
+          <p className="mt-1 text-sm text-stone">{l.formType === 'contact' ? 'Contact form' : 'Quote request'} · {l.reference} · received {formatDate(l.createdAt, true)} · {l.source}{l.whatsappContinued ? ' · continued on WhatsApp' : ''}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <a className="adm-btn" href={waLink(l.phone, waText)} target="_blank" rel="noopener" onClick={() => contact('whatsapp')}><MessageCircle size={15} />WhatsApp</a>

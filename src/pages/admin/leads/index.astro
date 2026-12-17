@@ -9,6 +9,6 @@ export const prerender = false;
 await connectDB();
 const packages = (await Package.find({ archived: false }).sort({ order: 1 }).select('slug name').lean()).map((p) => ({ slug: p.slug, name: p.name }));
 ---
-<AdminLayout title="Leads" active="leads">
+<AdminLayout title="Requests" active="leads">
   <LeadsList client:only="react" statuses={[...LEAD_STATUSES]} sources={[...LEAD_SOURCES]} eventTypes={[...eventTypes]} packages={packages} />
 </AdminLayout>

@@ -25,7 +25,7 @@ export const contentSchema = z.object({
   about: z.object({ heading: req(120), intro: t(400), body: t(5000), image: imageRef, imageAlt: t(200), collage: z.array(z.object({ image: imageRef, alt: t(200) })).max(4) }),
   faqs: z.array(z.object({ question: req(200), answer: req(1500) })).max(30),
   footer: z.object({ text: t(400) }),
-  seo: z.object({ home: seo, packages: seo, customMenu: seo, services: seo, gallery: seo, about: seo, contact: seo, privacy: seo }),
+  seo: z.object({ home: seo, packages: seo, customMenu: seo, services: seo, gallery: seo, about: seo, quote: seo, contact: seo, privacy: seo }),
 });
 
 export const configSchema = z.object({

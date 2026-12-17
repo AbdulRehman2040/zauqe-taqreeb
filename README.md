@@ -4,7 +4,7 @@ The public website for Zauq-e-Taqreeb (Pakistani catering in Karachi) and the pr
 
 - **Website:** Astro (server rendered), TypeScript, Tailwind CSS, React for the interactive parts (package calculator, menu builder, multi-step quote form).
 - **Data:** MongoDB Atlas through Mongoose. Packages, prices, dishes, services, gallery, reviews and website text are all read from the database, so changes made in the admin panel appear on the site without a redeploy.
-- **Email:** Nodemailer over Gmail SMTP with a Gmail **App Password**, with a retry queue.
+- **Email:** [Resend](https://resend.com) over its HTTPS API, with a retry queue. Gmail SMTP still works as a fallback when no Resend key is set.
 - **Images:** Cloudinary signed uploads from the admin panel (or any https image address).
 - **Hosting:** Vercel (serverless functions plus a daily cron job). A plain Node server also works.
 
@@ -14,7 +14,7 @@ The public website for Zauq-e-Taqreeb (Pakistani catering in Karachi) and the pr
 
 - Node.js 22 or newer (`node --version`)
 - A MongoDB Atlas cluster (the free M0 tier is enough to start)
-- The Gmail account `zauqetaqreeb@gmail.com` with 2-Step Verification turned on
+- A Resend account with the sending domain verified (see below)
 - A Cloudinary account (free tier is fine) for photo uploads
 - A Vercel account linked to this GitHub repository
 
@@ -28,12 +28,9 @@ Copy `.env.example` to `.env` for local work. On Vercel, add the same names unde
 | `MONGODB_DB_NAME` | yes | Database name, e.g. `zauq_taqreeb` |
 | `SESSION_SECRET` | yes | Long random string (`openssl rand -hex 32`). Changing it signs everyone out. |
 | `PUBLIC_SITE_URL` | yes | The live address, e.g. `https://zauqetaqreeb.com`. Used for canonical links, the sitemap, email links and the same-site check on forms. Set it before building. |
-| `SMTP_HOST` | yes | `smtp.gmail.com` |
-| `SMTP_PORT` | yes | `465` |
-| `SMTP_SECURE` | yes | `true` |
-| `SMTP_USER` | yes | `zauqetaqreeb@gmail.com` |
-| `SMTP_PASS` | yes | The 16-character Gmail **App Password** (see below). Never the normal Gmail password. |
-| `EMAIL_FROM` | yes | Sender address, normally the same as `SMTP_USER` |
+| `RESEND_API_KEY` | yes | Resend API key (starts with `re_`). A "Sending access" key is enough. |
+| `EMAIL_FROM` | yes | Sender address on a domain verified in Resend, e.g. `bookings@zauqetaqreeb.com` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | no | Only if you'd rather send through Gmail. Used when `RESEND_API_KEY` is empty. |
 | `ADMIN_NOTIFICATION_EMAIL` | yes | Where new-inquiry alerts go. Extra recipients can be added in the admin panel. |
 | `CLOUDINARY_CLOUD_NAME` | for uploads | From the Cloudinary dashboard |
 | `CLOUDINARY_API_KEY` | for uploads | From the Cloudinary dashboard |
@@ -43,16 +40,16 @@ Copy `.env.example` to `.env` for local work. On Vercel, add the same names unde
 
 Google Analytics 4 and the Meta Pixel are not environment variables: paste their IDs in **Admin → Website Settings**. Leave them empty to keep them off.
 
-Secrets are read from `process.env` when the server runs. They are never written into the built files or sent to the browser, and the admin panel only ever shows the SMTP address with the password hidden.
+Secrets are read from `process.env` when the server runs. They are never written into the built files or sent to the browser, and the admin panel only ever shows the sender address with the key hidden.
 
-### Gmail App Password
+### Resend
 
-1. Sign in to `zauqetaqreeb@gmail.com` and open **Google Account → Security**.
-2. Turn on **2-Step Verification** if it is off.
-3. Open **App passwords** (search for it in the account settings), create one named "Zauq-e-Taqreeb website" and copy the 16 characters.
-4. Put it in `SMTP_PASS` with no spaces. If it ever leaks, delete it there and create a new one; the normal Gmail password is unaffected.
+1. Create an account at resend.com and open **Domains → Add domain**. Add `zauqetaqreeb.com` (or the domain you send from) and copy the DNS records it shows into the domain's DNS. Wait until it says **Verified**.
+2. Open **API Keys → Create API key**, choose **Sending access**, and copy the key.
+3. On Vercel set `RESEND_API_KEY` to that key and `EMAIL_FROM` to an address on the verified domain, e.g. `bookings@zauqetaqreeb.com`. Set `ADMIN_NOTIFICATION_EMAIL` to the inbox that should get new-inquiry alerts; customer replies go there too.
+4. Redeploy, then use **Admin → Email Settings → Check connection** and **Send test**.
 
-Gmail allows about 500 messages a day from a normal account, which is far more than the site sends.
+Until a domain is verified, Resend only delivers to the account owner's own address. If the key ever leaks, delete it in Resend and create a new one.
 
 ### MongoDB Atlas
 
@@ -121,7 +118,7 @@ Sign in at `/admin/login`. Sessions use an HTTP-only, secure cookie and end afte
 - **Custom Menu** and **Dishes:** dish list by course with optional prices; custom menu inquiries are listed separately. Dishes without prices are shown on the site as "Request a quote".
 - **Services, Gallery, Testimonials:** full editing, ordering and publish switches. Gallery and testimonials stay hidden on the website until real photos and reviews are published.
 - **Website Content:** business details, home page, about page, questions, footer and search-engine text, saved as a draft with a private preview link before publishing. Every image on the site can be replaced by upload or https address.
-- **Email Settings:** connection check, test email, history with search, failed emails with retry, template previews and recipients. The SMTP password is never shown.
+- **Email Settings:** connection check, test email, history with search, failed emails with retry, template previews and recipients. The Resend key is never shown.
 - **Analytics:** page views, WhatsApp clicks (by button and number), inquiries, sources, campaigns (UTM tags), packages and pages for any date range, with CSV export. WhatsApp clicks are counted separately from leads.
 - **Website Settings:** notification recipients, customer confirmation email on/off, reminder timing, GA4 and Meta Pixel IDs, team accounts, change password, activity log.
 
@@ -159,6 +156,6 @@ ADMIN_EMAIL=owner@example.test ADMIN_PASSWORD='…' SHOTS=/tmp/shots node --env-
 
 - The privacy policy is at `/privacy` and lists analytics only when GA4 or the Pixel is switched on.
 - Customer details are never sent to analytics tools.
-- Server logs never include passwords, session tokens or SMTP credentials.
+- Server logs never include passwords, session tokens or email keys.
 - Uploads accept only JPEG, PNG, WebP and AVIF images up to 10 MB; image addresses must be `https://`.
 - All database queries use validated values, so query operators sent by a browser (NoSQL injection) are rejected.

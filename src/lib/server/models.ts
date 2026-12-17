@@ -67,6 +67,7 @@ const LeadSchema = new Schema({
   estimatedAmount: Number,
   message: { type: String, maxlength: 3000 },
   preferredContact: String,
+  formType: { type: String, enum: ['quote', 'contact'], default: 'quote', index: true },
   status: { type: String, enum: LEAD_STATUSES, default: 'New', index: true },
   source: { type: String, enum: LEAD_SOURCES, default: 'Direct', index: true },
   utm: UtmSchema,

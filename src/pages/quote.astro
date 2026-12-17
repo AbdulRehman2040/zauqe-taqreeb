@@ -1,0 +1,45 @@
+---
+import { Phone, Clock, ShieldCheck } from '@lucide/astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/site/PageHero.astro';
+import BrandIcon from '../components/site/BrandIcon.astro';
+import QuoteForm from '../components/islands/QuoteForm.tsx';
+import { loadPage } from '../lib/server/page';
+import { eventTypes } from '../data/business';
+import { whatsappUrl, telUrl, buildWhatsAppMessage } from '../lib/shared/whatsapp';
+
+const data = await loadPage(Astro);
+const { content: c, packages } = data;
+const b = c.business;
+const pkgs = packages.map(({ slug, number, name, pricePerHead, minGuests, items, highlights, summary, image, menuCard, featured }) => ({ slug, number, name, pricePerHead, minGuests, items, highlights, summary, image, menuCard, featured }));
+---
+<BaseLayout data={data} title={c.seo.quote.title} description={c.seo.quote.description} path="/quote" breadcrumbs={[{ name: 'Get a quote', path: '/quote' }]}>
+  <PageHero eyebrow="Get a quote" title="Your catering quote in two steps" intro="Choose a menu, tell us about your event, and we will send a written quotation, usually the same day on WhatsApp." crumbs={[{ name: 'Get a quote', path: '/quote' }]} />
+  <section class="section-tight pb-28 sm:pb-24">
+    <div class="container-x grid gap-10 lg:grid-cols-[1.6fr_1fr] lg:gap-14">
+      <div id="quote" class="scroll-mt-28">
+        <QuoteForm client:load packages={pkgs} eventTypes={eventTypes} contacts={b.contacts} businessName={b.name} />
+      </div>
+      <aside class="space-y-6 lg:sticky lg:top-28 lg:self-start">
+        <ul class="card-line space-y-4 p-6 text-[0.95rem] text-umber">
+          <li class="flex gap-3"><Clock size={20} class="mt-0.5 shrink-0 text-gold-deep" aria-hidden="true" /><span><strong class="text-ink">Quick reply.</strong> Most quotes go out the same day.</span></li>
+          <li class="flex gap-3"><ShieldCheck size={20} class="mt-0.5 shrink-0 text-gold-deep" aria-hidden="true" /><span><strong class="text-ink">No commitment.</strong> A quote is free and nothing is booked until you confirm.</span></li>
+        </ul>
+        <div class="card-line p-6">
+          <p class="font-display text-2xl text-ink">Rather talk now?</p>
+          <ul class="mt-4 space-y-4">
+            {b.contacts.map((p) => (
+              <li>
+                <p class="font-semibold text-ink">{p.name}</p>
+                <div class="mt-2 flex flex-wrap gap-2">
+                  <a href={telUrl(p.phone)} class="btn-outline btn-sm" data-track="phone_click" data-target="quote"><Phone size={16} aria-hidden="true" />{p.phone}</a>
+                  <a href={whatsappUrl(p.whatsapp, buildWhatsAppMessage({}, b.name))} data-wa-dynamic target="_blank" rel="noopener" class="btn-wa btn-sm" data-track="whatsapp_click" data-target="quote"><BrandIcon name="whatsapp" size={16} />WhatsApp</a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+</BaseLayout>

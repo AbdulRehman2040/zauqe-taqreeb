@@ -95,7 +95,7 @@ function SiteSettings({ owner }: { owner: boolean }) {
         <h2 className="adm-h2 mb-3">Connected services</h2>
         <ul className="space-y-2.5 text-sm">
           <Status ok>Database connected</Status>
-          <Status ok={s.smtp}>{s.smtp ? <>Email sends from {s.smtpUser} via {s.smtpHost}</> : 'Email not set up. Add SMTP_USER and SMTP_PASS (a Gmail App Password).'}</Status>
+          <Status ok={s.smtp}>{s.smtp ? <>Email sends from {s.emailFrom} through {s.emailProvider === 'resend' ? 'Resend' : 'Gmail'}</> : 'Email not set up. Add RESEND_API_KEY and EMAIL_FROM.'}</Status>
           <Status ok={s.cloudinary}>{s.cloudinary ? 'Photo uploads go to Cloudinary' : 'Photo uploads are off. Add the three CLOUDINARY_ settings. Image addresses still work.'}</Status>
           <Status ok={s.cron}>{s.cron ? 'Daily email retries and reminders are scheduled' : 'Scheduled jobs are off. Add CRON_SECRET.'}</Status>
           <Status ok={!!s.siteUrl && !/localhost|127\.0\.0\.1/.test(s.siteUrl)}>Website address: {s.siteUrl}</Status>

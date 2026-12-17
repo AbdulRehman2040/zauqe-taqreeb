@@ -214,7 +214,7 @@ export default function PackageExplorer({ packages, contact, businessName, siteU
                       </div>
                       <a href={waFor(p)} target="_blank" rel="noopener" data-track="whatsapp_click" data-target="package-card" data-package={p.slug} data-guests={guests} className="btn-wa mt-4 w-full">Get This Quote on WhatsApp</a>
                       <div className="mt-2 grid grid-cols-[1fr_auto_auto] gap-2">
-                        <a href={`/contact?package=${p.slug}#quote`} className="btn-outline btn-sm whitespace-nowrap !px-3" onClick={() => saveEvent({ packageSlug: p.slug })}>Request quotation</a>
+                        <a href={`/quote?package=${p.slug}`} className="btn-outline btn-sm whitespace-nowrap !px-3" onClick={() => saveEvent({ packageSlug: p.slug })}>Request quotation</a>
                         <button type="button" className={`btn-sm btn border ${inCompare ? 'border-ink bg-ink text-ivory' : 'border-line text-umber hover:border-ink'}`} aria-pressed={inCompare} onClick={() => toggleCompare(p.slug)}>
                           {inCompare ? <Check size={16} aria-hidden="true" /> : null}Compare
                         </button>

@@ -17,32 +17,54 @@ function watch(page, label) {
   page.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource: the server responded with a status of 40[134]/.test(m.text())) errors.push(`${label}: ${m.text()}`); });
 }
 
-// ---------- customer journey on a phone ----------
+// ---------- customer journey: quote on a phone ----------
 {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, extraHTTPHeaders: { 'x-forwarded-for': '203.0.113.201' } });
+  const page = await ctx.newPage(); watch(page, 'quote');
+  await page.goto(`${BASE}/quote`, { waitUntil: 'networkidle' });
+  await page.screenshot({ path: `${SHOTS}/m-quote-step1.png`, fullPage: false });
+  await page.locator('label:has(input[name=qf-menu])').nth(2).click();
+  await page.getByRole('button', { name: /Continue/ }).click();
+  await page.locator('#qf-name').waitFor();
+  await page.fill('#qf-name', 'Bilal Ahmed');
+  await page.fill('#qf-phone', '0300-1234567');
+  await page.fill('#qf-email', 'bilal@example.test');
+  await page.selectOption('#qf-eventType', 'Wedding');
+  await page.getByRole('button', { name: '300', exact: true }).click();
+  await page.fill('#qf-eventDate', '2027-03-20');
+  await page.fill('#qf-area', 'DHA Phase 6');
+  const overflowQ = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check('Quote form fits a phone screen', overflowQ <= 1, `overflow ${overflowQ}`);
+  await page.screenshot({ path: `${SHOTS}/m-quote-step2.png`, fullPage: false });
+  await page.waitForTimeout(2600);
+  await page.getByRole('button', { name: /Get my quote/ }).click();
+  await page.waitForURL(/\/thank-you\?ref=/, { timeout: 15000 });
+  const ref = new URL(page.url()).searchParams.get('ref');
+  check('Customer sends a quote from a phone and lands on the thank-you page', /^ZET-\d{4}-\d{5}$/.test(ref ?? ''), ref);
+  await page.getByText(/Thank you, Bilal/).waitFor({ timeout: 10000 });
+  check('Thank-you page shows the reference', (await page.textContent('main'))?.includes(ref ?? '§'));
+  const wa = await page.locator('main a.btn-wa').first().getAttribute('href');
+  check('WhatsApp follow-up carries the reference', decodeURIComponent(wa ?? '').includes(ref ?? '§'));
+  await page.screenshot({ path: `${SHOTS}/m-thank-you.png`, fullPage: false });
+  process.env.REF = ref;
+  await ctx.close();
+}
+
+// ---------- customer journey: short contact form on desktop ----------
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, extraHTTPHeaders: { 'x-forwarded-for': '203.0.113.202' } });
   const page = await ctx.newPage(); watch(page, 'contact');
   await page.goto(`${BASE}/contact`, { waitUntil: 'networkidle' });
-  await page.selectOption('#iq-eventType', 'Wedding');
-  await page.getByRole('button', { name: '300', exact: true }).click();
-  await page.fill('#iq-eventDate', '2027-03-20');
-  await page.fill('#iq-venue', 'Test Banquet');
-  await page.getByRole('button', { name: /Continue/ }).click();
-  await page.selectOption('#iq-packageSlug', { index: 3 });
-  await page.getByRole('button', { name: /Continue/ }).click();
-  await page.fill('#iq-name', 'Bilal Ahmed');
-  await page.fill('#iq-phone', '0300-1234567');
-  await page.fill('#iq-email', 'bilal@example.test');
+  await page.fill('#cf-name', 'Sana Raza');
+  await page.fill('#cf-phone', '0321-5550000');
+  await page.selectOption('#cf-eventType', { index: 2 });
+  await page.fill('#cf-guests', '80');
   await page.waitForTimeout(2600);
-  await page.getByRole('button', { name: /Review inquiry/ }).click();
-  await page.screenshot({ path: `${SHOTS}/m-inquiry-review.png`, fullPage: false });
-  await page.getByRole('button', { name: /Send inquiry/ }).click();
-  await page.getByText(/Your reference number is/).waitFor({ timeout: 15000 });
-  const ref = (await page.textContent('strong.tnum'))?.trim();
-  check('Customer sends an inquiry from a phone and sees the reference', /^ZET-\d{4}-\d{5}$/.test(ref ?? ''), ref);
-  const wa = await page.locator('[role=status] a[href^="https://wa.me/"]').first().getAttribute('href');
-  check('WhatsApp follow-up carries the reference', decodeURIComponent(wa ?? '').includes(ref ?? '§'));
-  await page.screenshot({ path: `${SHOTS}/m-inquiry-success.png`, fullPage: false });
-  process.env.REF = ref;
+  await page.getByRole('button', { name: /Send message/ }).click();
+  await page.waitForURL(/\/thank-you\?ref=/, { timeout: 15000 });
+  await page.getByText(/Thank you, Sana/).waitFor({ timeout: 10000 });
+  check('Contact form without email saves and lands on the thank-you page', /We have your message/.test(await page.textContent('main') ?? ''));
+  await page.screenshot({ path: `${SHOTS}/d-thank-you-contact.png`, fullPage: false });
   await ctx.close();
 }
 

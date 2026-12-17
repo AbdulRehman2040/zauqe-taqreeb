@@ -29,7 +29,7 @@ const { business: b, heading, text, image } = Astro.props;
           <p class="mt-4 max-w-xl text-[1.02rem] leading-relaxed text-ivory/75 sm:text-lg">{text}</p>
         </div>
         <div class="flex flex-col gap-3 sm:flex-row">
-          <a href="/contact#quote" class="btn-gold sm:min-w-52">Get a Quote <ArrowRight size={17} aria-hidden="true" /></a>
+          <a href="/quote" class="btn-gold sm:min-w-52">Get a Quote <ArrowRight size={17} aria-hidden="true" /></a>
           <a href={whatsappUrl(b.contacts[0].whatsapp, buildWhatsAppMessage({}, b.name))} data-wa-dynamic target="_blank" rel="noopener" data-track="whatsapp_click" data-target="cta-band" class="btn-wa sm:min-w-52"><BrandIcon name="whatsapp" size={18} />WhatsApp us</a>
         </div>
         <div class="grid gap-3 sm:grid-cols-2">

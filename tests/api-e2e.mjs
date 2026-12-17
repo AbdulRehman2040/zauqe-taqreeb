@@ -61,9 +61,13 @@ async function main() {
   check('Phone number is normalised to 92…', lead?.phone === '923231234567', lead?.phone);
   check('Package price comes from the database', lead?.packageSnapshot?.pricePerHead > 0 && lead?.estimatedAmount === lead.packageSnapshot.pricePerHead * 250, `${lead?.packageSnapshot?.pricePerHead} x 250 = ${lead?.estimatedAmount}`);
   check('City defaults to Karachi and UTM source is kept', lead?.city === 'Karachi' && /instagram/i.test(lead?.source ?? lead?.utm?.source ?? ''), `${lead?.city} / ${lead?.source}`);
+  check('Quote form is stored as a quote', lead?.formType === 'quote', lead?.formType);
+  const c1 = await inquiry({ name: 'Hamza Ali', phone: '0333 7654321', eventType: 'Birthday', guests: 60, formType: 'contact', idempotencyKey: key(), startedAt: Date.now() - 20_000 });
+  const cLead = c1.body.reference ? await col('leads').findOne({ reference: c1.body.reference }) : null;
+  check('Short contact form is saved with only name, phone, event and guests', c1.status === 201 && cLead?.formType === 'contact' && cLead?.guests === 60 && !cLead?.email, `${c1.status} ${JSON.stringify(c1.body).slice(0, 160)}`);
   await sleep(1500);
   const subjects = mails().map(decodeSubject);
-  check('Business gets the new inquiry email', subjects.some((s) => s === `New Catering Inquiry | Zauq-e-Taqreeb | ${r1.body.reference}`), subjects.join(' || '));
+  check('Business gets the new inquiry email', subjects.some((s) => s === `New Quote Request | Zauq-e-Taqreeb | ${r1.body.reference}`), subjects.join(' || '));
   check('Customer gets the confirmation email', subjects.some((s) => s.startsWith("We've Received Your Inquiry | Zauq-e-Taqreeb")));
   check('Customer email goes to the customer address', mails().some((m) => m.startsWith('X-Rcpt: ayesha@example.test')));
 
@@ -184,7 +188,7 @@ async function main() {
   const pending = await col('emailLogs').countDocuments({ status: { $in: ['pending', 'failed'] }, 'related.reference': ef.body.reference });
   check('No emails for the failed inquiry are left unsent', pending === 0, String(pending));
   const em = await ad.call('/api/admin/email');
-  check('Email history hides the SMTP password', !JSON.stringify(em.body).includes(process.env.SMTP_PASS ?? '§§none§§') && /•••/.test(em.body.smtp?.user ?? ''));
+  check('Email history hides the SMTP password', !JSON.stringify(em.body).includes(process.env.SMTP_PASS ?? '§§none§§') && /•••/.test(em.body.smtp?.from ?? '') && em.body.smtp?.provider === 'smtp');
   const prev = await ad.call('/api/admin/email/preview?template=quotation');
   check('Email templates can be previewed', prev.body.templates?.length >= 7 && prev.body.html?.includes('Zauq'));
 

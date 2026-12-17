@@ -96,12 +96,12 @@ export async function createInquiry(data: InquiryData, ctx: { ipHash: string; us
       totalBudget: data.totalBudget || undefined,
       customDishes, isCustomMenu: customDishes.length > 0,
       estimatedAmount: estimatedAmount ?? undefined,
-      message: data.message, preferredContact: data.preferredContact,
+      message: data.message, preferredContact: data.preferredContact, formType: data.formType,
       status: 'New', source,
       utm: { source: data.utmSource, medium: data.utmMedium, campaign: data.utmCampaign, term: data.utmTerm, content: data.utmContent },
       referrer: data.referrer, landingPage: data.landingPage, formPage: data.formPage,
       customer: customer?._id,
-      timeline: [{ type: 'created', text: `Inquiry received from the website (${source}).`, by: 'Website' }],
+      timeline: [{ type: 'created', text: `${data.formType === 'contact' ? 'Contact request' : 'Quote request'} received from the website (${source}).`, by: 'Website' }],
       ipHash: ctx.ipHash,
     });
   } catch (err: unknown) {
@@ -121,7 +121,7 @@ export async function createInquiry(data: InquiryData, ctx: { ipHash: string; us
       reference, name: lead.name, phone, email: lead.email ?? undefined, eventType: lead.eventType, eventDate: lead.eventDate,
       eventTime: lead.eventTime ?? undefined, venue: lead.venue ?? undefined, area: lead.area ?? undefined, city: lead.city ?? undefined,
       guests: lead.guests, packageName: pkg?.name, pricePerHead: pkg?.pricePerHead, customDishes, estimatedAmount,
-      message: lead.message ?? undefined, preferredContact: lead.preferredContact ?? undefined, source,
+      message: lead.message ?? undefined, preferredContact: lead.preferredContact ?? undefined, source, formType: data.formType,
       adminUrl: `${env.siteUrl}/admin/leads/${lead._id}`,
     };
     const recipients = config.email.recipients?.length ? config.email.recipients : [env.adminNotificationEmail].filter(Boolean) as string[];

@@ -15,10 +15,10 @@ export async function dashboardStats() {
 
   const [
     totalLeads, newToday, pendingFollowUps, overdueCount, confirmedBookings, upcomingCount, totalCustomers,
-    money, received, convertedLeads, monthlyLeads, monthlyBookings, popularPackages, sources, recent, upcoming, overdue,
+    money, received, convertedLeads, monthlyLeads, monthlyBookings, popularPackages, sources, recent, upcoming, overdue, newOpen,
   ] = await Promise.all([
     Lead.countDocuments({ archived: false }),
-    Lead.countDocuments({ createdAt: { $gte: start } }),
+    Lead.countDocuments({ archived: false, createdAt: { $gte: start } }),
     Lead.countDocuments({ archived: false, status: { $nin: OPEN }, $or: [{ followUpAt: { $ne: null } }, { status: 'Follow-up Required' }] }),
     Lead.countDocuments({ archived: false, status: { $nin: OPEN }, followUpAt: { $lt: now } }),
     Booking.countDocuments({ status: 'Confirmed' }),
@@ -31,9 +31,10 @@ export async function dashboardStats() {
     Booking.aggregate([{ $match: { status: { $ne: 'Cancelled' }, eventDate: { $gte: new Date(Date.now() - 200 * 86400_000), $lte: new Date(Date.now() + 200 * 86400_000) } } }, { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$eventDate', timezone: TZ } }, n: { $sum: 1 }, value: { $sum: '$total' } } }, { $sort: { _id: 1 } }]),
     Lead.aggregate([{ $match: { 'packageSnapshot.name': { $exists: true } } }, { $group: { _id: '$packageSnapshot.name', n: { $sum: 1 } } }, { $sort: { n: -1 } }, { $limit: 8 }]),
     Lead.aggregate([{ $group: { _id: '$source', n: { $sum: 1 } } }, { $sort: { n: -1 } }]),
-    Lead.find({ archived: false }).sort({ createdAt: -1 }).limit(8).select('reference name eventType guests status createdAt packageSnapshot.name isCustomMenu').lean(),
+    Lead.find({ archived: false }).sort({ createdAt: -1 }).limit(8).select('reference name phone eventType guests status createdAt packageSnapshot.name isCustomMenu formType').lean(),
     Booking.find({ status: { $in: ['Confirmed', 'Tentative'] }, eventDate: { $gte: start, $lte: in60 } }).sort({ eventDate: 1 }).limit(40).select('reference customerName eventType eventDate eventTime guests venue status balance').lean(),
     Lead.find({ archived: false, status: { $nin: OPEN }, followUpAt: { $lt: now } }).sort({ followUpAt: 1 }).limit(10).select('reference name phone followUpAt status eventType').lean(),
+    Lead.countDocuments({ archived: false, status: 'New' }),
   ]);
 
   // Fill in all 12 months so the chart shows gaps as zero rather than skipping them.
@@ -53,7 +54,7 @@ export async function dashboardStats() {
   const bookMap = new Map(monthlyBookings.map((x) => [x._id, x]));
   return {
     totals: {
-      totalLeads, newToday, pendingFollowUps, overdueCount, confirmedBookings, upcomingCount, totalCustomers,
+      totalLeads, newToday, newOpen, pendingFollowUps, overdueCount, confirmedBookings, upcomingCount, totalCustomers,
       bookingValue: money[0]?.value ?? 0, outstanding: money[0]?.outstanding ?? 0, received: received[0]?.sum ?? 0,
       conversionRate: totalLeads ? convertedLeads / totalLeads : null, convertedLeads,
     },

@@ -6,7 +6,11 @@ const str = (max: number) => z.string().trim().max(max);
 const optStr = (max: number) => str(max).optional().transform((v) => (v ? v : undefined));
 
 /** Shared between the browser form and the server endpoint. The server is the source of truth. */
+export const FORM_TYPES = ['quote', 'contact'] as const;
+
 export const inquirySchema = z.object({
+  /** quote: the Get a quote form (menu first, then details). contact: the short contact form. */
+  formType: z.enum(FORM_TYPES).optional().default('quote'),
   name: str(120).min(2, 'Please enter your full name.'),
   phone: str(30).refine((v) => !!normalizePkPhone(v), 'Please enter a valid Pakistani number, e.g. 0323-8234457.'),
   eventType: str(60).min(2, 'Please choose the type of event.'),

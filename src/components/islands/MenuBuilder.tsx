@@ -102,7 +102,7 @@ export default function MenuBuilder({ dishes, categories, eventTypes, contact, b
           onClick={(e) => { if (!selected.length) { e.preventDefault(); return; } finish('whatsapp'); }}
           data-track="whatsapp_click" data-target="menu-builder"
           className={`btn-wa w-full ${selected.length ? '' : 'pointer-events-none opacity-50'}`}>Send My Menu on WhatsApp</a>
-        <a href="/contact?menu=1#quote" onClick={(e) => { if (!selected.length) { e.preventDefault(); return; } finish('quote-form'); }} aria-disabled={!selected.length}
+        <a href="/quote?menu=1" onClick={(e) => { if (!selected.length) { e.preventDefault(); return; } finish('quote-form'); }} aria-disabled={!selected.length}
           className={`btn-gold w-full ${selected.length ? '' : 'pointer-events-none opacity-50'}`}>Request a Quote</a>
         {selected.length > 0 && <button type="button" onClick={() => setSelected([])} className="py-2 text-sm text-ivory/50 hover:text-ivory">Clear selection</button>}
       </div>
