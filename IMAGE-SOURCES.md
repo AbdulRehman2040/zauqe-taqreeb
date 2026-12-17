@@ -7,11 +7,11 @@ Every stock photo on the website is listed here. These are illustrative stock ph
 | File | Source |
 |---|---|
 | public/brand/logo-gold-*.webp | Zauq-e-Taqreeb's own gold logo (supplied by the client), background removed and trimmed |
-| public/brand/emblem-gold-240.webp, favicon.png, apple-touch-icon.png, brand/icon-512.png | The crest from the same logo, on the site's maroon colour |
-| public/brand/og-default.jpg | The gold logo on a maroon background, made for link previews |
-| public/brand/jaal.svg | A simple gold lattice pattern drawn for this site |
+| public/brand/emblem-gold-240.webp, favicon.png, apple-touch-icon.png, brand/icon-512.png | The crest from the same logo, on the site's black |
+| public/brand/og-default.jpg | The gold logo on a black background, made for link previews |
 | public/brand/logo-crest-*.webp/png | The earlier version of the logo, kept so older saved settings still show a logo |
-| public/menus/menu-*.jpg | Zauq-e-Taqreeb's own printed menu cards (supplied by the client) |
+| public/menus/menu-*.jpg and -640/-960.webp | Zauq-e-Taqreeb's own menu card designs (supplied by the client), shown on the package cards and package pages |
+| public/images/stock/hero-buffet-*.webp/jpg | Wedding buffet picture for the homepage hero, supplied by the client on 17 December 2026. Its origin and licence are the client's to confirm; it is not described on the site as a photo of a Zauq-e-Taqreeb event |
 
 ## Pakistani photos added for the December 2026 redesign (Pexels)
 
@@ -34,7 +34,7 @@ Same Pexels License as below. These replaced the earlier photos in the files nam
 | birthday-catering-*.webp / .jpg (*replaced*) | Kesar kheer with almonds and saffron in a gold bowl | https://www.pexels.com/photo/33430555/ |
 | chicken-tikka-*.webp / .jpg | Chicken tikka skewers grilling over charcoal (photographer: Muhammad Khawar Nazir) | https://www.pexels.com/photo/41087881/ |
 
-No AI-generated images are used on the site.
+None of the Pexels photos in this file is AI-generated. The client-supplied hero picture is listed separately above because its origin was not checked by us.
 
 ## Earlier stock photography (Pexels)
 

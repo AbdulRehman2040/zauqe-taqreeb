@@ -4,7 +4,7 @@ const { faqs } = Astro.props;
 ---
 <div class="space-y-3">
   {faqs.map((f) => (
-    <details class="group rounded-2xl border border-line bg-white px-5 open:shadow-[0_18px_40px_-30px_rgba(90,26,43,.5)] sm:px-6">
+    <details class="group rounded-2xl border border-line bg-white px-5 open:shadow-[0_18px_40px_-30px_rgba(13,12,10,.5)] sm:px-6">
       <summary class="flex cursor-pointer list-none items-start justify-between gap-6 py-5 text-left [&::-webkit-details-marker]:hidden">
         <span class="text-[1.05rem] font-bold leading-snug text-ink sm:text-[1.12rem]">{f.question}</span>
         <span class="relative mt-1 h-4 w-4 shrink-0" aria-hidden="true">

@@ -117,7 +117,7 @@ export default function MenuBuilder({ dishes, categories, eventTypes, contact, b
             const count = c.dishes.filter((d) => selected.includes(d.name)).length;
             return (
               <a key={c.slug} href={`#cat-${c.slug}`} onClick={() => setActive(c.slug)}
-                className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${active === c.slug ? 'bg-maroon text-gold-soft' : 'text-umber hover:bg-sand'}`}>
+                className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${active === c.slug ? 'bg-onyx text-gold-soft' : 'text-umber hover:bg-sand'}`}>
                 {c.name}{count > 0 && <span className="tnum ml-1.5 text-gold">{count}</span>}
               </a>
             );
@@ -143,7 +143,7 @@ export default function MenuBuilder({ dishes, categories, eventTypes, contact, b
                           {d.description && <span className="mt-0.5 block text-[0.84rem] leading-snug text-stone">{d.description}</span>}
                           {typeof d.pricePerPerson === 'number' && d.pricePerPerson > 0 && <span className="tnum mt-1 block text-xs font-semibold text-gold-deep">{formatPKR(d.pricePerPerson)} per person</span>}
                         </span>
-                        <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition ${on ? 'border-maroon bg-maroon text-gold-soft' : 'border-line text-stone group-hover:border-gold'}`} aria-hidden="true">
+                        <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition ${on ? 'border-onyx bg-onyx text-gold-soft' : 'border-line text-stone group-hover:border-gold'}`} aria-hidden="true">
                           {on ? <Check size={17} /> : <Plus size={17} />}
                         </span>
                       </button>
@@ -157,7 +157,7 @@ export default function MenuBuilder({ dishes, categories, eventTypes, contact, b
       </div>
 
       <aside className="hidden lg:block" aria-label="Your menu">
-        <div className="marble sticky top-24 p-6 text-ivory">{summary()}</div>
+        <div className="noir sticky top-24 p-6 text-ivory">{summary()}</div>
       </aside>
 
       {/* Mobile summary */}
@@ -168,7 +168,7 @@ export default function MenuBuilder({ dishes, categories, eventTypes, contact, b
         </button>
         {sheet && (
           <div className="fixed inset-0 z-[75] flex items-end bg-black/50" onClick={() => setSheet(false)}>
-            <div role="dialog" aria-modal="true" aria-label="Your menu" className="marble max-h-[92dvh] w-full overflow-y-auto p-5 pb-8 text-ivory" onClick={(e) => e.stopPropagation()}>
+            <div role="dialog" aria-modal="true" aria-label="Your menu" className="noir max-h-[92dvh] w-full overflow-y-auto p-5 pb-8 text-ivory" onClick={(e) => e.stopPropagation()}>
               <div className="mb-2 flex justify-end"><button type="button" onClick={() => setSheet(false)} className="inline-flex h-10 w-10 items-center justify-center" aria-label="Close"><X size={22} /></button></div>
               {summary(true)}
             </div>

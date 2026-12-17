@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, Check, Share2, X, ArrowRight } from 'lucide-react';
+import { Search, Check, Share2, X, ArrowRight, ZoomIn } from 'lucide-react';
+import { menuCardSrc, menuCardSrcset, menuCardFull } from '../../lib/shared/images';
 import GuestPicker from './GuestPicker';
 import { estimate } from '../../lib/shared/pricing';
 import { formatPKR } from '../../lib/shared/format';
@@ -176,11 +177,19 @@ export default function PackageExplorer({ packages, contact, businessName, siteU
               const est = guests ? estimate(p.pricePerHead, guests, p.minGuests) : null;
               const inCompare = compare.includes(p.slug);
               return (
-                <li key={p.slug} className="flex flex-col overflow-hidden rounded-[26px] border border-line bg-white shadow-[0_24px_50px_-36px_rgba(90,26,43,.55)] transition hover:-translate-y-1">
-                  <a href={`/packages/${p.slug}${guests ? `?guests=${guests}` : ''}`} className="img-zoom relative block aspect-[16/10] overflow-hidden bg-sand">
-                    <img src={p.image} alt={`${p.highlights[0] ?? p.name}, one of the dishes in the ${p.name} package`} loading="lazy" width={640} height={400} className="h-full w-full object-cover" />
-                    {p.featured && <span className="absolute left-3 top-3 rounded-full bg-gold px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-ink">Featured</span>}
-                  </a>
+                <li key={p.slug} className="flex flex-col overflow-hidden rounded-[26px] border border-line bg-white shadow-[0_24px_50px_-36px_rgba(13,12,10,.55)] transition hover:-translate-y-1">
+                  {p.menuCard ? (
+                    <a href={menuCardFull(p.menuCard)} data-menu-zoom data-title={`${p.name} menu card`} data-alt={`${p.name} package menu card: ${p.items.join(', ')}`} data-package={p.slug} className="group relative block bg-charcoal p-3 sm:p-4" aria-label={`View the ${p.name} menu card full size`}>
+                      <img src={menuCardSrc(p.menuCard)} srcSet={menuCardSrcset(p.menuCard)} sizes="(min-width:1280px) 380px, (min-width:768px) 45vw, 90vw" alt={`${p.name} package menu card: ${p.items.join(', ')}`} loading="lazy" decoding="async" width={640} height={853} className="aspect-[3/4] w-full rounded-[14px] object-cover transition duration-500 group-hover:scale-[1.015]" />
+                      {p.featured && <span className="absolute right-6 top-6 rounded-full bg-gold px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-ink shadow-lg">Featured</span>}
+                      <span className="absolute bottom-6 right-6 inline-flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1.5 text-[12px] font-semibold text-gold-soft backdrop-blur"><ZoomIn size={14} aria-hidden="true" />Tap to enlarge</span>
+                    </a>
+                  ) : (
+                    <a href={`/packages/${p.slug}${guests ? `?guests=${guests}` : ''}`} className="img-zoom relative block aspect-[16/10] overflow-hidden bg-sand">
+                      <img src={p.image} alt={`${p.highlights[0] ?? p.name}, one of the dishes in the ${p.name} package`} loading="lazy" width={640} height={400} className="h-full w-full object-cover" />
+                      {p.featured && <span className="absolute left-3 top-3 rounded-full bg-gold px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-ink">Featured</span>}
+                    </a>
+                  )}
                   <div className="flex flex-1 flex-col p-6">
                     <div className="flex items-start justify-between gap-4">
                       <div>

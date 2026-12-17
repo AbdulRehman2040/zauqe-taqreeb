@@ -43,7 +43,7 @@ export default function PackageCalculator({ pkg, contacts, businessName, siteUrl
   }, businessName);
 
   return (
-    <div className="rounded-[26px] border border-line bg-white p-6 shadow-[0_30px_60px_-40px_rgba(90,26,43,.5)] sm:p-7">
+    <div className="rounded-[26px] border border-line bg-white p-6 shadow-[0_30px_60px_-40px_rgba(13,12,10,.5)] sm:p-7">
       <GuestPicker value={guests} onChange={change} />
       <dl className="mt-6 space-y-2 border-t border-line pt-5 text-[0.95rem]">
         <div className="flex justify-between"><dt className="text-stone">Price per person</dt><dd className="tnum font-medium text-ink">{formatPKR(pkg.pricePerHead)}</dd></div>

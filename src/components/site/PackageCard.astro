@@ -1,7 +1,8 @@
 ---
 import Img from './Img.astro';
 import BrandIcon from './BrandIcon.astro';
-import { Check } from '@lucide/astro';
+import { Check, ZoomIn } from '@lucide/astro';
+import { menuCardSrc, menuCardSrcset, menuCardFull } from '../../lib/shared/images';
 import { formatPKR } from '../../lib/shared/format';
 import { whatsappUrl, buildWhatsAppMessage } from '../../lib/shared/whatsapp';
 import type { PublicPackage } from '../../lib/server/content';
@@ -9,22 +10,32 @@ import type { Business } from '../../data/business';
 interface Props { pkg: PublicPackage; business: Business; headingLevel?: 'h2' | 'h3' }
 const { pkg: p, business: b, headingLevel = 'h3' } = Astro.props;
 const H = headingLevel;
+const cardAlt = `${p.name} package menu card: ${p.items.join(', ')}. ${formatPKR(p.pricePerHead)} per guest.`;
 const wa = whatsappUrl(b.contacts[0].whatsapp, buildWhatsAppMessage({ packageName: `${p.name} (${p.number})`, pricePerHead: p.pricePerHead }, b.name));
 ---
-<article class="group flex h-full flex-col overflow-hidden rounded-[26px] border border-line bg-white shadow-[0_24px_50px_-36px_rgba(90,26,43,.55)] transition hover:-translate-y-1 hover:shadow-[0_30px_60px_-34px_rgba(90,26,43,.6)]">
-  <a href={`/packages/${p.slug}`} class="img-zoom relative block aspect-[16/10] overflow-hidden bg-sand" tabindex="-1" aria-hidden="true">
-    <Img src={p.image} alt="" sizes="(min-width:1024px) 400px, 100vw" width={640} height={400} class="h-full w-full object-cover" />
-    <span class="absolute left-4 top-4 rounded-full bg-charcoal/90 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-gold-soft backdrop-blur">Package {p.number}</span>
-    {p.featured && <span class="absolute right-4 top-4 rounded-full bg-gold px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-ink">Popular</span>}
-  </a>
+<article class="group flex h-full flex-col overflow-hidden rounded-[26px] border border-line bg-white shadow-[0_24px_50px_-36px_rgba(13,12,10,.55)] transition hover:-translate-y-1 hover:shadow-[0_30px_60px_-34px_rgba(13,12,10,.6)]">
+  {p.menuCard ? (
+    <a href={menuCardFull(p.menuCard)} data-menu-zoom data-title={`${p.name} menu card`} data-alt={cardAlt} data-package={p.slug} class="relative block bg-charcoal p-3 sm:p-4" aria-label={`View the ${p.name} menu card full size`}>
+      <img src={menuCardSrc(p.menuCard)} srcset={menuCardSrcset(p.menuCard)} sizes="(min-width:1024px) 380px, (min-width:640px) 45vw, 90vw" alt={cardAlt} width="640" height="853" loading="lazy" decoding="async" class="aspect-[3/4] w-full rounded-[14px] object-cover transition duration-500 group-hover:scale-[1.015]" />
+      {p.featured && <span class="absolute right-6 top-6 rounded-full bg-gold px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-ink shadow-lg">Popular</span>}
+      <span class="absolute bottom-6 right-6 inline-flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1.5 text-[12px] font-semibold text-gold-soft backdrop-blur"><ZoomIn size={14} aria-hidden="true" />Tap to enlarge</span>
+    </a>
+  ) : (
+    <a href={`/packages/${p.slug}`} class="img-zoom relative block aspect-[16/10] overflow-hidden bg-sand" tabindex="-1" aria-hidden="true">
+      <Img src={p.image} alt="" sizes="(min-width:1024px) 400px, 100vw" width={640} height={400} class="h-full w-full object-cover" />
+      {p.featured && <span class="absolute right-4 top-4 rounded-full bg-gold px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-ink">Popular</span>}
+    </a>
+  )}
   <div class="flex flex-1 flex-col p-6 sm:p-7">
     <div class="flex items-start justify-between gap-4">
-      <H class="font-display text-[1.45rem] font-semibold leading-tight text-ink"><a href={`/packages/${p.slug}`} class="hover:text-maroon">{p.name}</a></H>
-      <p class="shrink-0 rounded-2xl bg-sand px-3 py-2 text-right"><span class="tnum block font-display text-[1.35rem] font-bold leading-none text-maroon">{formatPKR(p.pricePerHead)}</span><span class="text-[11px] font-semibold text-stone">per guest</span></p>
+      <div><p class="text-[11px] font-bold uppercase tracking-[0.2em] text-gold-deep">Package {p.number}</p><H class="mt-1 font-display text-[1.45rem] font-semibold leading-tight text-ink"><a href={`/packages/${p.slug}`} class="hover:text-onyx">{p.name}</a></H></div>
+      <p class="shrink-0 rounded-2xl bg-sand px-3 py-2 text-right"><span class="tnum block font-display text-[1.35rem] font-bold leading-none text-onyx">{formatPKR(p.pricePerHead)}</span><span class="text-[11px] font-semibold text-stone">per guest</span></p>
     </div>
-    <ul class="mt-5 space-y-2 text-[0.96rem] text-umber">
-      {p.items.map((i) => <li class="flex gap-2.5"><Check size={16} class="mt-1 shrink-0 text-gold-deep" aria-hidden="true" />{i}</li>)}
-    </ul>
+    {p.menuCard ? <p class="mt-3 text-[0.95rem] leading-relaxed text-stone">{p.items.slice(0, 4).join(' · ')}{p.items.length > 4 && ` and ${p.items.length - 4} more`}</p> : (
+      <ul class="mt-5 space-y-2 text-[0.96rem] text-umber">
+        {p.items.map((i) => <li class="flex gap-2.5"><Check size={16} class="mt-1 shrink-0 text-gold-deep" aria-hidden="true" />{i}</li>)}
+      </ul>
+    )}
     <p class="mt-5 text-xs font-semibold text-stone">Minimum {p.minGuests} guests</p>
     <div class="mt-auto grid grid-cols-2 gap-2 pt-6">
       <a href={`/packages/${p.slug}`} class="btn-outline btn-sm whitespace-nowrap">See details</a>

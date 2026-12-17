@@ -200,8 +200,10 @@ async function main() {
   const content = (await ad.call('/api/admin/content')).body;
   const draft = { ...content.draft, hero: { ...content.draft.hero, heading: 'Test heading for preview' } };
   const saveDraft = await ad.call('/api/admin/content', { method: 'PUT', body: draft });
-  const live = await fetch(`${BASE}/`).then((x) => x.text());
-  const prevPage = await fetch(`${BASE}/?preview=${saveDraft.body.previewToken}`).then((x) => x.text());
+  // The hero styles its last words in gold, so compare the visible text with tags removed.
+  const pageText = (html) => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+  const live = await fetch(`${BASE}/`).then((x) => x.text()).then(pageText);
+  const prevPage = await fetch(`${BASE}/?preview=${saveDraft.body.previewToken}`).then((x) => x.text()).then(pageText);
   check('Draft shows in preview but not on the live site', saveDraft.status === 200 && prevPage.includes('Test heading for preview') && !live.includes('Test heading for preview'), `${saveDraft.status} ${JSON.stringify(saveDraft.body).slice(0, 300)} preview:${prevPage.includes('Test heading')} live:${live.includes('Test heading')}`);
   const disc = await ad.call('/api/admin/content', { method: 'POST', body: { action: 'discard' } });
   check('Draft can be discarded', disc.status === 200);

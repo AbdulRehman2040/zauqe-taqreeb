@@ -142,8 +142,7 @@ export default function ContentEditor() {
           <div className="grid gap-4 sm:grid-cols-2">
             {text('hero.eyebrow', 'Small line above the heading')}{text('hero.priceNote', 'Price note')}
             {text('hero.heading', 'Heading', { rows: 2, max: 120 })}{text('hero.subheading', 'Text under the heading', { rows: 3, max: 400 })}
-            {image('hero.dishImage', 'Round dish photo (a plate photographed from above works best)', 'site')}{text('hero.dishImageAlt', 'Describe the dish photo', { rows: 1 })}
-            {image('hero.image', 'Small photo beside the dish, also used when the page is shared', 'site')}{text('hero.imageAlt', 'Describe the photo', { rows: 1 })}
+            {image('hero.image', 'Hero background photo (wide, with a darker left side for the text). Also used when the page is shared', 'site')}{text('hero.imageAlt', 'Describe the photo', { rows: 1 })}
           </div>
         )}
         {tab === 'home' && (

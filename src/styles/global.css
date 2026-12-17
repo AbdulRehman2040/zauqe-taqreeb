@@ -4,22 +4,22 @@
 @import "@fontsource/noto-nastaliq-urdu/arabic-400.css";
 @import "tailwindcss";
 
-/* Palette taken from the gold Zauq-e-Taqreeb logo, set against deep maroon and warm cream. */
+/* Palette taken from the gold Zauq-e-Taqreeb logo, set against warm black and soft ivory. */
 @theme {
-  --color-ink: #2a1216;
-  --color-charcoal: #3b0f1c;
-  --color-coal: #4a1726;
-  --color-maroon: #5a1a2b;
-  --color-maroon-soft: #7b2d41;
+  --color-ink: #0d0c0a;
+  --color-charcoal: #0b0a08;
+  --color-coal: #1a1814;
+  --color-onyx: #14120f;
+  --color-onyx-soft: #2a2620;
   --color-gold: #d4a12a;
   --color-gold-soft: #f2cc5b;
   --color-gold-deep: #8a600a;
-  --color-ivory: #fbf6ec;
-  --color-sand: #f4e9d3;
-  --color-cream: #fffcf5;
-  --color-line: #e9dbc0;
-  --color-stone: #6b5a50;
-  --color-umber: #3a2a24;
+  --color-ivory: #faf7f0;
+  --color-sand: #f3ede1;
+  --color-cream: #fffdf8;
+  --color-line: #e6dccb;
+  --color-stone: #6a635a;
+  --color-umber: #2b2722;
   --color-wa: #1f8f52;
 
   --font-display: "Cinzel Variable", "Cinzel", "Trajan Pro", Georgia, serif;
@@ -59,10 +59,11 @@
   .lede { @apply text-[1.02rem] leading-relaxed text-stone sm:text-lg; }
   .on-dark .lede { @apply text-ivory/75; }
 
-  .btn, .btn-gold, .btn-ink, .btn-outline, .btn-outline-light, .btn-wa, .btn-maroon { @apply inline-flex min-h-12 items-center justify-center gap-2 px-6 text-[0.92rem] font-bold tracking-wide transition duration-200 select-none disabled:cursor-not-allowed disabled:opacity-60; border-radius: 999px; transition-timing-function: var(--ease-soft); }
+  .btn, .btn-gold, .btn-ink, .btn-outline, .btn-outline-light, .btn-wa, .btn-onyx, .btn-outline-gold { @apply inline-flex min-h-12 items-center justify-center gap-2 px-6 text-[0.92rem] font-bold tracking-wide transition duration-200 select-none disabled:cursor-not-allowed disabled:opacity-60; border-radius: 999px; transition-timing-function: var(--ease-soft); }
   .btn-gold { @apply bg-gold text-ink shadow-[0_10px_24px_-12px_rgba(212,161,42,.9)] hover:bg-gold-soft hover:-translate-y-px; }
-  .btn-ink { @apply bg-ink text-ivory hover:bg-maroon; }
-  .btn-maroon { @apply bg-maroon text-ivory hover:bg-maroon-soft; }
+  .btn-ink { @apply bg-ink text-ivory hover:bg-coal; }
+  .btn-onyx { @apply bg-ink text-gold-soft ring-1 ring-gold/40 hover:bg-coal hover:text-gold; }
+  .btn-outline-gold { @apply border-[1.5px] border-gold/70 text-gold-soft backdrop-blur-sm hover:bg-gold hover:text-ink; }
   .btn-outline { @apply border-[1.5px] border-ink/70 text-ink hover:bg-ink hover:text-ivory; }
   .btn-outline-light { @apply border-[1.5px] border-ivory/40 text-ivory hover:border-gold-soft hover:text-gold-soft; }
   .btn-wa { @apply bg-wa text-white hover:brightness-110; }
@@ -73,15 +74,17 @@
   .field { @apply block w-full rounded-xl border border-line bg-white px-3.5 py-3 text-[16px] text-ink placeholder:text-stone/60 transition focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/30; }
   .field[aria-invalid="true"] { @apply border-red-700 ring-1 ring-red-700/30; }
   .field-dark { @apply border-ivory/15 bg-white/5 text-ivory placeholder:text-ivory/40 focus:border-gold; }
-  .field-dark option { color: #2a1216; }
+  .field-dark option { color: #0d0c0a; }
   .field-error { @apply mt-1.5 text-sm text-red-800; }
 
   .card-line { @apply rounded-[22px] border border-line bg-white; }
-  .card-soft { @apply rounded-[26px] bg-cream shadow-[0_24px_50px_-34px_rgba(90,26,43,.45)] ring-1 ring-line/70; }
-  /* Dark brand surface: deep maroon with a faint gold jaal (lattice) pattern */
-  .marble { background-color: var(--color-charcoal); background-image: radial-gradient(ellipse at 15% 0%, rgb(212 161 42 / 0.14), transparent 55%), url("/brand/jaal.svg"); background-size: auto, 120px; }
+  .card-soft { @apply rounded-[26px] bg-cream shadow-[0_24px_50px_-34px_rgba(13,12,10,.35)] ring-1 ring-line/70; }
+  /* Dark brand surface: plain warm black with a soft gold glow, no pattern */
+  .noir { background-color: var(--color-charcoal); background-image: radial-gradient(ellipse 70% 60% at 0% 0%, rgb(212 161 42 / 0.10), transparent 70%), radial-gradient(ellipse 60% 70% at 100% 100%, rgb(212 161 42 / 0.06), transparent 70%); }
+  .gold-hairline { height: 1px; background: linear-gradient(90deg, transparent, rgb(212 161 42 / .7), transparent); }
+  .text-gold-grad { background: linear-gradient(180deg, #f6dc8a 0%, #d4a12a 55%, #a8770f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .chip { @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-sm text-umber transition hover:border-gold; }
-  .chip[aria-pressed="true"], .chip-active { @apply border-maroon bg-maroon text-ivory; }
+  .chip[aria-pressed="true"], .chip-active { @apply border-ink bg-ink text-gold-soft; }
   .tnum { font-variant-numeric: tabular-nums; }
   .ring-photo { @apply overflow-hidden rounded-[28px] bg-sand; }
 }
