@@ -27,6 +27,13 @@ Same Pexels License as below, checked on Pexels on 17 December 2026. Cropped to 
 | svc-private-bbq-*.webp / .jpg | Private Gatherings | Chicken tikka skewers on lettuce with tomatoes and onions on a rug, Pakistan | https://www.pexels.com/photo/delicious-pakistani-barbecue-platter-display-38762914/ |
 | svc-event-mehndi-*.webp / .jpg | Event Planning | A mehndi stage with marigold garlands and a guest in a green outfit | https://www.pexels.com/photo/colorful-traditional-mehndi-ceremony-with-decor-31750735/ |
 
+## Custom menu and "Book your date" photos (added 17 December 2026)
+
+| Files (public/images/stock/) | Used for | What it shows | Original |
+|---|---|---|---|
+| menu-spread-*.webp / .jpg | Custom menu section on the homepage and the Custom Menu page header | Top view of a dawat spread on a carved brass table: pulao, chicken qorma, keema matar, seekh kebabs, prawns, mango salad and raita | https://www.pexels.com/photo/different-traditional-food-on-a-brass-tray-7340914/ (Pexels License, checked 17 December 2026) |
+| cta-buffet-*.webp / .jpg | The "Book your date" panel | A crop of the client's own wedding buffet picture (the same picture as hero-buffet). Its origin and licence are the client's to confirm | Supplied by the client |
+
 ## Pakistani photos added for the December 2026 redesign (Pexels)
 
 Same Pexels License as below. These replaced the earlier photos in the files named here, so every package, dish and service that used those files now shows the new photo. Checked on Pexels on 17 December 2026.

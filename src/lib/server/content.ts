@@ -35,7 +35,7 @@ export const defaultSiteContent = {
     dishesIntro: 'A few of the dishes guests ask for most. Every one of them can go on your menu.',
     menuTeaserHeading: 'Your Event, Your Menu',
     menuTeaserText: 'Pick your starters, rice, curries, BBQ, breads and desserts dish by dish. We will price the menu you build and send you a quotation.',
-    menuTeaserImage: img('bbq-platter'),
+    menuTeaserImage: img('menu-spread'),
     whyHeading: 'Why families plan with us',
     whyItems: [
       { title: 'Customisable menus', text: 'Start from a package or build your own. Swap dishes and add extras when you ask for a quote.' },
@@ -49,7 +49,7 @@ export const defaultSiteContent = {
     reviewsHeading: 'What our customers say',
     ctaHeading: "Let's Plan Your Next Celebration",
     ctaText: 'Tell us the date, the guest count and the kind of event. We will come back with availability and a quotation.',
-    ctaImage: img('mutton-curry'),
+    ctaImage: img('cta-buffet'),
   },
   about: {
     heading: 'About Zauq-e-Taqreeb',

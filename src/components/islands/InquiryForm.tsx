@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ArrowLeft, ArrowRight, X, Pencil } from 'lucide-react';
 import GuestPicker from './GuestPicker';
 import { normalizePkPhone } from '../../lib/shared/phone';
-import { formatPKR, formatDate } from '../../lib/shared/format';
+import { formatPKR, formatDate, shortName } from '../../lib/shared/format';
 import { CONTACT_METHODS } from '../../lib/shared/constants';
 import { buildWhatsAppMessage, whatsappUrl } from '../../lib/shared/whatsapp';
 import { loadEvent, saveEvent } from '../../lib/client/event-store';
@@ -168,7 +168,7 @@ export default function InquiryForm({ packages, eventTypes, contacts, businessNa
             {contacts.map((c) => (
               <a key={c.whatsapp} href={whatsappUrl(c.whatsapp, waMessage)} target="_blank" rel="noopener" className="btn-wa"
                 onClick={() => track('whatsapp_click', { target: 'inquiry-success', leadReference: done.reference })}>
-                WhatsApp {c.name.split(' ')[0]}
+                WhatsApp {shortName(c.name)}
               </a>
             ))}
           </div>

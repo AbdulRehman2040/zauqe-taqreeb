@@ -16,6 +16,12 @@ const { business: b, heading, text, image } = Astro.props;
           <div class="absolute inset-0 bg-gradient-to-r from-charcoal via-charcoal/30 to-transparent"></div>
         </div>
       )}
+      {image && (
+        <div class="relative aspect-[16/10] w-full sm:aspect-[2/1] lg:hidden" aria-hidden="true">
+          <Img src={image} alt="" sizes="100vw" class="h-full w-full object-cover" />
+          <div class="absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/10 to-transparent"></div>
+        </div>
+      )}
       <div class="relative grid gap-8 p-7 sm:p-12 lg:max-w-[64%] lg:p-14">
         <div>
           <p class="eyebrow">Book your date</p>

@@ -24,3 +24,9 @@ export const formatShortDate = (d: Date | string | null | undefined) => {
 /** YYYY-MM-DD for a Date, in Karachi time. */
 export const isoDay = (d: Date) =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+
+/** Short form of a contact's name for tight spaces: drops the surname of a three-word name ("Abu Baker Zafar" -> "Abu Baker"), keeps the first word otherwise ("Basit Khatri" -> "Basit"). */
+export function shortName(name: string): string {
+  const w = name.trim().split(/\s+/).filter(Boolean);
+  return w.length >= 3 ? w.slice(0, 2).join(' ') : (w[0] ?? '');
+}

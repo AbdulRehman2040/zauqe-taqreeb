@@ -3,6 +3,7 @@ import { Menu, X, Phone, MapPin } from '@lucide/astro';
 import BrandIcon from './BrandIcon.astro';
 import { whatsappUrl, telUrl, buildWhatsAppMessage } from '../../lib/shared/whatsapp';
 import { brandLogo } from '../../lib/shared/brand';
+import { shortName } from '../../lib/shared/format';
 import type { Business } from '../../data/business';
 interface Props { business: Business; path: string; tone?: 'dark' | 'light' }
 const { business: b, path } = Astro.props;
@@ -31,7 +32,7 @@ const socials = [
     <div class="container-x flex h-9 items-center justify-between text-[0.78rem] text-ivory/70">
       <p class="flex items-center gap-5">
         {b.contacts.map((c) => (
-          <a href={telUrl(c.phone)} data-track="phone_click" data-target="topbar" class="inline-flex items-center gap-1.5 hover:text-gold-soft"><Phone size={13} aria-hidden="true" class="text-gold" />{c.name.split(' ')[0]} <span class="tnum">{c.phone}</span></a>
+          <a href={telUrl(c.phone)} data-track="phone_click" data-target="topbar" class="inline-flex items-center gap-1.5 hover:text-gold-soft"><Phone size={13} aria-hidden="true" class="text-gold" />{shortName(c.name)} <span class="tnum">{c.phone}</span></a>
         ))}
         <span class="inline-flex items-center gap-1.5"><MapPin size={13} aria-hidden="true" class="text-gold" />Catering across {b.city}</span>
       </p>
