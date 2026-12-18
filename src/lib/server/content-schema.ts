@@ -10,7 +10,7 @@ export const contentSchema = z.object({
   business: z.object({
     name: req(60), tagline: t(120), secondaryTagline: t(120), city: req(60), country: req(60),
     email: z.email().max(200),
-    contacts: z.array(z.object({ name: req(80), phone: req(20), whatsapp: z.string().regex(/^92\d{9,10}$/, 'WhatsApp number like 923238234457') })).min(1).max(4),
+    contacts: z.array(z.object({ name: req(80), phone: req(20), whatsapp: z.string().regex(/^92\d{9,10}$/, 'WhatsApp number like 923238234457'), photo: imageRef.optional().default('') })).min(1).max(4),
     social: z.object({ instagram: https, facebook: https, tiktok: https }),
     logo: imageRef, favicon: imageRef,
   }),

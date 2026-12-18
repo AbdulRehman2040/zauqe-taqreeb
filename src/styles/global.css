@@ -79,6 +79,7 @@
 
   .card-line { @apply rounded-[22px] border border-line bg-white; }
   .card-soft { @apply rounded-[26px] bg-cream shadow-[0_24px_50px_-34px_rgba(13,12,10,.35)] ring-1 ring-line/70; }
+  .team-card { @apply block rounded-[24px] shadow-[0_30px_60px_-38px_rgba(13,12,10,.55)] ring-1 ring-gold/20 transition duration-300 hover:-translate-y-1 hover:shadow-[0_40px_70px_-36px_rgba(13,12,10,.6)]; }
   /* Dark brand surface: plain warm black with a soft gold glow, no pattern */
   .noir { background-color: var(--color-charcoal); background-image: radial-gradient(ellipse 70% 60% at 0% 0%, rgb(212 161 42 / 0.10), transparent 70%), radial-gradient(ellipse 60% 70% at 100% 100%, rgb(212 161 42 / 0.06), transparent 70%); }
   .gold-hairline { height: 1px; background: linear-gradient(90deg, transparent, rgb(212 161 42 / .7), transparent); }

@@ -127,9 +127,10 @@ export default function ContentEditor() {
                     {text(`business.contacts.${i}.name`, 'Name')}{text(`business.contacts.${i}.phone`, 'Phone as shown', { hint: '0323-8234457' })}
                     {text(`business.contacts.${i}.whatsapp`, 'WhatsApp number', { hint: '923238234457' })}
                     <button type="button" className="adm-btn-ghost self-end text-red-800" disabled={listOf('business.contacts').length < 2} onClick={() => set('business.contacts', listOf('business.contacts').filter((__, j) => j !== i))} aria-label="Remove contact"><Trash2 size={14} /></button>
+                    <div className="sm:col-span-4">{image(`business.contacts.${i}.photo`, 'Photo (head and shoulders, upright)', 'team')}</div>
                   </div>
                 ))}
-                {listOf('business.contacts').length < 4 && <button type="button" className="adm-btn" onClick={() => set('business.contacts', [...listOf('business.contacts'), { name: '', phone: '', whatsapp: '' }])}><Plus size={14} />Add contact</button>}
+                {listOf('business.contacts').length < 4 && <button type="button" className="adm-btn" onClick={() => set('business.contacts', [...listOf('business.contacts'), { name: '', phone: '', whatsapp: '', photo: '' }])}><Plus size={14} />Add contact</button>}
               </div>
               <p className="mt-1 text-xs text-stone">The first contact is used for the main WhatsApp buttons.</p>
             </div>

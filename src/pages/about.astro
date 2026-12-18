@@ -6,6 +6,7 @@ import CtaBand from '../components/site/CtaBand.astro';
 import BrandIcon from '../components/site/BrandIcon.astro';
 import { Phone } from '@lucide/astro';
 import { loadPage } from '../lib/server/page';
+import { contactPhoto } from '../data/business';
 import { whatsappUrl, telUrl, buildWhatsAppMessage } from '../lib/shared/whatsapp';
 
 const data = await loadPage(Astro);
@@ -56,7 +57,7 @@ const paragraphs = a.body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
       <ul class="mx-auto mt-12 grid max-w-4xl gap-5 sm:grid-cols-2">
         {b.contacts.map((p) => (
           <li class="flex flex-col items-center rounded-[24px] border border-gold/20 bg-white/[0.05] p-8 text-center">
-            <span class="inline-flex h-24 w-24 items-center justify-center rounded-full bg-gold font-display text-3xl font-bold text-ink ring-4 ring-gold/30" aria-hidden="true">{initials(p.name)}</span>
+            {contactPhoto(p) ? <img src={contactPhoto(p).replace(/-800\.webp$/, '-400.webp')} alt={p.name} width="400" height="500" loading="lazy" decoding="async" class="h-32 w-32 rounded-full object-cover object-top ring-4 ring-gold/50" /> : <span class="inline-flex h-24 w-24 items-center justify-center rounded-full bg-gold font-display text-3xl font-bold text-ink ring-4 ring-gold/30" aria-hidden="true">{initials(p.name)}</span>}
             <p class="mt-5 font-display text-2xl font-bold text-gold-soft">{p.name}</p>
             <p class="tnum mt-1 text-ivory/70">{p.phone}</p>
             <div class="mt-6 grid w-full grid-cols-2 gap-2">
