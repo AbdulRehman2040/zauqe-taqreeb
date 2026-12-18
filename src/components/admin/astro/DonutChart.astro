@@ -1,0 +1,37 @@
+---
+// Donut chart with a legend. Each slice shows its share; the middle shows the total.
+interface Props { items: { name: string; n: number }[]; caption: string; centerLabel?: string; empty: string }
+const { items, caption, centerLabel = 'total', empty } = Astro.props;
+const PALETTE = ['#d4a12a', '#1c1a17', '#8a600a', '#f2cc5b', '#7d7568', '#c9b48a', '#4a4339', '#e9dcc0', '#b8923a'];
+const list = items.filter((i) => i.n > 0);
+const total = list.reduce((t, i) => t + i.n, 0);
+const R = 15.915; // circumference of 100
+let acc = 0;
+const slices = list.map((i, k) => { const pct = (i.n / total) * 100; const s = { ...i, pct, offset: 25 - acc, color: PALETTE[k % PALETTE.length] }; acc += pct; return s; });
+---
+{total === 0 ? <p class="py-8 text-center text-sm text-stone">{empty}</p> : (
+  <figure class="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+    <figcaption class="sr-only">{caption}</figcaption>
+    <div class="relative size-36 shrink-0">
+      <svg viewBox="0 0 42 42" class="size-full -rotate-0" aria-hidden="true">
+        <circle cx="21" cy="21" r={R} fill="none" stroke="#f1ece2" stroke-width="6" />
+        {slices.map((s) => (
+          <circle cx="21" cy="21" r={R} fill="none" stroke={s.color} stroke-width="6" stroke-dasharray={`${Math.max(0, s.pct - (slices.length > 1 ? 0.6 : 0))} ${100 - s.pct + (slices.length > 1 ? 0.6 : 0)}`} stroke-dashoffset={s.offset}><title>{s.name}: {s.n}</title></circle>
+        ))}
+      </svg>
+      <div class="absolute inset-0 grid place-items-center text-center">
+        <div><p class="font-display text-2xl leading-none font-semibold text-ink tnum">{total}</p><p class="mt-0.5 text-[0.62rem] font-semibold uppercase tracking-[0.1em] text-stone">{centerLabel}</p></div>
+      </div>
+    </div>
+    <ul class="w-full min-w-0 flex-1 space-y-1.5 text-sm">
+      {slices.map((s) => (
+        <li class="flex items-center gap-2">
+          <span class="size-2.5 shrink-0 rounded-sm" style={`background:${s.color}`}></span>
+          <span class="min-w-0 flex-1 truncate">{s.name}</span>
+          <span class="font-semibold tnum">{s.n}</span>
+          <span class="w-10 text-right text-xs text-stone tnum">{Math.round(s.pct)}%</span>
+        </li>
+      ))}
+    </ul>
+  </figure>
+)}

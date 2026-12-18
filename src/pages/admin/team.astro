@@ -1,0 +1,9 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import Team from '../../components/admin/Team';
+export const prerender = false;
+const u = Astro.locals.admin!.user;
+---
+<AdminLayout title="Team and roles" active="team">
+  <Team client:only="react" me={{ id: u.id, name: u.name, email: u.email, role: u.role }} />
+</AdminLayout>

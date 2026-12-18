@@ -1,3 +1,4 @@
+import { can, pagePermission } from './lib/shared/roles';
 import { defineMiddleware } from 'astro:middleware';
 import { getSession } from './lib/server/auth';
 import { dbConfigured } from './lib/server/db';
@@ -96,6 +97,12 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
 
   if (session && (pathname === '/admin/login')) {
     return withHeaders(ctx.redirect('/admin', 302), true);
+  }
+
+  // Role check for admin pages: someone without access goes back to the dashboard with a note.
+  if (session && isAdminPage && !isPublicAdmin) {
+    const need = pagePermission(pathname);
+    if (need && !can(session.user.role, need)) return withHeaders(ctx.redirect('/admin?denied=1', 302), true);
   }
 
   // CSRF: every authenticated state-changing request must carry the session's token.

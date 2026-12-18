@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { handler, requireAdmin, isObjectId, HttpError } from '../../../../../lib/server/api';
+import { handler, isObjectId, HttpError, requirePermission } from '../../../../../lib/server/api';
 import { assertFound } from '../../../../../lib/server/admin';
 import { bookingPdfData, brandInfo } from '../../../../../lib/server/documents';
 import { renderPdf } from '../../../../../lib/server/pdf';
@@ -8,7 +8,7 @@ export const prerender = false;
 const KINDS = ['quotation', 'invoice', 'confirmation'] as const;
 
 export const GET: APIRoute = handler(async ({ params, url, locals }) => {
-  requireAdmin(locals);
+  requirePermission(locals, 'bookings.view', 'money.view');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Booking not found.');
   const kind = url.searchParams.get('kind') as (typeof KINDS)[number];
   if (!KINDS.includes(kind)) throw new HttpError(400, 'Choose quotation, invoice or confirmation.');

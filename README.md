@@ -1,5 +1,7 @@
 # Zauq-e-Taqreeb catering website and admin panel
 
+> **Setting it up for the first time?** Follow [SETUP.md](SETUP.md): database, every Vercel variable, email, uploads, team roles and the domain, step by step.
+
 The public website for Zauq-e-Taqreeb (Pakistani catering in Karachi) and the private `/admin` panel that runs the business behind it: leads, bookings, customers, packages, menus, gallery, reviews, website text, emails and analytics.
 
 - **Website:** Astro (server rendered), TypeScript, Tailwind CSS, React for the interactive parts (package calculator, menu builder, multi-step quote form).
@@ -73,7 +75,7 @@ npm run dev                 # http://localhost:4321 and http://localhost:4321/ad
 ```
 
 - `npm run seed` is safe to run again: it only adds what is missing. `npm run seed -- --reset-catalogue` puts the packages, dishes and services back to the original menu (it asks no questions, so use it with care).
-- There is no public sign-up. Owner accounts are made only with `npm run create-admin`; staff accounts are added by an owner in **Website Settings → Team** (or with `npm run create-admin -- --staff`). Running `create-admin` for an existing email resets that account's password and signs it out everywhere.
+- There is no public sign-up. The first Owner account is made with `npm run create-admin`; everyone else is added in **Admin → Team and roles** with a role (Owner, Admin, Manager or Staff), or with `npm run create-admin -- --role=manager` and so on. Running `create-admin` for an existing email resets that account's password and signs it out everywhere.
 - Passwords need at least 10 characters with letters and numbers.
 
 ## 4. Deploying to Vercel
@@ -84,7 +86,7 @@ npm run dev                 # http://localhost:4321 and http://localhost:4321/ad
 4. Add the domain under **Project Settings → Domains**, then update `PUBLIC_SITE_URL` and redeploy.
 5. In Google Search Console, add the domain and submit `https://YOUR-DOMAIN/sitemap.xml`.
 
-`vercel.json` schedules `/api/cron/email` once a day (the limit on Vercel's free plan). It retries emails that failed and queues event reminders. On a paid Vercel plan you can change the schedule to every 15 minutes (`*/15 * * * *`). Waiting emails can also be sent at any time from **Admin → Email Settings → Send waiting emails now**.
+`vercel.json` schedules `/api/cron/email` once a day (the limit on Vercel's free plan). It retries emails that failed and queues event reminders. On a paid Vercel plan you can change the schedule to every 15 minutes (`*/15 * * * *`). Waiting emails can also be sent at any time from **Admin → Emails → Run queue now**.
 
 ### Running on your own server instead
 
@@ -108,9 +110,9 @@ Put it behind HTTPS (e.g. Nginx or Caddy) and keep `PUBLIC_SITE_URL` set to the 
 
 ## 6. The admin panel
 
-Sign in at `/admin/login`. Sessions use an HTTP-only, secure cookie and end after 2 hours without activity or 12 hours in total. Every change is protected with a CSRF token and a same-site check, sign-in attempts are rate-limited, and owner/staff permissions are enforced on the server.
+Sign in at `/admin/login`. Sessions use an HTTP-only, secure cookie and end after 2 hours without activity or 12 hours in total. Every change is protected with a CSRF token and a same-site check, sign-in attempts are rate-limited, and role permissions (Owner, Admin, Manager, Staff) are enforced on the server for every action.
 
-- **Dashboard:** figures and charts calculated from the live data (leads per month, booking trend, popular packages, lead sources, overdue follow-ups, recent inquiries and an upcoming-events calendar). Empty data shows as zero; nothing is invented.
+- **Today (dashboard):** what needs doing now, this month against last month with trend lines, and business reports drawn from live data: requests per day, where requests come from, the home page quick quote funnel (unfinished quotes included), requests by form and event type, the status pipeline, booked and collected money for 12 months, events and requests per month, and popular packages. Empty data shows as zero; nothing is invented. Money figures are hidden from roles that cannot see them.
 - **Leads:** search and filters, status (New, Contacted, Follow-up Required, Quotation Sent, Negotiating, Confirmed, Lost, Cancelled), notes, assignment, follow-up dates, WhatsApp and call buttons, quotation PDF and email, convert to booking, CSV export, archive, full history.
 - **Bookings:** table and calendar, automatic totals and balance in PKR, payments with receipts, quotation, invoice and confirmation PDFs and emails.
 - **Customers:** built automatically from inquiries and bookings by phone number.
@@ -120,7 +122,8 @@ Sign in at `/admin/login`. Sessions use an HTTP-only, secure cookie and end afte
 - **Website Content:** business details, home page, about page, questions, footer and search-engine text, saved as a draft with a private preview link before publishing. Every image on the site can be replaced by upload or https address.
 - **Email Settings:** connection check, test email, history with search, failed emails with retry, template previews and recipients. The Resend key is never shown.
 - **Analytics:** page views, WhatsApp clicks (by button and number), inquiries, sources, campaigns (UTM tags), packages and pages for any date range, with CSV export. WhatsApp clicks are counted separately from leads.
-- **Website Settings:** notification recipients, customer confirmation email on/off, reminder timing, GA4 and Meta Pixel IDs, team accounts, change password, activity log.
+- **Team and roles:** add, edit and turn off accounts with a role (Owner, Admin, Manager, Staff), plus a table of what each role can do.
+- **Settings:** notification recipients, customer confirmation email on/off, reminder timing, GA4 and Meta Pixel IDs, search engine codes, change password, activity log.
 
 Password reset: **Forgot password** on the sign-in page emails a link that works once and expires after 30 minutes.
 

@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { handler, json, readJson, requireAdmin, requireOwner } from '../../../../lib/server/api';
+import { handler, json, readJson, requireAdmin, requirePermission } from '../../../../lib/server/api';
 import { WebsiteSettings } from '../../../../lib/server/models';
 import { configSchema } from '../../../../lib/server/content-schema';
 import { defaultConfig, mergeDeep, invalidatePublicCache } from '../../../../lib/server/content';
@@ -22,7 +22,7 @@ export const GET: APIRoute = handler(async ({ locals }) => {
 });
 
 export const PUT: APIRoute = handler(async ({ request, locals }) => {
-  const s = requireOwner(locals);
+  const s = requirePermission(locals, 'settings.edit');
   const config = await readJson(request, configSchema);
   await WebsiteSettings.updateOne({ key: 'config' }, { $set: { published: config, updatedBy: s.user.name } }, { upsert: true });
   invalidatePublicCache();

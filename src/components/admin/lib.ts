@@ -6,6 +6,11 @@ export class ApiError extends Error {
   constructor(public status: number, message: string, public fieldErrors: Record<string, string> = {}) { super(message); }
 }
 
+/** What the signed-in account may do. Only hides buttons; the server checks every request. */
+export function allowed(perm: import('../../lib/shared/roles').Permission): boolean {
+  if (typeof document === 'undefined') return false;
+  return (document.querySelector<HTMLMetaElement>('meta[name="zet-perms"]')?.content ?? '').split(' ').includes(perm);
+}
 const csrf = () => (typeof document === 'undefined' ? '' : document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '');
 
 /** Calls an admin API endpoint and returns its JSON. Throws ApiError with the server's message on failure. */

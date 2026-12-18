@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { handler, json, requireAdmin, pageParams } from '../../../../lib/server/api';
+import { handler, json, pageParams, requirePermission } from '../../../../lib/server/api';
 import { EmailLog } from '../../../../lib/server/models';
 import { emailConfigured, emailProvider, env } from '../../../../lib/server/env';
 import { escapeRegex } from '../../../../lib/server/security';
@@ -7,7 +7,7 @@ import { escapeRegex } from '../../../../lib/server/security';
 export const prerender = false;
 
 export const GET: APIRoute = handler(async ({ url, locals }) => {
-  requireAdmin(locals);
+  requirePermission(locals, 'email.view');
   const f: Record<string, unknown> = {};
   const status = url.searchParams.get('status');
   if (status && ['pending', 'sending', 'sent', 'failed'].includes(status)) f.status = status;

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { handler, json, readJson, requireAdmin, isObjectId, HttpError } from '../../../../../lib/server/api';
+import { handler, json, readJson, isObjectId, HttpError, requirePermission } from '../../../../../lib/server/api';
 import { Lead } from '../../../../../lib/server/models';
 import { assertFound, charges, money } from '../../../../../lib/server/admin';
 import { logActivity } from '../../../../../lib/server/auth';
@@ -21,7 +21,7 @@ const saveSchema = z.object({
 
 /** Downloads the quotation PDF for this inquiry. */
 export const GET: APIRoute = handler(async ({ params, locals, url }) => {
-  requireAdmin(locals);
+  requirePermission(locals, 'leads.view');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Lead not found.');
   const data = assertFound(await leadQuotationPdfData(params.id!), 'Lead');
   const pdf = await renderPdf(await brandInfo(), data);
@@ -31,7 +31,7 @@ export const GET: APIRoute = handler(async ({ params, locals, url }) => {
 
 /** Saves the quotation (price, menu, extras, discount) on the lead. */
 export const PUT: APIRoute = handler(async ({ params, request, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'leads.quote');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Lead not found.');
   const d = await readJson(request, saveSchema);
   const lead = assertFound(await Lead.findById(params.id), 'Lead');
@@ -45,7 +45,7 @@ export const PUT: APIRoute = handler(async ({ params, request, locals }) => {
 
 /** Emails the saved quotation (with PDF) to the customer. */
 export const POST: APIRoute = handler(async ({ params, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'leads.quote');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Lead not found.');
   const lead = assertFound(await Lead.findById(params.id), 'Lead');
   if (!lead.email) throw new HttpError(422, 'This customer has no email address. Add one, or download the PDF and send it on WhatsApp.');

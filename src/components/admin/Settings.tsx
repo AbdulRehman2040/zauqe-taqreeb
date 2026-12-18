@@ -1,26 +1,29 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { CheckCircle2, AlertTriangle, Plus, KeyRound } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, KeyRound, UserCog } from 'lucide-react';
+import { can, ROLE_INFO, type Role } from '../../lib/shared/roles';
 import { api, errText, toast, formatDate } from './lib';
-import { Badge, Field, Modal, PageHead, Pager, Spinner } from './ui';
+import { Field, PageHead, Pager, Spinner } from './ui';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
-interface Me { id: string; name: string; email: string; role: 'owner' | 'staff' }
+interface Me { id: string; name: string; email: string; role: Role }
 
 export default function Settings({ me }: { me: Me }) {
-  const owner = me.role === 'owner';
-  const [tab, setTab] = useState<'site' | 'team' | 'account' | 'activity'>('site');
+  const owner = can(me.role, 'settings.edit');
+  const seeLog = can(me.role, 'activity.view');
+  const [tab, setTab] = useState<'site' | 'account' | 'activity'>(owner ? 'site' : 'account');
+  const tabs = [...(owner ? [['site', 'Website']] : []), ['account', 'My account'], ...(seeLog ? [['activity', 'Activity log']] : [])] as [typeof tab, string][];
   return (
     <div>
-      <PageHead title="Website settings" sub="Notifications, tracking codes, team accounts and your own password." />
-      <div className="mb-5 flex gap-1 overflow-x-auto border-b border-[#ece6da]" role="tablist">
-        {([['site', 'Website'], ['team', 'Team'], ['account', 'My account'], ...(owner ? [['activity', 'Activity log']] : [])] as [typeof tab, string][]).map(([k, l]) => (
+      <PageHead title={owner ? 'Settings' : 'My account'} sub={owner ? 'Notifications, tracking codes, search engines and your own password.' : 'Your sign-in details and password.'} />
+      {can(me.role, 'staff.manage') && <a href="/admin/team" className="mb-4 flex items-center gap-2 rounded border border-[#e7e1d4] bg-white px-3 py-2 text-sm hover:border-gold-deep"><UserCog size={16} className="text-gold-deep" />Team accounts and roles have moved to <span className="font-semibold">Team and roles</span>.</a>}
+      {tabs.length > 1 && <div className="mb-5 flex gap-1 overflow-x-auto border-b border-[#ece6da]" role="tablist">
+        {tabs.map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className="adm-tab whitespace-nowrap" onClick={() => setTab(k)}>{l}</button>
         ))}
-      </div>
-      {tab === 'site' && <SiteSettings owner={owner} />}
-      {tab === 'team' && <Team me={me} />}
+      </div>}
+      {tab === 'site' && owner && <SiteSettings owner={owner} />}
       {tab === 'account' && <MyAccount me={me} />}
-      {tab === 'activity' && owner && <Activity />}
+      {tab === 'activity' && seeLog && <Activity />}
     </div>
   );
 }
@@ -117,73 +120,6 @@ function SiteSettings({ owner }: { owner: boolean }) {
   );
 }
 
-function Team({ me }: { me: Me }) {
-  const owner = me.role === 'owner';
-  const [items, setItems] = useState<Any[] | null>(null);
-  const [edit, setEdit] = useState<Any | null>(null);
-  const load = useCallback(async () => { try { setItems((await api('/api/admin/staff')).items); } catch (e) { toast(errText(e), 'error'); } }, []);
-  useEffect(() => { void load(); }, [load]);
-  async function toggle(a: Any) {
-    if (a.active && !confirm(`Turn off ${a.name}'s account? They are signed out at once.`)) return;
-    try { await api(`/api/admin/staff/${a.id}`, { method: 'PATCH', body: { active: !a.active } }); toast(a.active ? 'Account turned off.' : 'Account turned on.'); await load(); } catch (e) { toast(errText(e), 'error'); }
-  }
-  return (
-    <div>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <p className="text-sm text-stone">{owner ? 'Owners can manage settings and the team. Staff can work on leads, bookings and website content.' : 'Only an owner can add or change accounts.'}</p>
-        {owner && <button type="button" className="adm-btn-dark" onClick={() => setEdit({ name: '', email: '', role: 'staff', password: '' })}><Plus size={15} />Add team member</button>}
-      </div>
-      {!items ? <Spinner /> : (
-        <div className="adm-card overflow-x-auto">
-          <table className="adm-table">
-            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Last sign-in</th><th>Status</th>{owner && <th />}</tr></thead>
-            <tbody>{items.map((a) => (
-              <tr key={a.id}>
-                <td className="font-medium">{a.name}{a.id === me.id && <span className="ml-1 text-xs text-stone">(you)</span>}</td>
-                <td>{a.email}</td><td className="capitalize">{a.role}</td><td>{a.lastLoginAt ? formatDate(a.lastLoginAt) : 'Never'}</td>
-                <td><Badge value={a.active ? 'Active' : 'Turned off'} className={a.active ? 'bg-emerald-100 text-emerald-900' : 'bg-stone-200 text-stone-700'} /></td>
-                {owner && <td className="whitespace-nowrap text-right">
-                  <button type="button" className="adm-btn-ghost" onClick={() => setEdit({ ...a, password: '' })}>Edit</button>
-                  {a.id !== me.id && <button type="button" className="adm-btn-ghost" onClick={() => void toggle(a)}>{a.active ? 'Turn off' : 'Turn on'}</button>}
-                </td>}
-              </tr>
-            ))}</tbody>
-          </table>
-        </div>
-      )}
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? `Edit ${edit.name}` : 'Add team member'}>
-        {edit && <StaffForm a={edit} self={edit.id === me.id} onDone={() => { setEdit(null); void load(); }} onCancel={() => setEdit(null)} />}
-      </Modal>
-    </div>
-  );
-}
-
-function StaffForm({ a, self, onDone, onCancel }: { a: Any; self: boolean; onDone: () => void; onCancel: () => void }) {
-  const [v, setV] = useState({ name: a.name, email: a.email, role: a.role, password: '' });
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
-  async function submit(e: FormEvent) {
-    e.preventDefault(); setBusy(true); setErrors({});
-    try {
-      if (a.id) await api(`/api/admin/staff/${a.id}`, { method: 'PATCH', body: { name: v.name, ...(self ? {} : { role: v.role }), ...(v.password ? { password: v.password } : {}) } });
-      else await api('/api/admin/staff', { body: v });
-      toast(a.id ? 'Account updated.' : `Account made for ${v.name}. Share the password with them in person, and ask them to change it after signing in.`);
-      onDone();
-    } catch (err) { setErrors((err as { fieldErrors?: Record<string, string> }).fieldErrors ?? {}); toast(errText(err), 'error'); } finally { setBusy(false); }
-  }
-  return (
-    <form onSubmit={submit} className="grid gap-3" noValidate>
-      <Field label="Name" error={errors.name}><input className="adm-input" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
-      <Field label="Email" error={errors.email}><input className="adm-input" type="email" value={v.email} disabled={!!a.id} onChange={(e) => setV({ ...v, email: e.target.value })} /></Field>
-      <Field label="Role"><select className="adm-input" value={v.role} disabled={self} onChange={(e) => setV({ ...v, role: e.target.value })}><option value="staff">Staff</option><option value="owner">Owner</option></select></Field>
-      <Field label={a.id ? 'New password (leave empty to keep the current one)' : 'Starting password'} error={errors.password} hint="At least 10 characters, with letters and numbers.">
-        <input className="adm-input" type="password" autoComplete="new-password" value={v.password} onChange={(e) => setV({ ...v, password: e.target.value })} />
-      </Field>
-      <div className="flex justify-end gap-2 pt-2"><button type="button" className="adm-btn" onClick={onCancel}>Cancel</button><button className="adm-btn-dark" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div>
-    </form>
-  );
-}
-
 function MyAccount({ me }: { me: Me }) {
   const [v, setV] = useState({ current: '', next: '', confirm: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -201,7 +137,7 @@ function MyAccount({ me }: { me: Me }) {
     <div className="grid gap-5 lg:grid-cols-2">
       <section className="adm-card adm-card-pad text-sm">
         <h2 className="adm-h2 mb-3">Signed in as</h2>
-        <p className="font-medium">{me.name}</p><p className="text-stone">{me.email} · <span className="capitalize">{me.role}</span></p>
+        <p className="font-medium">{me.name}</p><p className="text-stone">{me.email} · {ROLE_INFO[me.role]?.label ?? me.role}</p>
         <p className="mt-4 text-xs text-stone">You are signed out after 2 hours without activity, and after 12 hours in any case.</p>
       </section>
       <form onSubmit={submit} className="adm-card adm-card-pad grid gap-3" noValidate>

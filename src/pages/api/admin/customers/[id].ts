@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { handler, json, readPatch, requireAdmin, isObjectId, HttpError } from '../../../../lib/server/api';
+import { handler, json, readPatch, isObjectId, HttpError, requirePermission, hideMoney } from '../../../../lib/server/api';
+import { can } from '../../../../lib/shared/roles';
 import { Customer, Lead, Booking } from '../../../../lib/server/models';
 import { assertFound, optText } from '../../../../lib/server/admin';
 import { logActivity } from '../../../../lib/server/auth';
@@ -8,14 +9,14 @@ import { logActivity } from '../../../../lib/server/auth';
 export const prerender = false;
 
 export const GET: APIRoute = handler(async ({ params, locals }) => {
-  requireAdmin(locals);
+  const s = requirePermission(locals, 'customers.view');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Customer not found.');
   const c = assertFound(await Customer.findById(params.id).lean(), 'Customer');
   const [leads, bookings] = await Promise.all([
     Lead.find({ $or: [{ customer: c._id }, { phone: c.phone }] }).select('reference eventType eventDate guests status createdAt').sort({ createdAt: -1 }).lean(),
     Booking.find({ $or: [{ customer: c._id }, { phone: c.phone }] }).select('reference eventType eventDate guests total balance status paymentStatus').sort({ eventDate: -1 }).lean(),
   ]);
-  return json({ customer: { ...c, id: String(c._id) }, leads, bookings });
+  return json({ customer: { ...c, id: String(c._id) }, leads, bookings: hideMoney(bookings, can(s.user.role, 'money.view')), money: can(s.user.role, 'money.view') });
 });
 
 const schema = z.object({
@@ -25,7 +26,7 @@ const schema = z.object({
 });
 
 export const PATCH: APIRoute = handler(async ({ params, request, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'customers.edit');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Customer not found.');
   const d = await readPatch(request, schema);
   const c = assertFound(await Customer.findById(params.id), 'Customer');

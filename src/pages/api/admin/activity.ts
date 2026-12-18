@@ -1,11 +1,11 @@
 import type { APIRoute } from 'astro';
-import { handler, json, requireOwner, pageParams } from '../../../lib/server/api';
+import { handler, json, pageParams, requirePermission } from '../../../lib/server/api';
 import { ActivityLog } from '../../../lib/server/models';
 
 export const prerender = false;
 
 export const GET: APIRoute = handler(async ({ url, locals }) => {
-  requireOwner(locals);
+  requirePermission(locals, 'activity.view');
   const f: Record<string, unknown> = {};
   const action = url.searchParams.get('action');
   if (action) f.action = action.slice(0, 60);

@@ -129,7 +129,7 @@ const PAGES = [
   ['dashboard', '/admin'], ['leads', '/admin/leads'], ['bookings', '/admin/bookings'], ['bookings-calendar', '/admin/bookings?view=calendar'],
   ['customers', '/admin/customers'], ['packages', '/admin/packages'], ['custom-menu', '/admin/custom-menu'], ['dishes', '/admin/dishes'],
   ['services', '/admin/services'], ['gallery', '/admin/gallery'], ['testimonials', '/admin/testimonials'], ['content', '/admin/content'],
-  ['email', '/admin/email'], ['analytics', '/admin/analytics'], ['settings', '/admin/settings'], ['new-booking', '/admin/bookings/new'],
+  ['email', '/admin/email'], ['analytics', '/admin/analytics'], ['settings', '/admin/settings'], ['team', '/admin/team'], ['new-booking', '/admin/bookings/new'],
 ];
 for (const [size, vp] of [['d', { width: 1440, height: 900 }], ['m', { width: 390, height: 844 }]]) {
   const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: size === 'm' ? 2 : 1, isMobile: size === 'm', hasTouch: size === 'm', extraHTTPHeaders: { 'x-forwarded-for': `198.51.100.${size === 'd' ? 30 : 31}` } });

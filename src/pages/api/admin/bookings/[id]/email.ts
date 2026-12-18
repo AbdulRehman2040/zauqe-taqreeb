@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { handler, json, readJson, requireAdmin, isObjectId, HttpError } from '../../../../../lib/server/api';
+import { handler, json, readJson, isObjectId, HttpError, requirePermission } from '../../../../../lib/server/api';
 import { Booking } from '../../../../../lib/server/models';
 import { assertFound } from '../../../../../lib/server/admin';
 import { logActivity } from '../../../../../lib/server/auth';
@@ -10,7 +10,7 @@ export const prerender = false;
 const schema = z.object({ kind: z.enum(['quotation', 'confirmation', 'invoice', 'reminder']) });
 
 export const POST: APIRoute = handler(async ({ params, request, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'bookings.edit');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Booking not found.');
   const { kind } = await readJson(request, schema);
   const b = assertFound(await Booking.findById(params.id).select('reference email').lean(), 'Booking');

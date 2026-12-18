@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { DatabaseNotConfiguredError, connectDB } from './db';
 import type { APIContext } from 'astro';
 import type { AdminSession } from './auth';
+import { can, ROLE_INFO, PERMISSIONS, type Permission } from '../shared/roles';
 
 export class HttpError extends Error {
   constructor(public status: number, message: string, public extra?: Record<string, unknown>) { super(message); }
@@ -58,6 +59,14 @@ export function requireOwner(locals: App.Locals): AdminSession {
   return s;
 }
 
+/** Signed in, and the account's role allows this. Checked on the server for every admin request. */
+export function requirePermission(locals: App.Locals, ...perms: Permission[]): AdminSession {
+  const s = requireAdmin(locals);
+  const missing = perms.find((p) => !can(s.user.role, p));
+  if (missing) throw new HttpError(403, `Your account (${ROLE_INFO[s.user.role]?.label ?? 'Staff'}) cannot do this: ${PERMISSIONS[missing].toLowerCase()}. Ask the owner if you need it.`);
+  return s;
+}
+
 type Handler = (ctx: APIContext) => Promise<Response>;
 
 /** Wraps an endpoint: connects to MongoDB and turns errors into friendly JSON. */
@@ -97,4 +106,18 @@ export function karachiDayEnd(iso: string) {
 }
 export function todayKarachi() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(new Date());
+}
+
+const MONEY_KEYS = new Set(['total', 'amountPaid', 'balance', 'pricePerHead', 'additionalCharges', 'discount', 'value', 'paid', 'subtotal']);
+/** Removes prices and payment amounts for accounts without money.view (Staff). */
+export function hideMoney<T>(x: T, show: boolean): T {
+  if (show || x == null || typeof x !== 'object') return x;
+  if (Array.isArray(x)) return x.map((v) => hideMoney(v, false)) as T;
+  if (x instanceof Date) return x;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(x as Record<string, unknown>)) {
+    if (MONEY_KEYS.has(k)) continue;
+    out[k] = v && typeof v === 'object' && !(v instanceof Date) && !('_bsontype' in (v as object)) ? hideMoney(v, false) : v;
+  }
+  return out as T;
 }

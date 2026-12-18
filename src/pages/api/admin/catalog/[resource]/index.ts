@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { handler, json, readJson, requireAdmin } from '../../../../../lib/server/api';
+import { handler, json, readJson, requireAdmin, requirePermission } from '../../../../../lib/server/api';
 import { getResource, slugify } from '../../../../../lib/server/catalog';
 import { logActivity } from '../../../../../lib/server/auth';
 import { invalidatePublicCache } from '../../../../../lib/server/content';
@@ -18,7 +18,7 @@ export const GET: APIRoute = handler(async ({ params, url, locals }) => {
 });
 
 export const POST: APIRoute = handler(async ({ params, request, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'catalog.edit');
   const r = getResource(params.resource);
   let data = (await readJson(request, r.create, 500_000)) as Record<string, unknown>;
   if (r.slugFrom && !data.slug) data.slug = slugify(String(data[r.slugFrom] ?? '')) || `item-${Date.now()}`;

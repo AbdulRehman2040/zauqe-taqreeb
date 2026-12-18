@@ -1,0 +1,26 @@
+---
+// One bar split by status, with a legend. Good for "where is every request right now".
+interface Props { items: { name: string; n: number; color: string; href?: string }[]; caption: string }
+const { items, caption } = Astro.props;
+const total = items.reduce((t, i) => t + i.n, 0);
+---
+<figure>
+  <figcaption class="sr-only">{caption}</figcaption>
+  {total === 0 ? <p class="py-6 text-center text-sm text-stone">Nothing to show yet.</p> : (
+    <>
+      <div class="flex h-4 overflow-hidden rounded-full bg-[#f1ece2]" aria-hidden="true">
+        {items.filter((i) => i.n).map((i) => <span class="h-full border-r border-white/70 last:border-0" style={`width:${(i.n / total) * 100}%; background:${i.color}`} title={`${i.name}: ${i.n}`}></span>)}
+      </div>
+      <ul class="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
+        {items.map((i) => (
+          <li>
+            <a href={i.href} class="flex items-center gap-2 rounded hover:text-gold-deep">
+              <span class="size-2.5 shrink-0 rounded-sm" style={`background:${i.color}`}></span>
+              <span class="min-w-0 flex-1 truncate">{i.name}</span><span class="font-semibold tnum">{i.n}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
+</figure>

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { handler, json, readJson, requireAdmin, HttpError } from '../../../../lib/server/api';
+import { handler, json, readJson, HttpError, requirePermission } from '../../../../lib/server/api';
 import { WebsiteSettings } from '../../../../lib/server/models';
 import { contentSchema } from '../../../../lib/server/content-schema';
 import { defaultSiteContent, mergeDeep, invalidatePublicCache, upgradeSeo } from '../../../../lib/server/content';
@@ -14,7 +14,7 @@ async function getDoc() {
 }
 
 export const GET: APIRoute = handler(async ({ locals }) => {
-  requireAdmin(locals);
+  requirePermission(locals, 'content.edit');
   const doc = await getDoc();
   const published = upgradeSeo(mergeDeep(defaultSiteContent, doc.published));
   const draft = upgradeSeo(mergeDeep(defaultSiteContent, doc.draft && Object.keys(doc.draft).length ? doc.draft : doc.published));
@@ -23,7 +23,7 @@ export const GET: APIRoute = handler(async ({ locals }) => {
 
 /** Saves a draft. The public site does not change until it is published. */
 export const PUT: APIRoute = handler(async ({ request, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'content.edit');
   const draft = await readJson(request, contentSchema, 300_000);
   const doc = await getDoc();
   doc.draft = draft;
@@ -38,7 +38,7 @@ export const PUT: APIRoute = handler(async ({ request, locals }) => {
 const action = z.object({ action: z.enum(['publish', 'discard', 'rotate-preview']) });
 
 export const POST: APIRoute = handler(async ({ request, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'content.edit');
   const { action: a } = await readJson(request, action);
   const doc = await getDoc();
   if (a === 'publish') {

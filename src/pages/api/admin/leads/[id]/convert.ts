@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { handler, json, readJson, requireAdmin, isObjectId, HttpError } from '../../../../../lib/server/api';
+import { handler, json, readJson, isObjectId, HttpError, requirePermission } from '../../../../../lib/server/api';
 import { Lead } from '../../../../../lib/server/models';
 import { assertFound, bookingInput, createBooking } from '../../../../../lib/server/admin';
 import { logActivity } from '../../../../../lib/server/auth';
@@ -12,7 +12,7 @@ const schema = bookingInput.extend({ sendConfirmation: z.boolean().optional().de
 
 /** Turns an inquiry into a booking. The menu and prices are copied, so later package changes never alter it. */
 export const POST: APIRoute = handler(async ({ params, request, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'bookings.edit');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Lead not found.');
   const { sendConfirmation, ...input } = await readJson(request, schema);
   const lead = assertFound(await Lead.findById(params.id), 'Lead');

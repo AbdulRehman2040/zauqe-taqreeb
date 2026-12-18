@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { handler, json, requireAdmin, isObjectId, HttpError } from '../../../../../lib/server/api';
+import { handler, json, isObjectId, HttpError, requirePermission } from '../../../../../lib/server/api';
 import { EmailLog } from '../../../../../lib/server/models';
 import { assertFound } from '../../../../../lib/server/admin';
 import { deliverEmail } from '../../../../../lib/server/email';
@@ -10,7 +10,7 @@ export const prerender = false;
 
 /** Sends a failed or pending email again now. */
 export const POST: APIRoute = handler(async ({ params, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'email.manage');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Email not found.');
   const e = assertFound(await EmailLog.findById(params.id), 'Email');
   if (e.status === 'sent') throw new HttpError(409, 'This email was already sent.');

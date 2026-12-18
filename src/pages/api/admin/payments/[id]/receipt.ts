@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { handler, json, readJson, requireAdmin, isObjectId, HttpError } from '../../../../../lib/server/api';
+import { handler, json, readJson, isObjectId, HttpError, requirePermission } from '../../../../../lib/server/api';
 import { assertFound } from '../../../../../lib/server/admin';
 import { receiptPdfData, brandInfo } from '../../../../../lib/server/documents';
 import { renderPdf } from '../../../../../lib/server/pdf';
@@ -10,7 +10,7 @@ import { logActivity } from '../../../../../lib/server/auth';
 export const prerender = false;
 
 export const GET: APIRoute = handler(async ({ params, url, locals }) => {
-  requireAdmin(locals);
+  requirePermission(locals, 'payments.record');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Payment not found.');
   const data = assertFound(await receiptPdfData(params.id!), 'Payment');
   const pdf = await renderPdf(await brandInfo(), data);
@@ -18,7 +18,7 @@ export const GET: APIRoute = handler(async ({ params, url, locals }) => {
 });
 
 export const POST: APIRoute = handler(async ({ params, request, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'payments.record');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Payment not found.');
   await readJson(request, z.object({}).passthrough(), 1000);
   const res = await sendPaymentReceipt(params.id!);

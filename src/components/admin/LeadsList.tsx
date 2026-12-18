@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Download, Plus, Search, MessageCircle, Phone } from 'lucide-react';
-import { api, errText, toast, formatShortDate, formatPKR, displayPkPhone, daysFromToday, waLink } from './lib';
+import { api, errText, toast, formatShortDate, formatPKR, displayPkPhone, daysFromToday, waLink, allowed } from './lib';
 import { Badge, Empty, Field, Modal, PageHead, Pager, Spinner } from './ui';
 
 interface Lead {
@@ -12,7 +12,7 @@ interface Props {
   statuses: string[]; sources: string[]; eventTypes: string[]; packages: { slug: string; name: string }[];
   customMenuOnly?: boolean; title?: string; sub?: string;
 }
-const FILTER_KEYS = ['q', 'status', 'source', 'eventType', 'package', 'followUp', 'assigned', 'from', 'to', 'eventFrom', 'eventTo', 'archived', 'sort'] as const;
+const FILTER_KEYS = ['q', 'status', 'source', 'eventType', 'package', 'followUp', 'assigned', 'from', 'to', 'eventFrom', 'eventTo', 'archived', 'sort', 'form', 'unfinished'] as const;
 
 export default function LeadsList({ statuses, sources, eventTypes, packages, customMenuOnly = false, title = 'Requests', sub }: Props) {
   const initial = useMemo(() => {
@@ -49,7 +49,7 @@ export default function LeadsList({ statuses, sources, eventTypes, packages, cus
   return (
     <div>
       <PageHead title={title} sub={sub ?? 'Every quote and contact request from the website, WhatsApp and phone. Open one to reply, quote or book.'} actions={<>
-        <a className="adm-btn" href={`/api/admin/leads?${query}&format=csv`} download><Download size={15} />Export CSV</a>
+        {allowed('leads.export') && <a className="adm-btn" href={`/api/admin/leads?${query}&format=csv`} download><Download size={15} />Export CSV</a>}
         <button type="button" className="adm-btn-dark" onClick={() => setShowNew(true)}><Plus size={15} />Add a request</button>
       </>} />
 
@@ -68,6 +68,9 @@ export default function LeadsList({ statuses, sources, eventTypes, packages, cus
           </select>
           <select className="adm-input w-auto" value={filters.source} onChange={(e) => set('source', e.target.value)} aria-label="Source">
             <option value="">All sources</option>{sources.map((s) => <option key={s}>{s}</option>)}
+          </select>
+          <select className="adm-input w-auto" value={filters.unfinished ? 'unfinished' : filters.form} onChange={(e) => { const v = e.target.value; setPage(1); setFilters((f) => ({ ...f, form: v === 'unfinished' ? '' : v, unfinished: v === 'unfinished' ? '1' : '' })); }} aria-label="Form">
+            <option value="">All forms</option><option value="quote">Full quote form</option><option value="quick">Home page quick quote</option><option value="contact">Contact form</option><option value="unfinished">Unfinished quick quotes</option>
           </select>
           <select className="adm-input w-auto" value={filters.eventType} onChange={(e) => set('eventType', e.target.value)} aria-label="Event type">
             <option value="">All events</option>{eventTypes.map((s) => <option key={s}>{s}</option>)}

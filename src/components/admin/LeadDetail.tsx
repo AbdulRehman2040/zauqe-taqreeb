@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, MessageCircle, Phone, Mail, Archive, CalendarCheck, FileDown, Send, Pencil, Plus, Trash2 } from 'lucide-react';
-import { api, errText, toast, formatDate, formatShortDate, formatPKR, displayPkPhone, inputDate, inputDateTime, fromInputDateTime, waLink, daysFromToday } from './lib';
+import { api, errText, toast, formatDate, formatShortDate, formatPKR, displayPkPhone, inputDate, inputDateTime, fromInputDateTime, waLink, daysFromToday, allowed } from './lib';
 import { Badge, Field, LinesInput, Modal, Spinner } from './ui';
 import BookingForm, { type BookingValues, type PackageOption } from './BookingForm';
 
@@ -41,7 +41,7 @@ export default function LeadDetail({ id, statuses, eventTypes, contactMethods, b
           <a className="adm-btn" href={`tel:+${l.phone}`} onClick={() => contact('call')}><Phone size={15} />Call</a>
           {l.email && <a className="adm-btn" href={`mailto:${l.email}?subject=${encodeURIComponent(`Your catering inquiry ${l.reference}`)}`} onClick={() => contact('email')}><Mail size={15} />Email</a>}
           {d.booking ? <a className="adm-btn-primary" href={`/admin/bookings/${d.booking._id}`}><CalendarCheck size={15} />Booking {d.booking.reference}</a>
-            : <button type="button" className="adm-btn-dark" onClick={() => setConverting(true)}><CalendarCheck size={15} />Convert to booking</button>}
+            : allowed('bookings.edit') && <button type="button" className="adm-btn-dark" onClick={() => setConverting(true)}><CalendarCheck size={15} />Convert to booking</button>}
         </div>
       </div>
 
@@ -81,7 +81,7 @@ export default function LeadDetail({ id, statuses, eventTypes, contactMethods, b
             ) : <p className="text-sm text-stone">No package or dishes chosen yet.</p>}
           </section>
 
-          <Quotation lead={l} onSaved={load} />
+          {allowed('leads.quote') && <Quotation lead={l} onSaved={load} />}
           <Timeline lead={l} onAdded={load} />
         </div>
 
@@ -105,7 +105,7 @@ export default function LeadDetail({ id, statuses, eventTypes, contactMethods, b
               <h2 className="adm-h2 mb-2">Booking</h2>
               <a className="font-semibold text-ink hover:text-gold-deep" href={`/admin/bookings/${d.booking._id}`}>{d.booking.reference}</a>
               <p className="text-stone">{formatDate(d.booking.eventDate)} · {d.booking.status}</p>
-              <p className="mt-1">Total {formatPKR(d.booking.total)} · balance {formatPKR(d.booking.balance)}</p>
+              {allowed('money.view') && <p className="mt-1">Total {formatPKR(d.booking.total)} · balance {formatPKR(d.booking.balance)}</p>}
             </section>
           )}
 

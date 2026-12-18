@@ -30,3 +30,14 @@ export function shortName(name: string): string {
   const w = name.trim().split(/\s+/).filter(Boolean);
   return w.length >= 3 ? w.slice(0, 2).join(' ') : (w[0] ?? '');
 }
+
+/** Short rupee amounts for charts, the way people say them in Pakistan: Rs 85k, Rs 4.2 lakh, Rs 1.1 crore. */
+export function formatPKRShort(n: number | null | undefined): string {
+  const v = Number(n) || 0;
+  const a = Math.abs(v);
+  const trim = (x: number) => (Math.abs(x) >= 100 ? Math.round(x).toString() : x.toFixed(1).replace(/\.0$/, ''));
+  if (a >= 1e7) return `Rs ${trim(v / 1e7)} crore`;
+  if (a >= 1e5) return `Rs ${trim(v / 1e5)} lakh`;
+  if (a >= 1e3) return `Rs ${trim(v / 1e3)}k`;
+  return `Rs ${Math.round(v)}`;
+}

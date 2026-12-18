@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, FileDown, Mail, MessageCircle, Pencil, Phone, Plus, Printer, Trash2 } from 'lucide-react';
-import { api, errText, toast, formatDate, formatShortDate, formatPKR, displayPkPhone, inputDate, waLink } from './lib';
+import { api, errText, toast, formatDate, formatShortDate, formatPKR, displayPkPhone, inputDate, waLink, allowed } from './lib';
 import { Badge, Field, Modal, Spinner } from './ui';
 import BookingForm, { type PackageOption } from './BookingForm';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
-interface Props { id: string; statuses: string[]; eventTypes: string[]; methods: string[]; isOwner: boolean; created?: boolean }
+interface Props { id: string; statuses: string[]; eventTypes: string[]; methods: string[]; created?: boolean }
 
-export default function BookingDetail({ id, statuses, eventTypes, methods, isOwner }: Props) {
+export default function BookingDetail({ id, statuses, eventTypes, methods }: Props) {
+  const money = allowed('money.view');
+  const canEdit = allowed('bookings.edit');
   const [d, setD] = useState<Any>(null);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(false);
@@ -59,7 +61,7 @@ export default function BookingDetail({ id, statuses, eventTypes, methods, isOwn
           <a className="adm-btn" href={waLink(b.phone)} target="_blank" rel="noopener"><MessageCircle size={15} />WhatsApp</a>
           <a className="adm-btn" href={`tel:+${b.phone}`}><Phone size={15} />Call</a>
           <button type="button" className="adm-btn" onClick={() => print()}><Printer size={15} />Print</button>
-          <button type="button" className="adm-btn-dark" onClick={() => setEditing(true)}><Pencil size={15} />Edit booking</button>
+          {canEdit && <button type="button" className="adm-btn-dark" onClick={() => setEditing(true)}><Pencil size={15} />Edit booking</button>}
         </div>
       </div>
 
@@ -78,10 +80,10 @@ export default function BookingDetail({ id, statuses, eventTypes, methods, isOwn
             <p className="mb-3 text-xs text-stone">Saved with the booking. Changing a package later does not change this menu or price.</p>
             {b.menu?.items?.length ? <ul className="columns-1 gap-6 text-sm sm:columns-2">{b.menu.items.map((x: string, i: number) => <li key={i} className="py-0.5">• {x}</li>)}</ul> : <p className="text-sm text-stone">No dishes listed yet.</p>}
           </section>
-          <section className="adm-card overflow-hidden">
+          {money && <section className="adm-card overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5 pb-3">
               <h2 className="adm-h2">Payments</h2>
-              <button type="button" className="adm-btn-dark adm-noprint" onClick={() => setPaying(true)}><Plus size={15} />Record payment</button>
+              {allowed('payments.record') && <button type="button" className="adm-btn-dark adm-noprint" onClick={() => setPaying(true)}><Plus size={15} />Record payment</button>}
             </div>
             {d.payments.length === 0 ? <p className="px-5 pb-5 text-sm text-stone">No payments recorded yet.</p> : (
               <div className="overflow-x-auto"><table className="adm-table">
@@ -94,18 +96,19 @@ export default function BookingDetail({ id, statuses, eventTypes, methods, isOwn
                     <td className={`text-right font-semibold tnum ${p.kind === 'Refund' ? 'text-red-800' : ''}`}>{p.kind === 'Refund' ? '−' : ''}{formatPKR(p.amount)}</td>
                     <td className="adm-noprint whitespace-nowrap text-right">
                       {p.kind !== 'Refund' && <a className="adm-btn-ghost min-h-8 px-2 text-xs" href={`/api/admin/payments/${p._id}/receipt`} target="_blank" rel="noopener">Receipt</a>}
-                      {p.kind !== 'Refund' && b.email && <button type="button" className="adm-btn-ghost min-h-8 px-2 text-xs" onClick={() => void receipt(p)}>Email</button>}
-                      {isOwner && <button type="button" className="adm-btn-ghost size-8 px-0" aria-label="Delete payment" onClick={() => void removePayment(p)}><Trash2 size={14} /></button>}
+                      {p.kind !== 'Refund' && b.email && allowed('payments.record') && <button type="button" className="adm-btn-ghost min-h-8 px-2 text-xs" onClick={() => void receipt(p)}>Email</button>}
+                      {allowed('payments.delete') && <button type="button" className="adm-btn-ghost size-8 px-0" aria-label="Delete payment" onClick={() => void removePayment(p)}><Trash2 size={14} /></button>}
                     </td>
                   </tr>
                 ))}</tbody>
               </table></div>
             )}
-          </section>
+          </section>}
+          {!money && <p className="rounded border border-[#e7e1d4] bg-white p-4 text-sm text-stone">Prices and payments are hidden for your role.</p>}
         </div>
 
         <aside className="space-y-4">
-          <section className="adm-card adm-card-pad">
+          {money && <section className="adm-card adm-card-pad">
             <h2 className="adm-h2 mb-3">Amounts (PKR)</h2>
             <dl className="space-y-1.5 text-sm">
               <Row k={`${b.guests} guests × ${formatPKR(b.pricePerHead)}`} v={formatPKR(b.subtotal)} />
@@ -117,8 +120,8 @@ export default function BookingDetail({ id, statuses, eventTypes, methods, isOwn
               <Row k="Balance" v={formatPKR(b.balance)} strong tone={(b.balance ?? 0) > 0 ? 'text-red-800' : 'text-emerald-800'} />
             </dl>
             {extras > 0 && <p className="mt-2 text-xs text-stone">Includes {formatPKR(extras)} of extras.</p>}
-          </section>
-          <section className="adm-card adm-card-pad adm-noprint">
+          </section>}
+          {money && canEdit && <section className="adm-card adm-card-pad adm-noprint">
             <h2 className="adm-h2 mb-3">Documents</h2>
             <div className="grid gap-2">
               {[['quotation', 'Quotation'], ['confirmation', 'Booking confirmation'], ['invoice', 'Invoice']].map(([k, label]) => (
@@ -136,15 +139,15 @@ export default function BookingDetail({ id, statuses, eventTypes, methods, isOwn
               </div>
             </div>
             {!b.email && <p className="mt-3 text-xs text-stone">No customer email on file: download the PDFs and share them on WhatsApp, or add an email with Edit booking.</p>}
-          </section>
-          <section className="adm-card adm-card-pad adm-noprint">
+          </section>}
+          {canEdit && <section className="adm-card adm-card-pad adm-noprint">
             <h2 className="adm-h2 mb-3">Status</h2>
             <div className="flex flex-wrap gap-2">
               {statuses.filter((s) => s !== b.status).map((s) => (
                 <button key={s} type="button" className={s === 'Cancelled' ? 'adm-btn-danger' : 'adm-btn'} onClick={() => { if (s !== 'Cancelled' || confirm('Cancel this booking? The linked inquiry will be marked Cancelled too.')) void setStatus(s); }}>Mark {s}</button>
               ))}
             </div>
-          </section>
+          </section>}
           <section className="adm-card adm-card-pad text-sm adm-noprint">
             <h2 className="adm-h2 mb-2">Emails</h2>
             {d.emails.length === 0 ? <p className="text-stone">None sent yet.</p> : (

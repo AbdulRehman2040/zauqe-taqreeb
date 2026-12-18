@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, Download, MessageCircle, Phone, Search } from 'lucide-react';
-import { api, errText, toast, formatPKR, formatShortDate, displayPkPhone, waLink } from './lib';
+import { api, errText, toast, formatPKR, formatShortDate, displayPkPhone, waLink, allowed } from './lib';
 import { Badge, Empty, Field, PageHead, Pager, Spinner } from './ui';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -19,7 +19,7 @@ export function CustomersList() {
   return (
     <div>
       <PageHead title="Customers" sub="Everyone who has sent an inquiry or booked, matched by WhatsApp number."
-        actions={<a className="adm-btn" href={`/api/admin/customers?q=${encodeURIComponent(query)}&format=csv`} download><Download size={15} />Export CSV</a>} />
+        actions={allowed('leads.export') ? <a className="adm-btn" href={`/api/admin/customers?q=${encodeURIComponent(query)}&format=csv`} download><Download size={15} />Export CSV</a> : undefined} />
       <form className="adm-card relative mb-4 p-3" onSubmit={(e) => { e.preventDefault(); setPage(1); setQuery(q.trim()); }}>
         <Search size={15} className="pointer-events-none absolute top-1/2 left-6 -translate-y-1/2 text-stone" />
         <input className="adm-input pl-9" type="search" placeholder="Name, phone, email or area" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search customers" />
@@ -39,13 +39,13 @@ export function CustomersList() {
             ))}
           </ul>
           <div className="hidden overflow-x-auto md:block"><table className="adm-table min-w-[800px]">
-            <thead><tr><th>Customer</th><th>Contact</th><th>Inquiries</th><th>Bookings</th><th>Booked value</th><th>Paid</th><th>Last inquiry</th></tr></thead>
+            <thead><tr><th>Customer</th><th>Contact</th><th>Inquiries</th><th>Bookings</th>{allowed('money.view') && <><th>Booked value</th><th>Paid</th></>}<th>Last inquiry</th></tr></thead>
             <tbody>{data.items.map((c: Any) => (
               <tr key={c.id}>
                 <td><a className="font-semibold text-ink hover:text-gold-deep" href={`/admin/customers/${c.id}`}>{c.name}</a>{c.area && <div className="text-xs text-stone">{c.area}</div>}</td>
                 <td>{displayPkPhone(c.phone)}{c.email && <div className="text-xs text-stone">{c.email}</div>}</td>
                 <td className="tnum">{c.leadCount ?? 0}</td><td className="tnum">{c.bookings}</td>
-                <td className="tnum">{c.value ? formatPKR(c.value) : '—'}</td><td className="tnum">{c.paid ? formatPKR(c.paid) : '—'}</td>
+                {allowed('money.view') && <><td className="tnum">{c.value ? formatPKR(c.value) : '—'}</td><td className="tnum">{c.paid ? formatPKR(c.paid) : '—'}</td></>}
                 <td className="whitespace-nowrap text-stone">{formatShortDate(c.lastLeadAt ?? c.createdAt)}</td>
               </tr>
             ))}</tbody>
@@ -87,10 +87,10 @@ export function CustomerDetail({ id }: { id: string }) {
           <section className="adm-card overflow-hidden">
             <h2 className="adm-h2 px-5 pt-5 pb-3">Bookings</h2>
             {d.bookings.length === 0 ? <p className="px-5 pb-5 text-sm text-stone">No bookings.</p> : (
-              <div className="overflow-x-auto"><table className="adm-table"><thead><tr><th>Event date</th><th>Booking</th><th>Guests</th><th>Total</th><th>Balance</th><th>Status</th></tr></thead>
+              <div className="overflow-x-auto"><table className="adm-table"><thead><tr><th>Event date</th><th>Booking</th><th>Guests</th>{allowed('money.view') && <><th>Total</th><th>Balance</th></>}<th>Status</th></tr></thead>
                 <tbody>{d.bookings.map((b: Any) => (
                   <tr key={b._id}><td>{formatShortDate(b.eventDate)}</td><td><a className="font-semibold hover:text-gold-deep" href={`/admin/bookings/${b._id}`}>{b.reference}</a><div className="text-xs text-stone">{b.eventType}</div></td>
-                    <td className="tnum">{b.guests}</td><td className="tnum">{formatPKR(b.total)}</td><td className="tnum">{formatPKR(b.balance)}</td><td><Badge value={b.status} /> <Badge value={b.paymentStatus} /></td></tr>
+                    <td className="tnum">{b.guests}</td>{allowed('money.view') && <><td className="tnum">{formatPKR(b.total)}</td><td className="tnum">{formatPKR(b.balance)}</td></>}<td><Badge value={b.status} /> <Badge value={b.paymentStatus} /></td></tr>
                 ))}</tbody></table></div>
             )}
           </section>
@@ -111,7 +111,7 @@ export function CustomerDetail({ id }: { id: string }) {
           <Field label="Email" error={errors.email}><input className="adm-input" name="email" type="email" defaultValue={c.email ?? ''} /></Field>
           <Field label="Area" error={errors.area}><input className="adm-input" name="area" defaultValue={c.area ?? ''} /></Field>
           <Field label="Notes" error={errors.notes}><textarea className="adm-input" name="notes" rows={4} defaultValue={c.notes ?? ''} /></Field>
-          <button className="adm-btn-dark w-full" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+          {allowed('customers.edit') ? <button className="adm-btn-dark w-full" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button> : <p className="text-xs text-stone">Your role can see customers but not change them.</p>}
         </form>
       </div>
     </div>

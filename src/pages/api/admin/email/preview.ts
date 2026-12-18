@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { handler, json, requireAdmin, HttpError } from '../../../../lib/server/api';
+import { handler, json, HttpError, requirePermission } from '../../../../lib/server/api';
 import * as T from '../../../../lib/server/email/templates';
 import { brandInfo } from '../../../../lib/server/documents';
 import { env } from '../../../../lib/server/env';
@@ -8,7 +8,7 @@ export const prerender = false;
 
 /** Renders each email template with sample data so the team can see what customers receive. */
 export const GET: APIRoute = handler(async ({ url, locals }) => {
-  requireAdmin(locals);
+  requirePermission(locals, 'email.view');
   const brand = await brandInfo();
   const eventDate = new Date(Date.now() + 21 * 86400_000);
   const lead: T.LeadEmailData = {

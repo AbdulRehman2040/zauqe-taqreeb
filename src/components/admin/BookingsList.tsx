@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Download, List, Plus, Search } from 'lucide-react';
-import { api, errText, formatPKR, formatShortDate, displayPkPhone, inputDate } from './lib';
+import { api, errText, formatPKR, formatShortDate, displayPkPhone, inputDate, allowed } from './lib';
 import { Badge, Empty, PageHead, Pager, Spinner } from './ui';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -43,8 +43,8 @@ export default function BookingsList({ statuses, paymentStatuses }: { statuses: 
   return (
     <div>
       <PageHead title="Bookings" sub="Confirmed and tentative events, with their menu, price and payments." actions={<>
-        <a className="adm-btn" href={`/api/admin/bookings?${query}&format=csv`} download><Download size={15} />Export CSV</a>
-        <a className="adm-btn-dark" href="/admin/bookings/new"><Plus size={15} />New booking</a>
+        {allowed('leads.export') && <a className="adm-btn" href={`/api/admin/bookings?${query}&format=csv`} download><Download size={15} />Export CSV</a>}
+        {allowed('bookings.edit') && <a className="adm-btn-dark" href="/admin/bookings/new"><Plus size={15} />New booking</a>}
       </>} />
 
       <div className="adm-card mb-4 flex flex-wrap items-center gap-2 p-3">
@@ -91,21 +91,21 @@ export default function BookingsList({ statuses, paymentStatuses }: { statuses: 
                     <div className="mt-0.5 text-xs text-stone">{b.reference}</div>
                     <div className="mt-1.5 text-sm"><strong>{formatShortDate(b.eventDate)}</strong>{b.eventTime ? ` · ${b.eventTime}` : ''} · {b.eventType ?? 'Event'} · {b.guests} guests</div>
                     {b.venue && <div className="text-sm text-stone">{b.venue}</div>}
-                    <div className="mt-1 flex items-center gap-2 text-sm"><span className="tnum">{formatPKR(b.total)}</span>
-                      {(b.balance ?? 0) > 0 ? <span className="font-semibold text-red-800 tnum">{formatPKR(b.balance)} due</span> : <span className="text-emerald-800">Paid</span>}</div>
+                    {allowed('money.view') && <div className="mt-1 flex items-center gap-2 text-sm"><span className="tnum">{formatPKR(b.total)}</span>
+                      {(b.balance ?? 0) > 0 ? <span className="font-semibold text-red-800 tnum">{formatPKR(b.balance)} due</span> : <span className="text-emerald-800">Paid</span>}</div>}
                   </li>
                 ))}
               </ul>
               <div className="hidden overflow-x-auto md:block"><table className="adm-table min-w-[900px]">
-                <thead><tr><th>Event date</th><th>Customer</th><th>Event</th><th>Menu</th><th>Total</th><th>Balance</th><th>Status</th></tr></thead>
+                <thead><tr><th>Event date</th><th>Customer</th><th>Event</th><th>Menu</th>{allowed('money.view') && <><th>Total</th><th>Balance</th></>}<th>Status</th></tr></thead>
                 <tbody>{data.items.map((b: Any) => (
                   <tr key={b.id}>
                     <td className="whitespace-nowrap"><strong>{formatShortDate(b.eventDate)}</strong><div className="text-xs text-stone">{b.eventTime ?? ''}</div></td>
                     <td><a className="font-semibold text-ink hover:text-gold-deep" href={`/admin/bookings/${b.id}`}>{b.customerName}</a><div className="text-xs text-stone">{b.reference} · {displayPkPhone(b.phone)}</div></td>
                     <td>{b.eventType ?? '—'}<div className="text-xs text-stone">{b.guests} guests{b.venue ? ` · ${b.venue}` : ''}</div></td>
                     <td>{b.menu?.packageName ?? 'Custom menu'}</td>
-                    <td className="whitespace-nowrap tnum">{formatPKR(b.total)}</td>
-                    <td className={`whitespace-nowrap tnum ${(b.balance ?? 0) > 0 ? 'font-semibold text-red-800' : 'text-emerald-800'}`}>{formatPKR(b.balance)}<div><Badge value={b.paymentStatus} /></div></td>
+                    {allowed('money.view') && <><td className="whitespace-nowrap tnum">{formatPKR(b.total)}</td>
+                    <td className={`whitespace-nowrap tnum ${(b.balance ?? 0) > 0 ? 'font-semibold text-red-800' : 'text-emerald-800'}`}>{formatPKR(b.balance)}<div><Badge value={b.paymentStatus} /></div></td></>}
                     <td><Badge value={b.status} /></td>
                   </tr>
                 ))}</tbody>
