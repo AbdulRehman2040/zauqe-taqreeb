@@ -15,10 +15,10 @@ export async function dashboardStats() {
 
   const [
     totalLeads, newToday, pendingFollowUps, overdueCount, confirmedBookings, upcomingCount, totalCustomers,
-    money, received, convertedLeads, monthlyLeads, monthlyBookings, popularPackages, sources, recent, upcoming, overdue,
+    money, received, convertedLeads, monthlyLeads, monthlyBookings, popularPackages, sources, recent, upcoming, overdue, newOpen,
   ] = await Promise.all([
     Lead.countDocuments({ archived: false }),
-    Lead.countDocuments({ createdAt: { $gte: start } }),
+    Lead.countDocuments({ archived: false, createdAt: { $gte: start } }),
     Lead.countDocuments({ archived: false, status: { $nin: OPEN }, $or: [{ followUpAt: { $ne: null } }, { status: 'Follow-up Required' }] }),
     Lead.countDocuments({ archived: false, status: { $nin: OPEN }, followUpAt: { $lt: now } }),
     Booking.countDocuments({ status: 'Confirmed' }),
@@ -31,9 +31,10 @@ export async function dashboardStats() {
     Booking.aggregate([{ $match: { status: { $ne: 'Cancelled' }, eventDate: { $gte: new Date(Date.now() - 200 * 86400_000), $lte: new Date(Date.now() + 200 * 86400_000) } } }, { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$eventDate', timezone: TZ } }, n: { $sum: 1 }, value: { $sum: '$total' } } }, { $sort: { _id: 1 } }]),
     Lead.aggregate([{ $match: { 'packageSnapshot.name': { $exists: true } } }, { $group: { _id: '$packageSnapshot.name', n: { $sum: 1 } } }, { $sort: { n: -1 } }, { $limit: 8 }]),
     Lead.aggregate([{ $group: { _id: '$source', n: { $sum: 1 } } }, { $sort: { n: -1 } }]),
-    Lead.find({ archived: false }).sort({ createdAt: -1 }).limit(8).select('reference name eventType guests status createdAt packageSnapshot.name isCustomMenu').lean(),
+    Lead.find({ archived: false }).sort({ createdAt: -1 }).limit(8).select('reference name phone eventType guests status createdAt packageSnapshot.name isCustomMenu formType completed').lean(),
     Booking.find({ status: { $in: ['Confirmed', 'Tentative'] }, eventDate: { $gte: start, $lte: in60 } }).sort({ eventDate: 1 }).limit(40).select('reference customerName eventType eventDate eventTime guests venue status balance').lean(),
     Lead.find({ archived: false, status: { $nin: OPEN }, followUpAt: { $lt: now } }).sort({ followUpAt: 1 }).limit(10).select('reference name phone followUpAt status eventType').lean(),
+    Lead.countDocuments({ archived: false, status: 'New' }),
   ]);
 
   // Fill in all 12 months so the chart shows gaps as zero rather than skipping them.
@@ -53,7 +54,7 @@ export async function dashboardStats() {
   const bookMap = new Map(monthlyBookings.map((x) => [x._id, x]));
   return {
     totals: {
-      totalLeads, newToday, pendingFollowUps, overdueCount, confirmedBookings, upcomingCount, totalCustomers,
+      totalLeads, newToday, newOpen, pendingFollowUps, overdueCount, confirmedBookings, upcomingCount, totalCustomers,
       bookingValue: money[0]?.value ?? 0, outstanding: money[0]?.outstanding ?? 0, received: received[0]?.sum ?? 0,
       conversionRate: totalLeads ? convertedLeads / totalLeads : null, convertedLeads,
     },
@@ -111,5 +112,67 @@ export async function analyticsReport(fromIso: string, toIso: string) {
     campaigns: [...new Set([...campaigns.map((x) => x._id as string), ...leadCampaigns.map((x) => x._id as string)])].map((name) => ({ name, views: campaigns.find((x) => x._id === name)?.n ?? 0, leads: leadCampMap.get(name) ?? 0 })),
     whatsappTargets: waTargets.map((x) => ({ name: (x._id as string) || 'other', n: x.n as number })),
     pages: pages.map((x) => ({ page: (x._id as string) || '/', n: x.n as number })),
+  };
+}
+
+const monthKey = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit' }).format(d).slice(0, 7);
+
+/** Extra numbers for the dashboard charts: month-on-month, funnels, sources and money. Real records only. */
+export async function dashboardInsights() {
+  const today = todayKarachi();
+  const thisMonth = today.slice(0, 7);
+  const mStart = new Date(`${thisMonth}-01T00:00:00+05:00`);
+  const prev = new Date(mStart.getTime() - 86400_000);
+  const lastMonth = monthKey(prev);
+  const lmStart = new Date(`${lastMonth}-01T00:00:00+05:00`);
+  const days30 = new Date(karachiDayStart(today).getTime() - 29 * 86400_000);
+  const yearAgo = new Date(mStart); yearAgo.setMonth(yearAgo.getMonth() - 11);
+
+  const [
+    leadsThis, leadsLast, bookingsThis, bookingsLast, valueThis, valueLast, paidThis, paidLast,
+    daily, byEvent, byForm, byStatus, quick, payMonthly, bookedMonthly, sourcesMonth, guestsAvg,
+  ] = await Promise.all([
+    Lead.countDocuments({ createdAt: { $gte: mStart } }),
+    Lead.countDocuments({ createdAt: { $gte: lmStart, $lt: mStart } }),
+    Booking.countDocuments({ status: { $ne: 'Cancelled' }, createdAt: { $gte: mStart } }),
+    Booking.countDocuments({ status: { $ne: 'Cancelled' }, createdAt: { $gte: lmStart, $lt: mStart } }),
+    Booking.aggregate([{ $match: { status: { $ne: 'Cancelled' }, createdAt: { $gte: mStart } } }, { $group: { _id: null, v: { $sum: '$total' } } }]),
+    Booking.aggregate([{ $match: { status: { $ne: 'Cancelled' }, createdAt: { $gte: lmStart, $lt: mStart } } }, { $group: { _id: null, v: { $sum: '$total' } } }]),
+    Payment.aggregate([{ $match: { receivedAt: { $gte: mStart } } }, { $group: { _id: null, v: { $sum: { $cond: [{ $eq: ['$kind', 'Refund'] }, { $multiply: ['$amount', -1] }, '$amount'] } } } }]),
+    Payment.aggregate([{ $match: { receivedAt: { $gte: lmStart, $lt: mStart } } }, { $group: { _id: null, v: { $sum: { $cond: [{ $eq: ['$kind', 'Refund'] }, { $multiply: ['$amount', -1] }, '$amount'] } } } }]),
+    Lead.aggregate([{ $match: { createdAt: { $gte: days30 } } }, { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: TZ } }, n: { $sum: 1 } } }]),
+    Lead.aggregate([{ $match: { archived: false, completed: { $ne: false } } }, { $group: { _id: '$eventType', n: { $sum: 1 } } }, { $sort: { n: -1 } }, { $limit: 6 }]),
+    Lead.aggregate([{ $group: { _id: '$formType', n: { $sum: 1 } } }]),
+    Lead.aggregate([{ $match: { archived: false, completed: { $ne: false } } }, { $group: { _id: '$status', n: { $sum: 1 } } }]),
+    Lead.aggregate([{ $match: { formType: 'quick' } }, { $group: { _id: null, started: { $sum: 1 }, event: { $sum: { $cond: [{ $in: ['$stage', ['event', 'complete']] }, 1, 0] } }, done: { $sum: { $cond: [{ $ne: ['$completed', false] }, 1, 0] } }, booked: { $sum: { $cond: [{ $ifNull: ['$booking', false] }, 1, 0] } } } }]),
+    Payment.aggregate([{ $match: { receivedAt: { $gte: yearAgo } } }, { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$receivedAt', timezone: TZ } }, v: { $sum: { $cond: [{ $eq: ['$kind', 'Refund'] }, { $multiply: ['$amount', -1] }, '$amount'] } } } }]),
+    Booking.aggregate([{ $match: { status: { $ne: 'Cancelled' }, createdAt: { $gte: yearAgo } } }, { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$createdAt', timezone: TZ } }, v: { $sum: '$total' } } }]),
+    Lead.aggregate([{ $match: { createdAt: { $gte: days30 } } }, { $group: { _id: '$source', n: { $sum: 1 } } }, { $sort: { n: -1 } }]),
+    Lead.aggregate([{ $match: { guests: { $gt: 0 } } }, { $group: { _id: null, avg: { $avg: '$guests' } } }]),
+  ]);
+
+  const dayList: string[] = [];
+  for (let i = 29; i >= 0; i--) dayList.push(isoDay(new Date(karachiDayStart(today).getTime() - i * 86400_000 + 12 * 3600_000)));
+  const dmap = new Map(daily.map((x) => [x._id as string, x.n as number]));
+  const months: string[] = [];
+  for (let i = 11; i >= 0; i--) { const m = new Date(`${thisMonth}-15T12:00:00+05:00`); m.setMonth(m.getMonth() - i); months.push(isoDay(m).slice(0, 7)); }
+  const pay = new Map(payMonthly.map((x) => [x._id as string, x.v as number]));
+  const booked = new Map(bookedMonthly.map((x) => [x._id as string, x.v as number]));
+  const formNames: Record<string, string> = { quote: 'Full quote', quick: 'Quick quote', contact: 'Contact' };
+  const q = quick[0] ?? { started: 0, event: 0, done: 0, booked: 0 };
+  return {
+    month: { thisMonth, lastMonth },
+    compare: {
+      leads: [leadsThis, leadsLast], bookings: [bookingsThis, bookingsLast],
+      value: [valueThis[0]?.v ?? 0, valueLast[0]?.v ?? 0], received: [paidThis[0]?.v ?? 0, paidLast[0]?.v ?? 0],
+    } as Record<string, [number, number]>,
+    daily: dayList.map((day) => ({ day, n: dmap.get(day) ?? 0 })),
+    byEvent: byEvent.map((x) => ({ name: (x._id as string) || 'Not given', n: x.n as number })),
+    byForm: ['quote', 'quick', 'contact'].map((k) => ({ name: formNames[k], n: byForm.find((x) => x._id === k)?.n ?? 0 })),
+    byStatus: byStatus.map((x) => ({ name: x._id as string, n: x.n as number })),
+    quick: { started: q.started as number, event: q.event as number, done: q.done as number, booked: q.booked as number, unfinished: (q.started as number) - (q.done as number) },
+    revenue: months.map((m) => ({ month: m, received: pay.get(m) ?? 0, booked: booked.get(m) ?? 0 })),
+    sourcesMonth: sourcesMonth.map((s) => ({ name: (s._id as string) || 'Direct', n: s.n as number })),
+    avgGuests: guestsAvg[0]?.avg ? Math.round(guestsAvg[0].avg as number) : null,
   };
 }

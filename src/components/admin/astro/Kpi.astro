@@ -1,0 +1,25 @@
+---
+// A headline number with this month against last month, and a tiny trend line.
+interface Props { label: string; value: string; href?: string; now?: number; before?: number; note?: string; spark?: number[]; dark?: boolean }
+const { label, value, href, now, before, note, spark, dark = false } = Astro.props;
+let delta: { text: string; up: boolean | null } | null = null;
+if (now !== undefined && before !== undefined) {
+  if (before === 0) delta = now === 0 ? { text: 'Same as last month', up: null } : { text: 'New this month', up: true };
+  else { const p = Math.round(((now - before) / before) * 100); delta = { text: `${p > 0 ? '+' : ''}${p}% vs last month`, up: p === 0 ? null : p > 0 }; }
+}
+const sp = spark && spark.length > 1 ? spark : null;
+const smax = sp ? Math.max(1, ...sp) : 1;
+const sline = sp ? sp.map((v, i) => `${(i / (sp.length - 1)) * 100},${28 - (v / smax) * 24}`).join(' ') : '';
+const Tag = href ? 'a' : 'div';
+---
+<Tag href={href} class={`group relative flex min-h-[132px] flex-col overflow-hidden rounded-md border px-4 pt-4 pb-3 transition ${dark ? 'border-[#2a2620] bg-[#14120f] text-ivory hover:border-[#d4a12a]/60' : 'border-[#e7e1d4] bg-white hover:border-[#8a600a]/50'} shadow-[0_1px_2px_rgb(0_0_0/0.04)]`}>
+  <span class={`text-[0.7rem] font-semibold uppercase tracking-[0.1em] ${dark ? 'text-[#f2cc5b]/80' : 'text-stone'}`}>{label}</span>
+  <span class={`mt-1 whitespace-nowrap font-display text-[1.45rem] leading-tight font-semibold tnum sm:text-[1.7rem] lg:text-[1.4rem] 2xl:text-[1.8rem] ${dark ? 'text-[#f2cc5b]' : 'text-ink'}`}>{value}</span>
+  {delta && <span class={`mt-0.5 text-xs font-semibold ${delta.up === null ? (dark ? 'text-ivory/60' : 'text-stone') : delta.up ? 'text-emerald-600' : 'text-red-600'}`}>{delta.up === true ? '▲ ' : delta.up === false ? '▼ ' : ''}{delta.text}</span>}
+  {note && <span class={`mt-0.5 text-xs ${dark ? 'text-ivory/60' : 'text-stone'}`}>{note}</span>}
+  {sp && (
+    <svg viewBox="0 0 100 30" preserveAspectRatio="none" class="pointer-events-none mt-auto block h-7 w-full pt-2 opacity-90" aria-hidden="true">
+      <polyline points={sline} fill="none" stroke={dark ? '#f2cc5b' : '#c4961f'} stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" />
+    </svg>
+  )}
+</Tag>

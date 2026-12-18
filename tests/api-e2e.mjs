@@ -28,8 +28,8 @@ const sample = (over = {}) => ({ name: 'Ayesha Khan', phone: '0323 1234567', eve
 
 class Admin {
   cookie = ''; csrf = '';
-  async login(email, password) {
-    const r = await fetch(`${BASE}/api/admin/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-forwarded-for': '198.51.100.1' }, body: JSON.stringify({ email, password }) });
+  async login(email, password, ip = '198.51.100.1') {
+    const r = await fetch(`${BASE}/api/admin/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, 'x-forwarded-for': ip }, body: JSON.stringify({ email, password }) });
     this.cookie = (r.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');
     const page = await fetch(`${BASE}/admin`, { headers: { cookie: this.cookie } }).then((x) => x.text());
     this.csrf = page.match(/name="csrf-token" content="([^"]+)"/)?.[1] ?? '';
@@ -61,9 +61,13 @@ async function main() {
   check('Phone number is normalised to 92…', lead?.phone === '923231234567', lead?.phone);
   check('Package price comes from the database', lead?.packageSnapshot?.pricePerHead > 0 && lead?.estimatedAmount === lead.packageSnapshot.pricePerHead * 250, `${lead?.packageSnapshot?.pricePerHead} x 250 = ${lead?.estimatedAmount}`);
   check('City defaults to Karachi and UTM source is kept', lead?.city === 'Karachi' && /instagram/i.test(lead?.source ?? lead?.utm?.source ?? ''), `${lead?.city} / ${lead?.source}`);
+  check('Quote form is stored as a quote', lead?.formType === 'quote', lead?.formType);
+  const c1 = await inquiry({ name: 'Hamza Ali', phone: '0333 7654321', eventType: 'Birthday', guests: 60, formType: 'contact', idempotencyKey: key(), startedAt: Date.now() - 20_000 });
+  const cLead = c1.body.reference ? await col('leads').findOne({ reference: c1.body.reference }) : null;
+  check('Short contact form is saved with only name, phone, event and guests', c1.status === 201 && cLead?.formType === 'contact' && cLead?.guests === 60 && !cLead?.email, `${c1.status} ${JSON.stringify(c1.body).slice(0, 160)}`);
   await sleep(1500);
   const subjects = mails().map(decodeSubject);
-  check('Business gets the new inquiry email', subjects.some((s) => s === `New Catering Inquiry | Zauq-e-Taqreeb | ${r1.body.reference}`), subjects.join(' || '));
+  check('Business gets the new inquiry email', subjects.some((s) => s === `New Quote Request | Zauq-e-Taqreeb | ${r1.body.reference}`), subjects.join(' || '));
   check('Customer gets the confirmation email', subjects.some((s) => s.startsWith("We've Received Your Inquiry | Zauq-e-Taqreeb")));
   check('Customer email goes to the customer address', mails().some((m) => m.startsWith('X-Rcpt: ayesha@example.test')));
 
@@ -148,6 +152,57 @@ async function main() {
   check('Leads export as CSV', csv.headers.get('content-type')?.includes('csv') && csvText.includes(r1.body.reference), `${csv.status} ${csv.headers.get('content-type')} ${csvText.slice(0, 120)}`);
   check('CSV export guards against formula injection', !/\n[=+\-@]/.test(csvText.replace(/\r/g, '')));
 
+  // ---------- home page quick quote quiz (step 1 saves the lead) ----------
+  const step = async (path, body, ip = freshIp()) => {
+    const res = await fetch(`${BASE}/api/inquiries/${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip, origin: BASE }, body: JSON.stringify(body) });
+    return { status: res.status, body: await res.json().catch(() => ({})) };
+  };
+  // Leftovers from an earlier run would change the counts below.
+  await col('leads').deleteMany({ phone: '923007654321' }); await col('customers').deleteMany({ phone: '923007654321' });
+  const qip = freshIp();
+  const qkey = key();
+  const s1 = await step('start', { name: 'Quiz Finisher', phone: '0300 7654321', email: 'finisher@example.test', idempotencyKey: qkey, startedAt: Date.now() - 20_000, formPage: '/' }, qip);
+  check('Quiz step 1 saves a lead at once and returns a reference', s1.status === 201 && /^ZET-/.test(s1.body.reference ?? '') && (s1.body.token ?? '').length >= 20, `${s1.status} ${s1.body.reference}`);
+  const p1 = await col('leads').findOne({ reference: s1.body.reference });
+  check('The step 1 lead is marked unfinished, with name and number', p1?.completed === false && p1?.stage === 'contact' && p1?.formType === 'quick' && p1?.phone === '923007654321' && p1?.guests === 0, JSON.stringify({ c: p1?.completed, st: p1?.stage }));
+  const qlist = await ad.call(`/api/admin/leads?q=${s1.body.reference}`);
+  check('The unfinished lead shows in admin with its unfinished mark', qlist.body.items?.[0]?.completed === false && qlist.body.items?.[0]?.formType === 'quick');
+  const s1again = await step('start', { name: 'Quiz Finisher', phone: '0300 7654321', idempotencyKey: qkey, startedAt: Date.now() - 20_000 }, qip);
+  check('Pressing Next twice keeps one lead', s1again.status === 200 && s1again.body.reference === s1.body.reference && (await col('leads').countDocuments({ phone: '923007654321' })) === 1);
+  const qtoken = s1again.body.token;
+  const badStep = await step('progress', { leadToken: 'x'.repeat(30), eventType: 'Mehndi', guests: 150 });
+  check('Step 2 with an unknown token asks to start again', badStep.status === 410);
+  const s2 = await step('progress', { leadToken: qtoken, eventType: 'Mehndi', guests: 180, eventDate: '2027-03-10', area: 'Gulshan' }, qip);
+  const p2 = await col('leads').findOne({ reference: s1.body.reference });
+  check('Quiz step 2 adds the event to the same lead', s2.status === 200 && p2?.stage === 'event' && p2?.guests === 180 && p2?.eventType === 'Mehndi' && p2?.completed === false, `${s2.status} ${p2?.stage}`);
+  const fin = await inquiry({ ...sample({ name: 'Quiz Finisher', phone: '0300 7654321', email: 'finisher@example.test', eventType: 'Mehndi', guests: 180, eventDate: '2027-03-10', area: 'Gulshan', packageSlug: 'royal', formType: 'quick', preferredContact: 'Phone call', utmSource: undefined, utmCampaign: undefined }), leadToken: qtoken }, { ip: qip });
+  const p3 = await col('leads').find({ phone: '923007654321' }).toArray();
+  check('Finishing the quiz completes the same lead with the same reference', fin.status === 201 && fin.body.reference === s1.body.reference && p3.length === 1 && p3[0].completed === true && p3[0].stage === 'complete' && p3[0].packageSnapshot?.slug === 'royal', `${fin.status} ${fin.body.reference} leads=${p3.length}`);
+  check('The finished lead keeps no step token', !(await col('leads').findOne({ reference: s1.body.reference }, { projection: { progressTokenHash: 1 } }))?.progressTokenHash);
+  const cust = await col('customers').findOne({ phone: '923007654321' });
+  check('One customer record, counted once', cust?.leadCount === 1, `leadCount=${cust?.leadCount}`);
+  await sleep(1500);
+  check('Finishing the quiz sends the normal new-lead email', mails().some((m) => m.includes(s1.body.reference) && /New/i.test(decodeSubject(m))));
+  const again = await inquiry({ ...sample({ formType: 'quick' }), leadToken: qtoken }, { ip: qip });
+  check('Sending the finished quiz again makes no new lead', (again.status === 200 || again.status === 410) && (await col('leads').countDocuments({ phone: '923007654321' })) === 1, `${again.status}`);
+
+  // drop-off: someone stops after step 1, and the team is emailed after 20 minutes
+  const dkey = key();
+  const d1 = await step('start', { name: 'Quiz Leaver', phone: '0311 2223334', idempotencyKey: dkey, startedAt: Date.now() - 20_000 });
+  check('A visitor who leaves after step 1 is still saved as a lead', d1.status === 201 && (await col('leads').findOne({ reference: d1.body.reference }))?.completed === false);
+  await col('leads').updateOne({ reference: d1.body.reference }, { $set: { createdAt: new Date(Date.now() - 25 * 60_000) } });
+  await step('start', { name: 'Quiz Trigger', phone: '0312 5556667', idempotencyKey: key(), startedAt: Date.now() - 20_000 });
+  await sleep(1500);
+  const unfinishedMail = mails().find((m) => m.includes(d1.body.reference) && /Unfinished/i.test(decodeSubject(m)));
+  check('The team gets an "unfinished quote, please call" email for the leaver', !!unfinishedMail, decodeSubject(unfinishedMail ?? ''));
+  const leaver = await col('leads').findOne({ reference: d1.body.reference });
+  check('The leaver is emailed about once only', !!leaver?.partialNotifiedAt);
+  await step('start', { name: 'Quiz Trigger 2', phone: '0312 5556668', idempotencyKey: key(), startedAt: Date.now() - 20_000 });
+  await sleep(800);
+  check('No second email for the same leaver', mails().filter((m) => m.includes(d1.body.reference) && /Unfinished/i.test(decodeSubject(m))).length === 1);
+  const leaverDetail = await ad.call(`/api/admin/leads/${leaver?._id}`);
+  check('Admin can open the unfinished lead', leaverDetail.status === 200 && leaverDetail.body.lead?.completed === false);
+
   // ---------- admin: convert to booking, payments ----------
   const pk = (await ad.call('/api/admin/catalog/packages')).body.items.find((p) => p.slug === 'signature');
   const conv = await ad.call(`/api/admin/leads/${leadId}/convert`, { method: 'POST', body: { customerName: 'Ayesha Khan', phone: '03231234567', email: 'ayesha@example.test', eventType: 'Valima', eventDate: '2027-02-14', eventTime: '19:30', venue: 'Test Marquee', guests: 250, packageSlug: pk.slug, packageName: pk.name, pricePerHead: pk.pricePerHead, items: pk.items, additionalCharges: [{ label: 'Live BBQ', amount: 15000 }], discount: 5000, status: 'Confirmed', sendConfirmation: true } });
@@ -184,7 +239,7 @@ async function main() {
   const pending = await col('emailLogs').countDocuments({ status: { $in: ['pending', 'failed'] }, 'related.reference': ef.body.reference });
   check('No emails for the failed inquiry are left unsent', pending === 0, String(pending));
   const em = await ad.call('/api/admin/email');
-  check('Email history hides the SMTP password', !JSON.stringify(em.body).includes(process.env.SMTP_PASS ?? '§§none§§') && /•••/.test(em.body.smtp?.user ?? ''));
+  check('Email history hides the SMTP password', !JSON.stringify(em.body).includes(process.env.SMTP_PASS ?? '§§none§§') && /•••/.test(em.body.smtp?.from ?? '') && em.body.smtp?.provider === 'smtp');
   const prev = await ad.call('/api/admin/email/preview?template=quotation');
   check('Email templates can be previewed', prev.body.templates?.length >= 7 && prev.body.html?.includes('Zauq'));
 
@@ -200,8 +255,10 @@ async function main() {
   const content = (await ad.call('/api/admin/content')).body;
   const draft = { ...content.draft, hero: { ...content.draft.hero, heading: 'Test heading for preview' } };
   const saveDraft = await ad.call('/api/admin/content', { method: 'PUT', body: draft });
-  const live = await fetch(`${BASE}/`).then((x) => x.text());
-  const prevPage = await fetch(`${BASE}/?preview=${saveDraft.body.previewToken}`).then((x) => x.text());
+  // The hero styles its last words in gold, so compare the visible text with tags removed.
+  const pageText = (html) => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+  const live = await fetch(`${BASE}/`).then((x) => x.text()).then(pageText);
+  const prevPage = await fetch(`${BASE}/?preview=${saveDraft.body.previewToken}`).then((x) => x.text()).then(pageText);
   check('Draft shows in preview but not on the live site', saveDraft.status === 200 && prevPage.includes('Test heading for preview') && !live.includes('Test heading for preview'), `${saveDraft.status} ${JSON.stringify(saveDraft.body).slice(0, 300)} preview:${prevPage.includes('Test heading')} live:${live.includes('Test heading')}`);
   const disc = await ad.call('/api/admin/content', { method: 'POST', body: { action: 'discard' } });
   check('Draft can be discarded', disc.status === 200);
@@ -243,6 +300,82 @@ async function main() {
   const staffId = (await ad.call('/api/admin/staff')).body.items.find((x) => x.email === staffEmail).id;
   await ad.call(`/api/admin/staff/${staffId}`, { method: 'PATCH', body: { active: false } });
   check('Turning off an account signs it out at once', (await st2.call('/api/admin/leads')).status === 401);
+  // ---------- roles: Owner, Admin, Manager, Staff, each checked on the server ----------
+  const stamp = Date.now();
+  const pw = `Role${stamp}pass`;
+  const mkRole = async (role) => {
+    const email = `${role}-${stamp}@example.test`;
+    const r = await ad.call('/api/admin/staff', { method: 'POST', body: { name: `Test ${role}`, email, role, title: `${role} title`, phone: '0300 1112233', password: pw } });
+    return { email, status: r.status, id: r.body.id };
+  };
+  const [rAdmin, rManager, rStaff] = [await mkRole('admin'), await mkRole('manager'), await mkRole('staff')];
+  check('Owner can add Admin, Manager and Staff accounts', [rAdmin, rManager, rStaff].every((x) => x.status === 201), [rAdmin, rManager, rStaff].map((x) => x.status).join(' '));
+  const stored = await col('admins').find({ email: { $in: [rAdmin.email, rManager.email, rStaff.email] } }).toArray();
+  check('Passwords are stored hashed, never as typed', stored.length === 3 && stored.every((a) => /^\$2[aby]\$12\$/.test(a.passwordHash) && !JSON.stringify(a).includes(pw)));
+  const asRole = async (email, ip) => { const a = new Admin(); const st = await a.login(email, pw, ip); return { a, st }; };
+  const { a: aAdm, st: s1st } = await asRole(rAdmin.email, '198.51.100.21');
+  const { a: aMgr, st: s2st } = await asRole(rManager.email, '198.51.100.22');
+  const { a: aStf, st: s3st } = await asRole(rStaff.email, '198.51.100.23');
+  check('Each role can sign in', s1st === 200 && s2st === 200 && s3st === 200, `${s1st} ${s2st} ${s3st}`);
+  const pkgList = (await ad.call('/api/admin/catalog/packages')).body.items ?? [];
+  const somePkg = pkgList[0];
+  const probe = async (a) => {
+    const r = {};
+    r.leadsGet = (await a.call('/api/admin/leads')).status;
+    r.leadPatch = (await a.call(`/api/admin/leads/${leadId}`, { method: 'PATCH', body: { followUpAt: null } })).status;
+    r.note = (await a.call(`/api/admin/leads/${leadId}/notes`, { method: 'POST', body: { text: 'Role check note' } })).status;
+    r.csv = (await a.call('/api/admin/leads?format=csv')).status;
+    r.bookingGet = (await a.call(`/api/admin/bookings/${bookingId}`)).status;
+    r.bookingPatch = (await a.call(`/api/admin/bookings/${bookingId}`, { method: 'PATCH', body: { venue: 'Test Marquee' } })).status;
+    r.pdf = (await a.call(`/api/admin/bookings/${bookingId}/pdf?kind=invoice`)).status;
+    r.pay = (await a.call(`/api/admin/bookings/${bookingId}/payments`, { method: 'POST', body: { amount: 1, method: 'Cash', receivedAt: new Date().toISOString().slice(0, 10), note: 'role check' } })).status;
+    r.catalog = somePkg ? (await a.call(`/api/admin/catalog/packages/${somePkg.id ?? somePkg._id}`, { method: 'PATCH', body: { tagline: somePkg.tagline ?? '' } })).status : 0;
+    r.content = (await a.call('/api/admin/content', { method: 'PUT', body: {} })).status;
+    r.settings = (await a.call('/api/admin/settings', { method: 'PUT', body: set.config })).status;
+    r.staffAdd = (await a.call('/api/admin/staff', { method: 'POST', body: { name: 'Probe', email: `probe-${Math.random().toString(36).slice(2)}@example.test`, role: 'staff', password: pw } })).status;
+    r.analytics = (await a.call('/api/admin/analytics')).status;
+    r.activity = (await a.call('/api/admin/activity')).status;
+    r.emailRetry = (await a.call('/api/admin/email/process', { method: 'POST' })).status;
+    return r;
+  };
+  const pS = await probe(aStf), pM = await probe(aMgr), pA = await probe(aAdm);
+  const ok = (v) => v >= 200 && v < 300, no = (v) => v === 403;
+  check('Staff can see and update requests and add notes', ok(pS.leadsGet) && ok(pS.leadPatch) && ok(pS.note), JSON.stringify(pS));
+  check('Staff are refused on money, CSV, bookings edits, menus, website text, settings, accounts and reports',
+    [pS.csv, pS.bookingPatch, pS.pdf, pS.pay, pS.catalog, pS.content, pS.settings, pS.staffAdd, pS.analytics, pS.activity, pS.emailRetry].every(no), JSON.stringify(pS));
+  const stBk = (await aStf.call(`/api/admin/bookings/${bookingId}`)).body;
+  check('Staff see a booking without any prices or payments', ok(pS.bookingGet) && stBk.booking && !('total' in stBk.booking) && !('pricePerHead' in stBk.booking) && stBk.payments.length === 0 && stBk.money === false);
+  const stCust = (await aStf.call('/api/admin/customers')).body;
+  check('Staff see customers without booking values', stCust.items?.length > 0 && stCust.items.every((c) => !('value' in c) && !('paid' in c)));
+  check('Managers can work requests, bookings, payments, menus, CSV and reports', [pM.leadsGet, pM.leadPatch, pM.note, pM.csv, pM.bookingGet, pM.bookingPatch, pM.pdf, pM.pay, pM.catalog, pM.analytics].every(ok), JSON.stringify(pM));
+  check('Managers are refused on website text, settings, accounts, activity log and email tools', [pM.content, pM.settings, pM.staffAdd, pM.activity, pM.emailRetry].every(no), JSON.stringify(pM));
+  check('Admins can do everything the owner does in daily use', [pA.leadsGet, pA.csv, pA.bookingPatch, pA.pay, pA.catalog, pA.settings, pA.staffAdd, pA.analytics, pA.activity].every(ok) && pA.content !== 403, JSON.stringify(pA));
+  const admOwner = await aAdm.call('/api/admin/staff', { method: 'POST', body: { name: 'Sneaky', email: `sneaky-${stamp}@example.test`, role: 'owner', password: pw } });
+  const admAdmin = await aAdm.call('/api/admin/staff', { method: 'POST', body: { name: 'Sneaky2', email: `sneaky2-${stamp}@example.test`, role: 'admin', password: pw } });
+  const ownerId = (await ad.call('/api/admin/staff')).body.items.find((x) => x.role === 'owner')?.id;
+  const admEditOwner = await aAdm.call(`/api/admin/staff/${ownerId}`, { method: 'PATCH', body: { active: false } });
+  const admPromote = await aAdm.call(`/api/admin/staff/${rStaff.id}`, { method: 'PATCH', body: { role: 'admin' } });
+  check('An Admin cannot create Owners or Admins, touch the Owner, or promote anyone to Admin', [admOwner.status, admAdmin.status, admEditOwner.status, admPromote.status].every(no), `${admOwner.status} ${admAdmin.status} ${admEditOwner.status} ${admPromote.status}`);
+  const admToManager = await aAdm.call(`/api/admin/staff/${rStaff.id}`, { method: 'PATCH', body: { role: 'manager', title: 'Promoted' } });
+  const nowRole = (await col('admins').findOne({ email: rStaff.email }))?.role;
+  check('An Admin can change Staff to Manager, and it applies at once', ok(admToManager.status) && nowRole === 'manager' && ok((await aStf.call('/api/admin/analytics')).status));
+  await ad.call(`/api/admin/staff/${rStaff.id}`, { method: 'PATCH', body: { role: 'staff' } });
+  const selfRole = await aAdm.call(`/api/admin/staff/${rAdmin.id}`, { method: 'PATCH', body: { role: 'owner' } });
+  const selfOff = await aAdm.call(`/api/admin/staff/${rAdmin.id}`, { method: 'PATCH', body: { active: false } });
+  check('Nobody can raise their own role or turn themselves off', selfRole.status >= 400 && selfOff.status >= 400, `${selfRole.status} ${selfOff.status}`);
+  const lastOwner = await ad.call(`/api/admin/staff/${ownerId}`, { method: 'PATCH', body: { role: 'admin' } });
+  check('The last Owner is protected', lastOwner.status >= 400);
+  const pageGet = async (a, path) => (await fetch(`${BASE}${path}`, { headers: { cookie: a.cookie }, redirect: 'manual' }));
+  const stContent = await pageGet(aStf, '/admin/content'), stTeam = await pageGet(aStf, '/admin/team'), stLeadsPage = await pageGet(aStf, '/admin/leads');
+  const mgTeam = await pageGet(aMgr, '/admin/team'), mgPackages = await pageGet(aMgr, '/admin/packages'), adTeam = await pageGet(aAdm, '/admin/team');
+  check('Pages a role cannot use send it back to the dashboard', stContent.status === 302 && /denied=1/.test(stContent.headers.get('location') ?? '') && stTeam.status === 302 && mgTeam.status === 302, `${stContent.status} ${stTeam.status} ${mgTeam.status}`);
+  check('Pages a role can use open normally', stLeadsPage.status === 200 && mgPackages.status === 200 && adTeam.status === 200, `${stLeadsPage.status} ${mgPackages.status} ${adTeam.status}`);
+  const stDash = await (await pageGet(aStf, '/admin')).text();
+  check('The Staff menu hides what Staff cannot open', stDash.includes('My account') && !stDash.includes('href="/admin/content"') && !stDash.includes('href="/admin/team"') && !stDash.includes('href="/admin/packages"') && stDash.includes('href="/admin/leads"'));
+  check('The Staff dashboard shows no money', !/Payments received|Booked value|Still to collect/.test(stDash));
+  await ad.call(`/api/admin/staff/${rManager.id}`, { method: 'PATCH', body: { active: false } });
+  check('A turned-off Manager is signed out at once', (await aMgr.call('/api/admin/leads')).status === 401);
+
   const sign = await ad.call('/api/admin/uploads/sign', { method: 'POST', body: { folder: 'gallery' } });
   check('Upload signing answers clearly when Cloudinary is not set up', sign.status === 503 || sign.status === 200, `${sign.status} ${sign.body.error ?? ''}`);
 

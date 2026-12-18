@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { handler, json, readJson, requireAdmin, isObjectId, HttpError } from '../../../../../lib/server/api';
+import { handler, json, readJson, isObjectId, HttpError, requirePermission } from '../../../../../lib/server/api';
 import { Booking, Payment, nextReference } from '../../../../../lib/server/models';
 import { assertFound, recomputeBooking, isoDate, eventDay } from '../../../../../lib/server/admin';
 import { logActivity } from '../../../../../lib/server/auth';
@@ -19,7 +19,7 @@ const schema = z.object({
 });
 
 export const POST: APIRoute = handler(async ({ params, request, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'payments.record');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Booking not found.');
   const d = await readJson(request, schema);
   const b = assertFound(await Booking.findById(params.id), 'Booking');

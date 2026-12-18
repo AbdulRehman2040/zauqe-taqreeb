@@ -30,7 +30,7 @@ export const RESOURCE_CONFIG: Record<string, ResourceConfig> = {
       { key: 'highlights', label: 'Highlights, one per line (up to 6)', type: 'lines', rows: 3, wide: true },
       { key: 'description', label: 'Longer description', type: 'textarea', rows: 4, wide: true },
       { key: 'image', label: 'Photo', type: 'image', wide: true },
-      { key: 'menuCard', label: 'Menu card image', type: 'image', wide: true, hint: 'Shown on the package page and used for the downloadable card.' },
+      { key: 'menuCard', label: 'Menu card image', type: 'image', wide: true, hint: 'Your own menu card design. Shown on the package cards and package page, where visitors can tap to enlarge or download it.' },
       { key: 'featured', label: 'Featured on the website', type: 'checkbox' },
       { key: 'published', label: 'Show on the website', type: 'checkbox' },
     ],

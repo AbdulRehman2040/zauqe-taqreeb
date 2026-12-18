@@ -3,7 +3,8 @@
  *   npm run create-admin
  * Prompts for email, name and password. For non-interactive setups you can instead set
  * ADMIN_SEED_EMAIL, ADMIN_SEED_NAME and ADMIN_SEED_PASSWORD for one run, then remove them.
- * Add --staff to create a staff account instead of an owner account.
+ * New accounts are Owners. Add --role=admin, --role=manager or --role=staff for another role.
+ * Day to day, add team members from the admin panel instead: Team and roles.
  */
 import './_env';
 import readline from 'node:readline';
@@ -12,6 +13,7 @@ import mongoose from 'mongoose';
 import { connectDB } from '../src/lib/server/db';
 import { Admin, Session } from '../src/lib/server/models';
 import { hashPassword, passwordProblem } from '../src/lib/server/auth';
+import { isRole } from '../src/lib/shared/roles';
 
 function ask(question: string, hidden = false): Promise<string> {
   let muted = false;
@@ -24,7 +26,9 @@ function ask(question: string, hidden = false): Promise<string> {
 }
 
 async function main() {
-  const role = process.argv.includes('--staff') ? 'staff' : 'owner';
+  const roleArg = process.argv.find((a) => a.startsWith('--role='))?.slice(7);
+  const role = process.argv.includes('--staff') ? 'staff' : roleArg ?? 'owner';
+  if (!isRole(role)) throw new Error('Role must be owner, admin, manager or staff.');
   let email = process.env.ADMIN_SEED_EMAIL ?? '';
   let name = process.env.ADMIN_SEED_NAME ?? '';
   let password = process.env.ADMIN_SEED_PASSWORD ?? '';

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { handler, json, readJson, requireAdmin, isObjectId, HttpError } from '../../../../../lib/server/api';
+import { handler, json, readJson, isObjectId, HttpError, requirePermission } from '../../../../../lib/server/api';
 import { Lead } from '../../../../../lib/server/models';
 import { assertFound } from '../../../../../lib/server/admin';
 import { logActivity } from '../../../../../lib/server/auth';
@@ -9,7 +9,7 @@ export const prerender = false;
 const schema = z.object({ text: z.string().trim().min(1, 'Write a note first.').max(2000) });
 
 export const POST: APIRoute = handler(async ({ params, request, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'leads.edit');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Lead not found.');
   const { text } = await readJson(request, schema);
   const lead = assertFound(await Lead.findById(params.id), 'Lead');

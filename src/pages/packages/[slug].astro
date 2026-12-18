@@ -4,7 +4,10 @@ import Img from '../../components/site/Img.astro';
 import PackageCalculator from '../../components/islands/PackageCalculator.tsx';
 import { loadPage } from '../../lib/server/page';
 import { formatPKR } from '../../lib/shared/format';
-import { ArrowRight } from '@lucide/astro';
+import { ArrowRight, ZoomIn, Download } from '@lucide/astro';
+import { menuCardSrc, menuCardSrcset, menuCardFull } from '../../lib/shared/images';
+import { packageShareImage } from '../../lib/shared/share';
+import ShareButton from '../../components/site/ShareButton.astro';
 
 const data = await loadPage(Astro);
 const { content: c, packages } = data;
@@ -13,8 +16,15 @@ const pkg = packages.find((p) => p.slug === Astro.params.slug);
 if (!pkg) return Astro.rewrite('/404');
 const site = (Astro.site?.toString() ?? Astro.url.origin).replace(/\/$/, '');
 const others = packages.filter((p) => p.slug !== pkg.slug);
-const title = `${pkg.name} Catering Package, ${formatPKR(pkg.pricePerHead)} per Person | ${b.name} Karachi`;
-const description = `${pkg.name} catering package in Karachi at ${formatPKR(pkg.pricePerHead)} per person: ${pkg.items.join(', ')}. Minimum ${pkg.minGuests} guests.`;
+const title = `${pkg.name} Catering, ${formatPKR(pkg.pricePerHead)} per Head | ${b.name}`;
+const descHead = `${pkg.name} catering package in Karachi, ${formatPKR(pkg.pricePerHead)} per head, minimum ${pkg.minGuests} guests. Menu: `;
+let menuText = '';
+for (const item of pkg.items) {
+  const next = menuText ? `${menuText}, ${item}` : item;
+  if (descHead.length + next.length + 1 > 158) { menuText += ' and more'; break; }
+  menuText = next;
+}
+const description = `${descHead}${menuText}.`;
 const ld = {
   '@context': 'https://schema.org', '@type': 'Offer', name: `${pkg.name} catering package`, url: `${site}/packages/${pkg.slug}`,
   priceCurrency: 'PKR', price: pkg.pricePerHead, availability: 'https://schema.org/InStock',
@@ -23,11 +33,13 @@ const ld = {
   seller: { '@id': `${site}/#business` }, areaServed: 'Karachi',
   itemOffered: { '@type': 'Service', name: `${pkg.name} package`, serviceType: 'Catering', description: pkg.items.join(', ') },
 };
+const cardAlt = `${pkg.name} package menu card: ${pkg.items.join(', ')}. ${formatPKR(pkg.pricePerHead)} per guest, minimum ${pkg.minGuests} guests.`;
+const shareImg = packageShareImage(pkg);
 const clientPkg = { slug: pkg.slug, number: pkg.number, name: pkg.name, pricePerHead: pkg.pricePerHead, minGuests: pkg.minGuests, items: pkg.items, highlights: pkg.highlights, summary: pkg.summary, image: pkg.image, menuCard: pkg.menuCard, featured: pkg.featured };
 ---
-<BaseLayout data={data} title={title} description={description} path={`/packages/${pkg.slug}`} image={pkg.image.replace('-1200.webp', '-1200.jpg')}
+<BaseLayout data={data} title={title} description={description} path={`/packages/${pkg.slug}`} image={shareImg.src} imageSized={shareImg.sized} imageAlt={`${pkg.name} package menu card, ${formatPKR(pkg.pricePerHead)} per guest`}
   breadcrumbs={[{ name: 'Packages', path: '/packages' }, { name: pkg.name, path: `/packages/${pkg.slug}` }]} jsonLd={[ld]}>
-  <section class="marble on-dark text-ivory">
+  <section class="noir on-dark text-ivory">
     <div class="container-x pb-12 pt-8 sm:pt-10">
       <nav aria-label="Breadcrumb" class="text-xs text-ivory/50">
         <ol class="flex flex-wrap items-center gap-2">
@@ -52,9 +64,25 @@ const clientPkg = { slug: pkg.slug, number: pkg.number, name: pkg.name, pricePer
   <section class="section-tight">
     <div class="container-x grid gap-12 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16">
       <div>
-        <div class="aspect-[16/9] overflow-hidden bg-sand">
-          <Img src={pkg.image} alt={`${pkg.highlights[0] ?? pkg.name}, part of the ${pkg.name} package`} eager sizes="(min-width:1024px) 60vw, 100vw" class="h-full w-full object-cover" />
-        </div>
+        {pkg.menuCard ? (
+          <div class="flex max-w-[520px] flex-col items-start gap-4">
+            <div class="relative w-full">
+            <a href={menuCardFull(pkg.menuCard)} data-menu-zoom data-title={`${pkg.name} menu card`} data-alt={cardAlt} data-package={pkg.slug} class="group relative block w-full rounded-[24px] bg-charcoal p-3 shadow-[0_30px_60px_-40px_rgba(13,12,10,.8)] sm:p-4" aria-label={`View the ${pkg.name} menu card full size`}>
+              <img src={menuCardSrc(pkg.menuCard, 960)} srcset={menuCardSrcset(pkg.menuCard)} sizes="(min-width:1024px) 560px, 92vw" alt={cardAlt} width="960" height="1280" fetchpriority="high" class="aspect-[3/4] w-full rounded-[16px] object-cover" />
+              <span class="absolute bottom-7 right-7 inline-flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1.5 text-[12px] font-semibold text-gold-soft backdrop-blur"><ZoomIn size={14} aria-hidden="true" />Tap to enlarge</span>
+            </a>
+            <ShareButton pkg={pkg} businessName={b.name} class="!left-7 !top-7" />
+            </div>
+            <div class="flex flex-wrap gap-2">
+            <a href={pkg.menuCard} download class="btn-outline btn-sm no-print" data-track="package_download" data-target="menu-card-download" data-package={pkg.slug}><Download size={15} aria-hidden="true" />Download card</a>
+            <ShareButton pkg={pkg} businessName={b.name} variant="button" class="btn-sm no-print" />
+            </div>
+          </div>
+        ) : (
+          <div class="ring-photo aspect-[16/9]">
+            <Img src={pkg.image} alt={`${pkg.highlights[0] ?? pkg.name}, part of the ${pkg.name} package`} eager sizes="(min-width:1024px) 60vw, 100vw" class="h-full w-full object-cover" />
+          </div>
+        )}
         <div class="mt-12" id="menu">
           <p class="eyebrow">The menu</p>
           <h2 class="mt-2 font-display text-4xl text-ink">What your guests are served</h2>
@@ -68,14 +96,6 @@ const clientPkg = { slug: pkg.slug, number: pkg.number, name: pkg.name, pricePer
           </ol>
           <p class="mt-5 text-sm text-stone">Want to swap a dish or add something? Mention it when you request your quotation, or <a href="/custom-menu" class="link-gold">build a custom menu</a>.</p>
         </div>
-        {pkg.menuCard && (
-          <div class="mt-12 no-print">
-            <p class="eyebrow">Menu card</p>
-            <a href={pkg.menuCard} target="_blank" rel="noopener" class="mt-4 block max-w-md border border-line bg-white p-3" data-track="package_download" data-target="menu-card-preview" data-package={pkg.slug}>
-              <img src={pkg.menuCard.replace('.jpg', '-640.webp')} alt={`${pkg.name} package menu card with the full dish list and price`} width="640" height="853" loading="lazy" class="w-full" />
-            </a>
-          </div>
-        )}
       </div>
       <aside class="lg:sticky lg:top-24 lg:self-start" aria-label="Estimate">
         <p class="eyebrow mb-3">Estimate your total</p>
@@ -93,7 +113,7 @@ const clientPkg = { slug: pkg.slug, number: pkg.number, name: pkg.name, pricePer
       <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {others.map((p) => (
           <li>
-            <a href={`/packages/${p.slug}`} class="group flex h-full flex-col justify-between border border-line bg-white p-5 transition hover:border-gold">
+            <a href={`/packages/${p.slug}`} class="group flex h-full flex-col justify-between rounded-[22px] border border-line bg-white p-5 transition hover:border-gold">
               <span><span class="eyebrow block">No. {p.number}</span><span class="mt-1 block font-display text-2xl text-ink">{p.name}</span></span>
               <span class="mt-5 flex items-center justify-between"><span class="tnum font-semibold text-ink">{formatPKR(p.pricePerHead)}</span><ArrowRight size={16} class="text-gold-deep transition group-hover:translate-x-1" aria-hidden="true" /></span>
             </a>

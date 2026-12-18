@@ -1,10 +1,12 @@
 # Zauq-e-Taqreeb catering website and admin panel
 
+> **Setting it up for the first time?** Follow [SETUP.md](SETUP.md): database, every Vercel variable, email, uploads, team roles and the domain, step by step.
+
 The public website for Zauq-e-Taqreeb (Pakistani catering in Karachi) and the private `/admin` panel that runs the business behind it: leads, bookings, customers, packages, menus, gallery, reviews, website text, emails and analytics.
 
 - **Website:** Astro (server rendered), TypeScript, Tailwind CSS, React for the interactive parts (package calculator, menu builder, multi-step quote form).
 - **Data:** MongoDB Atlas through Mongoose. Packages, prices, dishes, services, gallery, reviews and website text are all read from the database, so changes made in the admin panel appear on the site without a redeploy.
-- **Email:** Nodemailer over Gmail SMTP with a Gmail **App Password**, with a retry queue.
+- **Email:** [Resend](https://resend.com) over its HTTPS API, with a retry queue. Gmail SMTP still works as a fallback when no Resend key is set.
 - **Images:** Cloudinary signed uploads from the admin panel (or any https image address).
 - **Hosting:** Vercel (serverless functions plus a daily cron job). A plain Node server also works.
 
@@ -14,7 +16,7 @@ The public website for Zauq-e-Taqreeb (Pakistani catering in Karachi) and the pr
 
 - Node.js 22 or newer (`node --version`)
 - A MongoDB Atlas cluster (the free M0 tier is enough to start)
-- The Gmail account `zauqetaqreeb@gmail.com` with 2-Step Verification turned on
+- A Resend account with the sending domain verified (see below)
 - A Cloudinary account (free tier is fine) for photo uploads
 - A Vercel account linked to this GitHub repository
 
@@ -28,12 +30,9 @@ Copy `.env.example` to `.env` for local work. On Vercel, add the same names unde
 | `MONGODB_DB_NAME` | yes | Database name, e.g. `zauq_taqreeb` |
 | `SESSION_SECRET` | yes | Long random string (`openssl rand -hex 32`). Changing it signs everyone out. |
 | `PUBLIC_SITE_URL` | yes | The live address, e.g. `https://zauqetaqreeb.com`. Used for canonical links, the sitemap, email links and the same-site check on forms. Set it before building. |
-| `SMTP_HOST` | yes | `smtp.gmail.com` |
-| `SMTP_PORT` | yes | `465` |
-| `SMTP_SECURE` | yes | `true` |
-| `SMTP_USER` | yes | `zauqetaqreeb@gmail.com` |
-| `SMTP_PASS` | yes | The 16-character Gmail **App Password** (see below). Never the normal Gmail password. |
-| `EMAIL_FROM` | yes | Sender address, normally the same as `SMTP_USER` |
+| `RESEND_API_KEY` | yes | Resend API key (starts with `re_`). A "Sending access" key is enough. |
+| `EMAIL_FROM` | yes | Sender address on a domain verified in Resend, e.g. `bookings@zauqetaqreeb.com` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` | no | Only if you'd rather send through Gmail. Used when `RESEND_API_KEY` is empty. |
 | `ADMIN_NOTIFICATION_EMAIL` | yes | Where new-inquiry alerts go. Extra recipients can be added in the admin panel. |
 | `CLOUDINARY_CLOUD_NAME` | for uploads | From the Cloudinary dashboard |
 | `CLOUDINARY_API_KEY` | for uploads | From the Cloudinary dashboard |
@@ -43,16 +42,16 @@ Copy `.env.example` to `.env` for local work. On Vercel, add the same names unde
 
 Google Analytics 4 and the Meta Pixel are not environment variables: paste their IDs in **Admin → Website Settings**. Leave them empty to keep them off.
 
-Secrets are read from `process.env` when the server runs. They are never written into the built files or sent to the browser, and the admin panel only ever shows the SMTP address with the password hidden.
+Secrets are read from `process.env` when the server runs. They are never written into the built files or sent to the browser, and the admin panel only ever shows the sender address with the key hidden.
 
-### Gmail App Password
+### Resend
 
-1. Sign in to `zauqetaqreeb@gmail.com` and open **Google Account → Security**.
-2. Turn on **2-Step Verification** if it is off.
-3. Open **App passwords** (search for it in the account settings), create one named "Zauq-e-Taqreeb website" and copy the 16 characters.
-4. Put it in `SMTP_PASS` with no spaces. If it ever leaks, delete it there and create a new one; the normal Gmail password is unaffected.
+1. Create an account at resend.com and open **Domains → Add domain**. Add `zauqetaqreeb.com` (or the domain you send from) and copy the DNS records it shows into the domain's DNS. Wait until it says **Verified**.
+2. Open **API Keys → Create API key**, choose **Sending access**, and copy the key.
+3. On Vercel set `RESEND_API_KEY` to that key and `EMAIL_FROM` to an address on the verified domain, e.g. `bookings@zauqetaqreeb.com`. Set `ADMIN_NOTIFICATION_EMAIL` to the inbox that should get new-inquiry alerts; customer replies go there too.
+4. Redeploy, then use **Admin → Email Settings → Check connection** and **Send test**.
 
-Gmail allows about 500 messages a day from a normal account, which is far more than the site sends.
+Until a domain is verified, Resend only delivers to the account owner's own address. If the key ever leaks, delete it in Resend and create a new one.
 
 ### MongoDB Atlas
 
@@ -76,7 +75,7 @@ npm run dev                 # http://localhost:4321 and http://localhost:4321/ad
 ```
 
 - `npm run seed` is safe to run again: it only adds what is missing. `npm run seed -- --reset-catalogue` puts the packages, dishes and services back to the original menu (it asks no questions, so use it with care).
-- There is no public sign-up. Owner accounts are made only with `npm run create-admin`; staff accounts are added by an owner in **Website Settings → Team** (or with `npm run create-admin -- --staff`). Running `create-admin` for an existing email resets that account's password and signs it out everywhere.
+- There is no public sign-up. The first Owner account is made with `npm run create-admin`; everyone else is added in **Admin → Team and roles** with a role (Owner, Admin, Manager or Staff), or with `npm run create-admin -- --role=manager` and so on. Running `create-admin` for an existing email resets that account's password and signs it out everywhere.
 - Passwords need at least 10 characters with letters and numbers.
 
 ## 4. Deploying to Vercel
@@ -87,7 +86,7 @@ npm run dev                 # http://localhost:4321 and http://localhost:4321/ad
 4. Add the domain under **Project Settings → Domains**, then update `PUBLIC_SITE_URL` and redeploy.
 5. In Google Search Console, add the domain and submit `https://YOUR-DOMAIN/sitemap.xml`.
 
-`vercel.json` schedules `/api/cron/email` once a day (the limit on Vercel's free plan). It retries emails that failed and queues event reminders. On a paid Vercel plan you can change the schedule to every 15 minutes (`*/15 * * * *`). Waiting emails can also be sent at any time from **Admin → Email Settings → Send waiting emails now**.
+`vercel.json` schedules `/api/cron/email` once a day (the limit on Vercel's free plan). It retries emails that failed and queues event reminders. On a paid Vercel plan you can change the schedule to every 15 minutes (`*/15 * * * *`). Waiting emails can also be sent at any time from **Admin → Emails → Run queue now**.
 
 ### Running on your own server instead
 
@@ -111,9 +110,9 @@ Put it behind HTTPS (e.g. Nginx or Caddy) and keep `PUBLIC_SITE_URL` set to the 
 
 ## 6. The admin panel
 
-Sign in at `/admin/login`. Sessions use an HTTP-only, secure cookie and end after 2 hours without activity or 12 hours in total. Every change is protected with a CSRF token and a same-site check, sign-in attempts are rate-limited, and owner/staff permissions are enforced on the server.
+Sign in at `/admin/login`. Sessions use an HTTP-only, secure cookie and end after 2 hours without activity or 12 hours in total. Every change is protected with a CSRF token and a same-site check, sign-in attempts are rate-limited, and role permissions (Owner, Admin, Manager, Staff) are enforced on the server for every action.
 
-- **Dashboard:** figures and charts calculated from the live data (leads per month, booking trend, popular packages, lead sources, overdue follow-ups, recent inquiries and an upcoming-events calendar). Empty data shows as zero; nothing is invented.
+- **Today (dashboard):** what needs doing now, this month against last month with trend lines, and business reports drawn from live data: requests per day, where requests come from, the home page quick quote funnel (unfinished quotes included), requests by form and event type, the status pipeline, booked and collected money for 12 months, events and requests per month, and popular packages. Empty data shows as zero; nothing is invented. Money figures are hidden from roles that cannot see them.
 - **Leads:** search and filters, status (New, Contacted, Follow-up Required, Quotation Sent, Negotiating, Confirmed, Lost, Cancelled), notes, assignment, follow-up dates, WhatsApp and call buttons, quotation PDF and email, convert to booking, CSV export, archive, full history.
 - **Bookings:** table and calendar, automatic totals and balance in PKR, payments with receipts, quotation, invoice and confirmation PDFs and emails.
 - **Customers:** built automatically from inquiries and bookings by phone number.
@@ -121,15 +120,24 @@ Sign in at `/admin/login`. Sessions use an HTTP-only, secure cookie and end afte
 - **Custom Menu** and **Dishes:** dish list by course with optional prices; custom menu inquiries are listed separately. Dishes without prices are shown on the site as "Request a quote".
 - **Services, Gallery, Testimonials:** full editing, ordering and publish switches. Gallery and testimonials stay hidden on the website until real photos and reviews are published.
 - **Website Content:** business details, home page, about page, questions, footer and search-engine text, saved as a draft with a private preview link before publishing. Every image on the site can be replaced by upload or https address.
-- **Email Settings:** connection check, test email, history with search, failed emails with retry, template previews and recipients. The SMTP password is never shown.
+- **Email Settings:** connection check, test email, history with search, failed emails with retry, template previews and recipients. The Resend key is never shown.
 - **Analytics:** page views, WhatsApp clicks (by button and number), inquiries, sources, campaigns (UTM tags), packages and pages for any date range, with CSV export. WhatsApp clicks are counted separately from leads.
-- **Website Settings:** notification recipients, customer confirmation email on/off, reminder timing, GA4 and Meta Pixel IDs, team accounts, change password, activity log.
+- **Team and roles:** add, edit and turn off accounts with a role (Owner, Admin, Manager, Staff), plus a table of what each role can do.
+- **Settings:** notification recipients, customer confirmation email on/off, reminder timing, GA4 and Meta Pixel IDs, search engine codes, change password, activity log.
 
 Password reset: **Forgot password** on the sign-in page emails a link that works once and expires after 30 minutes.
 
 ## 7. Images
 
 Every stock photo used on the site is listed with its source, photographer and licence in [`IMAGE-SOURCES.md`](IMAGE-SOURCES.md). They are used only to show dishes and service types; none is presented as a past Zauq-e-Taqreeb event. Replace them with your own photos in the admin panel whenever you have them. `scripts/optimize-images.mjs` regenerates the resized WebP/AVIF files in `public/images` from the originals.
+
+### Link previews, service pages and area pages
+
+- Each package has its own share link (`/packages/<slug>`) and its own 1200x630 preview picture made from its menu card, in `public/og/menus/`. After adding or replacing a menu card in `public/menus/`, run `node scripts/make-share-images.mjs` to make its preview. A package with a Cloudinary menu card gets its preview from Cloudinary, so no script is needed.
+- Service pages (`/services/<slug>`) take their title, summary and photo from the admin panel. The longer text on each page (what is included, dishes to consider, FAQs) is in `src/data/service-pages.ts`.
+- Area pages (`/areas/<slug>`) come from `src/data/areas.ts`. To add an area, add an entry there with only facts you are sure of.
+- `node scripts/make-page-images.mjs` makes the preview pictures for service and area pages in `public/og/services/` and `public/og/areas/`. Run it after adding a service or an area.
+- The sitemap, `llms.txt`, the header menu and the footer pick up new services and areas by themselves.
 
 ## 8. Backups
 
@@ -159,6 +167,6 @@ ADMIN_EMAIL=owner@example.test ADMIN_PASSWORD='…' SHOTS=/tmp/shots node --env-
 
 - The privacy policy is at `/privacy` and lists analytics only when GA4 or the Pixel is switched on.
 - Customer details are never sent to analytics tools.
-- Server logs never include passwords, session tokens or SMTP credentials.
+- Server logs never include passwords, session tokens or email keys.
 - Uploads accept only JPEG, PNG, WebP and AVIF images up to 10 MB; image addresses must be `https://`.
 - All database queries use validated values, so query operators sent by a browser (NoSQL injection) are rejected.

@@ -1,0 +1,56 @@
+---
+// Smooth area chart drawn as SVG on the server. Values come with an accessible list for screen readers.
+interface Point { label: string; value: number; title?: string }
+interface Props { data: Point[]; height?: number; caption: string; every?: number; valueLabel?: (v: number) => string }
+const { data, height = 200, caption, every = 1, valueLabel = (v: number) => String(v) } = Astro.props;
+const W = 600, H = height - 26;
+const max = Math.max(1, ...data.map((d) => d.value));
+const nice = max <= 4 ? max : Math.ceil(max / 4) * 4;
+const step = data.length > 1 ? W / (data.length - 1) : W;
+const pts = data.map((d, i) => [i * step, H - 6 - (d.value / nice) * (H - 14)] as const);
+// Catmull-Rom to Bezier for a soft line that still passes through every point.
+let line = pts.length ? `M${pts[0][0]},${pts[0][1]}` : '';
+for (let i = 0; i < pts.length - 1; i++) {
+  const p0 = pts[i - 1] ?? pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] ?? p2;
+  const c1 = [p1[0] + (p2[0] - p0[0]) / 6, Math.min(H - 6, p1[1] + (p2[1] - p0[1]) / 6)];
+  const c2 = [p2[0] - (p3[0] - p1[0]) / 6, Math.min(H - 6, p2[1] - (p3[1] - p1[1]) / 6)];
+  line += ` C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`;
+}
+const area = pts.length ? `${line} L${pts[pts.length - 1][0]},${H} L0,${H} Z` : '';
+const id = `g${Math.random().toString(36).slice(2, 8)}`;
+const ticks = [nice, Math.round(nice / 2), 0];
+const last = pts[pts.length - 1];
+---
+<figure class="relative">
+  <figcaption class="sr-only">{caption}</figcaption>
+  <ul class="sr-only">{data.map((d) => <li>{d.label}: {valueLabel(d.value)}</li>)}</ul>
+  <div class="flex gap-2" aria-hidden="true">
+    <div class="flex flex-col justify-between pb-6 text-right text-[0.66rem] text-stone tnum" style={`height:${height}px`}>
+      {ticks.map((t) => <span>{valueLabel(t)}</span>)}
+    </div>
+    <div class="relative min-w-0 flex-1">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" class="block w-full" style={`height:${H}px`}>
+        <defs>
+          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#d4a12a" stop-opacity="0.38" />
+            <stop offset="100%" stop-color="#d4a12a" stop-opacity="0.02" />
+          </linearGradient>
+        </defs>
+        {[0, 0.5].map((f) => <line x1="0" x2={W} y1={6 + f * (H - 12)} y2={6 + f * (H - 12)} stroke="#ece6da" stroke-dasharray="4 5" vector-effect="non-scaling-stroke" />)}
+        <path d={area} fill={`url(#${id})`} />
+        <path d={line} fill="none" stroke="#a9780f" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+      </svg>
+      {last && <span class="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#a9780f] shadow" style={`left:${(last[0] / W) * 100}%; top:${last[1]}px`}></span>}
+      <div class="relative h-6 border-t border-[#ddd5c4] text-[0.64rem] text-stone">
+        {data.map((d, i) => {
+          const end = data.length - 1;
+          // Show every nth label and the last one, but drop one that would crowd the last label.
+          const show = i === end || (i % every === 0 && end - i >= Math.max(2, Math.ceil(every * 0.6)));
+          if (!show) return null;
+          const pos = i === 0 ? '' : i === end ? '-translate-x-full' : '-translate-x-1/2';
+          return <span class={`absolute top-1.5 whitespace-nowrap ${pos}`} style={`left:${data.length > 1 ? (i / end) * 100 : 50}%`}>{d.label}</span>;
+        })}
+      </div>
+    </div>
+  </div>
+</figure>

@@ -1,0 +1,17 @@
+---
+// The "Share" pill that sits on a package's menu card and opens the share sheet.
+import { Share2 } from '@lucide/astro';
+import { packageShareAttrs } from '../../lib/shared/share';
+import { menuCardSrc, menuCardFull } from '../../lib/shared/images';
+import type { PublicPackage } from '../../lib/server/content';
+interface Props { pkg: PublicPackage; businessName: string; class?: string; variant?: 'pill' | 'button' }
+const { pkg: p, businessName, class: extra = '', variant = 'pill' } = Astro.props;
+const attrs = packageShareAttrs(p, businessName, menuCardSrc(p.menuCard) || p.image, menuCardFull(p.menuCard));
+---
+{variant === 'pill' ? (
+  <button type="button" {...attrs} class:list={['share-pill absolute left-6 top-6 z-10', extra]} aria-label={`Share the ${p.name} package`}>
+    <Share2 size={14} aria-hidden="true" />Share
+  </button>
+) : (
+  <button type="button" {...attrs} class:list={['btn-outline', extra]}><Share2 size={17} aria-hidden="true" />Share</button>
+)}

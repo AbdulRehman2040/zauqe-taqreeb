@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
+import { can } from '../../../../lib/shared/roles';
 import { z } from 'zod';
-import { handler, json, readJson, requireAdmin, pageParams } from '../../../../lib/server/api';
+import { handler, json, readJson, pageParams, requirePermission, HttpError } from '../../../../lib/server/api';
 import { Lead, Package, nextReference } from '../../../../lib/server/models';
 import { leadFilter, staffList, upsertCustomer, isoDate, optText, eventDay } from '../../../../lib/server/admin';
 import { logActivity } from '../../../../lib/server/auth';
@@ -15,10 +16,11 @@ const SORTS: Record<string, Record<string, 1 | -1>> = {
 };
 
 export const GET: APIRoute = handler(async ({ url, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'leads.view');
   const filter = leadFilter(url, s.user.id);
   const sort = SORTS[url.searchParams.get('sort') ?? 'newest'] ?? SORTS.newest;
   if (url.searchParams.get('format') === 'csv') {
+    if (!can(s.user.role, 'leads.export')) throw new HttpError(403, 'Your account cannot download data. Ask the owner if you need it.');
     const rows = await Lead.find(filter).sort(sort).limit(20000).populate('assignedTo', 'name').lean();
     await logActivity(s.user, 'export', { kind: 'leads' }, `${rows.length} leads exported to CSV`);
     const csv = toCsv(
@@ -32,7 +34,7 @@ export const GET: APIRoute = handler(async ({ url, locals }) => {
   const { page, size, skip } = pageParams(url);
   const [items, total] = await Promise.all([
     Lead.find(filter).sort(sort).skip(skip).limit(size)
-      .select('reference name phone email eventType eventDate guests packageSnapshot.name packageSnapshot.slug isCustomMenu estimatedAmount status source followUpAt assignedTo createdAt archived booking whatsappContinued')
+      .select('reference name phone email eventType eventDate guests packageSnapshot.name packageSnapshot.slug isCustomMenu formType completed stage estimatedAmount status source followUpAt assignedTo createdAt archived booking whatsappContinued')
       .populate('assignedTo', 'name').lean(),
     Lead.countDocuments(filter),
   ]);
@@ -57,7 +59,7 @@ const createSchema = z.object({
 
 /** Adds an inquiry that came in by phone, WhatsApp or in person. */
 export const POST: APIRoute = handler(async ({ request, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'leads.create');
   const d = await readJson(request, createSchema);
   const phone = normalizePkPhone(d.phone)!;
   const pkg = d.packageSlug ? await Package.findOne({ slug: d.packageSlug }).lean() : null;

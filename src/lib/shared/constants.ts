@@ -14,7 +14,7 @@ export const GALLERY_CATEGORIES = ['Buffet Setup', 'Food Presentation', 'Wedding
 
 export const ANALYTICS_EVENTS = [
   'page_view', 'package_view', 'package_compare', 'calculator_used', 'custom_menu_started', 'custom_menu_completed',
-  'whatsapp_click', 'phone_click', 'inquiry_started', 'inquiry_submitted', 'package_download', 'package_share',
+  'whatsapp_click', 'phone_click', 'inquiry_started', 'inquiry_submitted', 'package_download', 'package_share', 'quick_quote_started',
 ] as const;
 export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[number];
 

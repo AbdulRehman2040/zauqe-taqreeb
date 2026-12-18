@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ArrowLeft, MessageCircle, Phone, Mail, Archive, CalendarCheck, FileDown, Send, Pencil, Plus, Trash2 } from 'lucide-react';
-import { api, errText, toast, formatDate, formatShortDate, formatPKR, displayPkPhone, inputDate, inputDateTime, fromInputDateTime, waLink, daysFromToday } from './lib';
+import { api, errText, toast, formatDate, formatShortDate, formatPKR, displayPkPhone, inputDate, inputDateTime, fromInputDateTime, waLink, daysFromToday, allowed } from './lib';
 import { Badge, Field, LinesInput, Modal, Spinner } from './ui';
 import BookingForm, { type BookingValues, type PackageOption } from './BookingForm';
 
@@ -32,15 +32,16 @@ export default function LeadDetail({ id, statuses, eventTypes, contactMethods, b
       <a href="/admin/leads" className="mb-3 inline-flex items-center gap-1.5 text-sm text-stone hover:text-ink"><ArrowLeft size={15} />All leads</a>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="flex flex-wrap items-center gap-3"><h1 className="adm-h1">{l.name}</h1><Badge value={l.status} />{l.archived && <Badge value="Archived" />}</div>
-          <p className="mt-1 text-sm text-stone">{l.reference} · received {formatDate(l.createdAt, true)} · {l.source}{l.whatsappContinued ? ' · continued on WhatsApp' : ''}</p>
+          <div className="flex flex-wrap items-center gap-3"><h1 className="adm-h1">{l.name}</h1><Badge value={l.status} />{l.archived && <Badge value="Archived" />}{l.completed === false && <span className="adm-badge bg-red-50 text-red-700">Unfinished</span>}</div>
+          {l.completed === false && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">They left the home page quote {l.stage === 'event' ? 'after giving their event details' : 'after giving their contact details'}, before choosing a menu. Call or WhatsApp them to finish the quote.</p>}
+          <p className="mt-1 text-sm text-stone">{l.formType === 'contact' ? 'Contact form' : l.formType === 'quick' ? 'Home page quick quote' : 'Quote request'} · {l.reference} · received {formatDate(l.createdAt, true)} · {l.source}{l.whatsappContinued ? ' · continued on WhatsApp' : ''}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <a className="adm-btn" href={waLink(l.phone, waText)} target="_blank" rel="noopener" onClick={() => contact('whatsapp')}><MessageCircle size={15} />WhatsApp</a>
           <a className="adm-btn" href={`tel:+${l.phone}`} onClick={() => contact('call')}><Phone size={15} />Call</a>
           {l.email && <a className="adm-btn" href={`mailto:${l.email}?subject=${encodeURIComponent(`Your catering inquiry ${l.reference}`)}`} onClick={() => contact('email')}><Mail size={15} />Email</a>}
           {d.booking ? <a className="adm-btn-primary" href={`/admin/bookings/${d.booking._id}`}><CalendarCheck size={15} />Booking {d.booking.reference}</a>
-            : <button type="button" className="adm-btn-dark" onClick={() => setConverting(true)}><CalendarCheck size={15} />Convert to booking</button>}
+            : allowed('bookings.edit') && <button type="button" className="adm-btn-dark" onClick={() => setConverting(true)}><CalendarCheck size={15} />Convert to booking</button>}
         </div>
       </div>
 
@@ -55,7 +56,7 @@ export default function LeadDetail({ id, statuses, eventTypes, contactMethods, b
               <Item k="Preferred contact" v={l.preferredContact} />
               <Item k="Event" v={l.eventType} />
               <Item k="Date" v={l.eventDate ? `${formatDate(l.eventDate)}${l.eventTime ? ` at ${l.eventTime}` : ''}` : undefined} />
-              <Item k="Guests" v={l.guests} />
+              <Item k="Guests" v={l.guests || undefined} />
               <Item k="Venue" v={l.venue} />
               <Item k="Area" v={[l.area, l.city].filter(Boolean).join(', ')} />
               <Item k="Budget per person" v={l.budgetPerPerson ? formatPKR(l.budgetPerPerson) : undefined} />
@@ -80,7 +81,7 @@ export default function LeadDetail({ id, statuses, eventTypes, contactMethods, b
             ) : <p className="text-sm text-stone">No package or dishes chosen yet.</p>}
           </section>
 
-          <Quotation lead={l} onSaved={load} />
+          {allowed('leads.quote') && <Quotation lead={l} onSaved={load} />}
           <Timeline lead={l} onAdded={load} />
         </div>
 
@@ -104,7 +105,7 @@ export default function LeadDetail({ id, statuses, eventTypes, contactMethods, b
               <h2 className="adm-h2 mb-2">Booking</h2>
               <a className="font-semibold text-ink hover:text-gold-deep" href={`/admin/bookings/${d.booking._id}`}>{d.booking.reference}</a>
               <p className="text-stone">{formatDate(d.booking.eventDate)} · {d.booking.status}</p>
-              <p className="mt-1">Total {formatPKR(d.booking.total)} · balance {formatPKR(d.booking.balance)}</p>
+              {allowed('money.view') && <p className="mt-1">Total {formatPKR(d.booking.total)} · balance {formatPKR(d.booking.balance)}</p>}
             </section>
           )}
 

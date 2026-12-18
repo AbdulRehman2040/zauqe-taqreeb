@@ -98,11 +98,13 @@ export default function MenuBuilder({ dishes, categories, eventTypes, contact, b
         </p>
       </div>
       <div className="mt-5 grid gap-2">
-        <a href={selected.length ? whatsappUrl(contact.whatsapp, message) : undefined} aria-disabled={!selected.length} target="_blank" rel="noopener"
-          onClick={(e) => { if (!selected.length) { e.preventDefault(); return; } finish('whatsapp'); }}
-          data-track="whatsapp_click" data-target="menu-builder"
-          className={`btn-wa w-full ${selected.length ? '' : 'pointer-events-none opacity-50'}`}>Send My Menu on WhatsApp</a>
-        <a href="/contact?menu=1#quote" onClick={(e) => { if (!selected.length) { e.preventDefault(); return; } finish('quote-form'); }} aria-disabled={!selected.length}
+        {selected.length ? (
+          <a href={whatsappUrl(contact.whatsapp, message)} target="_blank" rel="noopener" onClick={() => finish('whatsapp')}
+            data-track="whatsapp_click" data-target="menu-builder" className="btn-wa w-full">Send My Menu on WhatsApp</a>
+        ) : (
+          <button type="button" disabled className="btn-wa w-full cursor-not-allowed opacity-50">Send My Menu on WhatsApp</button>
+        )}
+        <a href="/quote?menu=1" onClick={(e) => { if (!selected.length) { e.preventDefault(); return; } finish('quote-form'); }} aria-disabled={!selected.length}
           className={`btn-gold w-full ${selected.length ? '' : 'pointer-events-none opacity-50'}`}>Request a Quote</a>
         {selected.length > 0 && <button type="button" onClick={() => setSelected([])} className="py-2 text-sm text-ivory/50 hover:text-ivory">Clear selection</button>}
       </div>
@@ -117,7 +119,7 @@ export default function MenuBuilder({ dishes, categories, eventTypes, contact, b
             const count = c.dishes.filter((d) => selected.includes(d.name)).length;
             return (
               <a key={c.slug} href={`#cat-${c.slug}`} onClick={() => setActive(c.slug)}
-                className={`shrink-0 whitespace-nowrap px-3.5 py-2 text-sm font-medium transition ${active === c.slug ? 'bg-ink text-ivory' : 'text-umber hover:bg-sand'}`}>
+                className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${active === c.slug ? 'bg-onyx text-gold-soft' : 'text-umber hover:bg-sand'}`}>
                 {c.name}{count > 0 && <span className="tnum ml-1.5 text-gold">{count}</span>}
               </a>
             );
@@ -136,14 +138,14 @@ export default function MenuBuilder({ dishes, categories, eventTypes, contact, b
                   return (
                     <li key={d.slug}>
                       <button type="button" aria-pressed={on} onClick={() => toggle(d.name)}
-                        className={`group flex w-full items-center gap-4 border p-3 text-left transition ${on ? 'border-ink bg-white shadow-[inset_3px_0_0_var(--color-gold)]' : 'border-line bg-white/60 hover:border-gold'}`}>
-                        <img src={d.image} alt="" width={96} height={72} loading="lazy" className="h-[72px] w-24 shrink-0 object-cover" />
+                        className={`group flex w-full items-center gap-4 rounded-2xl border p-3 text-left transition ${on ? 'border-gold bg-white shadow-[0_0_0_2px_var(--color-gold)]' : 'border-line bg-white/60 hover:border-gold'}`}>
+                        <img src={d.image} alt="" width={96} height={72} loading="lazy" className="h-[72px] w-[72px] shrink-0 rounded-full object-cover" />
                         <span className="min-w-0 flex-1">
                           <span className="block font-medium text-ink">{d.name}</span>
                           {d.description && <span className="mt-0.5 block text-[0.84rem] leading-snug text-stone">{d.description}</span>}
                           {typeof d.pricePerPerson === 'number' && d.pricePerPerson > 0 && <span className="tnum mt-1 block text-xs font-semibold text-gold-deep">{formatPKR(d.pricePerPerson)} per person</span>}
                         </span>
-                        <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center border transition ${on ? 'border-ink bg-ink text-gold' : 'border-line text-stone group-hover:border-gold'}`} aria-hidden="true">
+                        <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition ${on ? 'border-onyx bg-onyx text-gold-soft' : 'border-line text-stone group-hover:border-gold'}`} aria-hidden="true">
                           {on ? <Check size={17} /> : <Plus size={17} />}
                         </span>
                       </button>
@@ -157,18 +159,18 @@ export default function MenuBuilder({ dishes, categories, eventTypes, contact, b
       </div>
 
       <aside className="hidden lg:block" aria-label="Your menu">
-        <div className="marble sticky top-24 p-6 text-ivory">{summary()}</div>
+        <div className="noir sticky top-24 p-6 text-ivory">{summary()}</div>
       </aside>
 
       {/* Mobile summary */}
       <div className="lg:hidden">
-        <button type="button" onClick={() => setSheet(true)} className="fixed inset-x-3 bottom-[88px] z-30 flex items-center justify-between bg-ink px-4 py-3.5 text-ivory shadow-2xl">
+        <button type="button" onClick={() => setSheet(true)} className="fixed inset-x-3 bottom-[88px] z-30 flex items-center justify-between rounded-full bg-charcoal px-5 py-3.5 text-ivory shadow-2xl">
           <span className="text-sm font-semibold">{selected.length ? `Your menu · ${selected.length} ${selected.length === 1 ? 'dish' : 'dishes'}` : 'Your menu is empty'}</span>
           <span className="inline-flex items-center gap-1 text-sm text-gold">Review <ChevronUp size={16} aria-hidden="true" /></span>
         </button>
         {sheet && (
           <div className="fixed inset-0 z-[75] flex items-end bg-black/50" onClick={() => setSheet(false)}>
-            <div role="dialog" aria-modal="true" aria-label="Your menu" className="marble max-h-[92dvh] w-full overflow-y-auto p-5 pb-8 text-ivory" onClick={(e) => e.stopPropagation()}>
+            <div role="dialog" aria-modal="true" aria-label="Your menu" className="noir max-h-[92dvh] w-full overflow-y-auto p-5 pb-8 text-ivory" onClick={(e) => e.stopPropagation()}>
               <div className="mb-2 flex justify-end"><button type="button" onClick={() => setSheet(false)} className="inline-flex h-10 w-10 items-center justify-center" aria-label="Close"><X size={22} /></button></div>
               {summary(true)}
             </div>

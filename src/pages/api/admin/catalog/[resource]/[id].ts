@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { handler, json, readPatch, requireAdmin, isObjectId, HttpError } from '../../../../../lib/server/api';
+import { handler, json, readPatch, isObjectId, HttpError, requirePermission } from '../../../../../lib/server/api';
 import { getResource } from '../../../../../lib/server/catalog';
 import { logActivity } from '../../../../../lib/server/auth';
 import { invalidatePublicCache } from '../../../../../lib/server/content';
@@ -7,7 +7,7 @@ import { invalidatePublicCache } from '../../../../../lib/server/content';
 export const prerender = false;
 
 export const PATCH: APIRoute = handler(async ({ params, request, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'catalog.edit');
   const r = getResource(params.resource);
   if (!isObjectId(params.id)) throw new HttpError(404, `${r.label} not found.`);
   // .partial() keeps unknown keys out (no mass assignment) and lets any field be updated on its own.
@@ -24,7 +24,7 @@ export const PATCH: APIRoute = handler(async ({ params, request, locals }) => {
 });
 
 export const DELETE: APIRoute = handler(async ({ params, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'catalog.edit');
   const r = getResource(params.resource);
   if (!r.canDelete) throw new HttpError(405, `${r.label}s are archived instead of deleted, so old bookings keep their history.`);
   if (!isObjectId(params.id)) throw new HttpError(404, `${r.label} not found.`);

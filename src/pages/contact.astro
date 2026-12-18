@@ -4,23 +4,26 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/site/PageHero.astro';
 import BrandIcon from '../components/site/BrandIcon.astro';
 import FaqList from '../components/site/FaqList.astro';
-import InquiryForm from '../components/islands/InquiryForm.tsx';
+import ContactForm from '../components/islands/ContactForm.tsx';
 import { loadPage } from '../lib/server/page';
 import { eventTypes } from '../data/business';
 import { whatsappUrl, telUrl, buildWhatsAppMessage } from '../lib/shared/whatsapp';
 
 const data = await loadPage(Astro);
-const { content: c, packages } = data;
+const { content: c } = data;
 const b = c.business;
-const pkgs = packages.map(({ slug, number, name, pricePerHead, minGuests, items, highlights, summary, image, menuCard, featured }) => ({ slug, number, name, pricePerHead, minGuests, items, highlights, summary, image, menuCard, featured }));
 const ld = { '@context': 'https://schema.org', '@type': 'ContactPage', name: `Contact ${b.name}`, url: `${(Astro.site?.toString() ?? Astro.url.origin).replace(/\/$/, '')}/contact` };
 ---
-<BaseLayout data={data} title={c.seo.contact.title} description={c.seo.contact.description} path="/contact" breadcrumbs={[{ name: 'Contact', path: '/contact' }]} jsonLd={[ld]}>
-  <PageHero eyebrow="Contact" title="Get a catering quote" intro="Tell us about your event in three short steps. We will reply with availability and a quotation, usually on WhatsApp." crumbs={[{ name: 'Contact', path: '/contact' }]} />
+<BaseLayout data={data} title={c.seo.contact.title} description={c.seo.contact.description} path="/contact" image="/og/contact.jpg" imageAlt="Chicken tikka served on a hot grill" breadcrumbs={[{ name: 'Contact', path: '/contact' }]} jsonLd={[ld]}>
+  <PageHero eyebrow="Contact" title="Talk to Zauq-e-Taqreeb" intro="Send a short message, or call and WhatsApp us directly. Want prices for a menu? Use Get a quote." crumbs={[{ name: 'Contact', path: '/contact' }]} />
   <section class="section-tight pb-28 sm:pb-24">
     <div class="container-x grid gap-12 lg:grid-cols-[1.5fr_1fr] lg:gap-16">
-      <div id="quote" class="scroll-mt-28">
-        <InquiryForm client:load packages={pkgs} eventTypes={eventTypes} contacts={b.contacts} businessName={b.name} />
+      <div id="message" class="scroll-mt-28">
+        <ContactForm client:load eventTypes={eventTypes} />
+        <a href="/quote" class="mt-5 flex items-center justify-between gap-4 rounded-[22px] bg-onyx p-5 text-ivory transition hover:bg-coal sm:p-6">
+          <span><span class="block font-display text-2xl text-gold-soft">Need prices for a menu?</span><span class="mt-1 block text-sm text-ivory/70">Pick a package or build your own and get a written quote.</span></span>
+          <span class="btn-gold btn-sm shrink-0">Get a quote</span>
+        </a>
       </div>
       <aside class="space-y-8">
         <div>

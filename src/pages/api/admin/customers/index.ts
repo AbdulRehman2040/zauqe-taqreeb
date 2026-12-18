@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
-import { handler, json, requireAdmin, pageParams } from '../../../../lib/server/api';
+import { can } from '../../../../lib/shared/roles';
+import { handler, json, pageParams, requirePermission, HttpError, hideMoney } from '../../../../lib/server/api';
 import { Customer, Booking } from '../../../../lib/server/models';
 import { escapeRegex } from '../../../../lib/server/security';
 import { normalizePkPhone, displayPkPhone } from '../../../../lib/shared/phone';
@@ -9,7 +10,7 @@ import { logActivity } from '../../../../lib/server/auth';
 export const prerender = false;
 
 export const GET: APIRoute = handler(async ({ url, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'customers.view');
   const f: Record<string, unknown> = {};
   const q = url.searchParams.get('q')?.trim().slice(0, 80);
   if (q) {
@@ -18,6 +19,7 @@ export const GET: APIRoute = handler(async ({ url, locals }) => {
     f.$or = [{ name: rx }, { email: rx }, { area: rx }, ...(phone ? [{ phone }] : [])];
   }
   const csv = url.searchParams.get('format') === 'csv';
+  if (csv && !can(s.user.role, 'leads.export')) throw new HttpError(403, 'Your account cannot download data. Ask the owner if you need it.');
   const { page, size, skip } = pageParams(url);
   const list = await Customer.find(f).sort({ lastLeadAt: -1, createdAt: -1 }).skip(csv ? 0 : skip).limit(csv ? 20000 : size).lean();
   const stats = await Booking.aggregate([
@@ -31,5 +33,5 @@ export const GET: APIRoute = handler(async ({ url, locals }) => {
     return csvResponse('customers.csv', toCsv(['Name', 'Phone', 'Email', 'Area', 'City', 'Inquiries', 'Bookings', 'Booking value', 'Paid', 'Last inquiry'],
       items.map((c) => [c.name, displayPkPhone(c.phone), c.email, c.area, c.city, c.leadCount, c.bookings, c.value, c.paid, c.lastLeadAt])));
   }
-  return json({ items, total: await Customer.countDocuments(f), page, size });
+  return json({ items: hideMoney(items, can(s.user.role, 'money.view')), total: await Customer.countDocuments(f), page, size, money: can(s.user.role, 'money.view') });
 });

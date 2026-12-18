@@ -11,7 +11,7 @@ export default function GuestPicker({ value, onChange, tone = 'light', label = '
   useEffect(() => { if (value !== undefined && !GUEST_PRESETS.includes(value)) setCustom(true); }, [value]);
   const dark = tone === 'dark';
   const chip = (active: boolean) =>
-    `min-h-11 px-3.5 text-sm font-semibold tnum transition border ${active
+    `min-h-11 rounded-full px-4 text-sm font-semibold tnum transition border ${active
       ? dark ? 'border-gold bg-gold text-ink' : 'border-ink bg-ink text-ivory'
       : dark ? 'border-white/20 text-ivory hover:border-gold' : 'border-line bg-white text-umber hover:border-gold'}`;
   return (

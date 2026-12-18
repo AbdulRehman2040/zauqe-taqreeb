@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { handler, json, readJson, requireAdmin, isObjectId, HttpError } from '../../../../../lib/server/api';
+import { handler, json, readJson, isObjectId, HttpError, requirePermission } from '../../../../../lib/server/api';
 import { Lead } from '../../../../../lib/server/models';
 import { assertFound } from '../../../../../lib/server/admin';
 
@@ -10,7 +10,7 @@ const LABEL = { call: 'Phoned the customer.', whatsapp: 'Opened WhatsApp chat wi
 
 /** Records a call or WhatsApp contact on the lead timeline. New leads move to Contacted. */
 export const POST: APIRoute = handler(async ({ params, request, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'leads.edit');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Lead not found.');
   const { channel } = await readJson(request, schema);
   const lead = assertFound(await Lead.findById(params.id), 'Lead');

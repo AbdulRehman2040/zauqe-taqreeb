@@ -1,4 +1,5 @@
 ---
+import TikTokFeed from '../components/site/TikTokFeed.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/site/PageHero.astro';
 import CtaBand from '../components/site/CtaBand.astro';
@@ -10,8 +11,10 @@ const data = await loadPage(Astro);
 const { content: c, gallery } = data;
 const b = c.business;
 const cats = [...new Set(gallery.map((g) => g.category).filter(Boolean))];
+// TikTok's official creator embed for the account in Business & contacts. It loads only when scrolled near.
+const tiktokUser = (b.social.tiktok.match(/tiktok\.com\/@([A-Za-z0-9._]{2,24})/) ?? [])[1];
 ---
-<BaseLayout data={data} title={c.seo.gallery.title} description={c.seo.gallery.description} path="/gallery" breadcrumbs={[{ name: 'Gallery', path: '/gallery' }]} noindex={gallery.length === 0}>
+<BaseLayout data={data} title={c.seo.gallery.title} description={c.seo.gallery.description} path="/gallery" image="/og/gallery.jpg" imageAlt="A wedding hall stage under chandeliers" breadcrumbs={[{ name: 'Gallery', path: '/gallery' }]} noindex={gallery.length === 0 && !tiktokUser}>
   <PageHero eyebrow="Gallery" title={c.home.galleryHeading} intro={gallery.length ? c.home.galleryIntro : undefined} crumbs={[{ name: 'Gallery', path: '/gallery' }]} />
   <section class="section-tight">
     <div class="container-x">
@@ -38,7 +41,7 @@ const cats = [...new Set(gallery.map((g) => g.category).filter(Boolean))];
             {gallery.map((g) => (
               <li class="mb-4 break-inside-avoid" data-cat={g.category}>
                 <figure>
-                  <img src={optimizedUrl(g.url, 900)} alt={g.alt} loading="lazy" width={g.width ?? 900} height={g.height ?? 675} class="w-full bg-sand" />
+                  <img src={optimizedUrl(g.url, 900)} alt={g.alt} loading="lazy" width={g.width ?? 900} height={g.height ?? 675} class="w-full rounded-[20px] bg-sand" />
                   {g.caption && <figcaption class="mt-2 text-sm text-stone">{g.caption}</figcaption>}
                 </figure>
               </li>
@@ -48,6 +51,13 @@ const cats = [...new Set(gallery.map((g) => g.category).filter(Boolean))];
       )}
     </div>
   </section>
+  {tiktokUser && (
+    <section class="section-tight border-t border-line bg-ivory" aria-labelledby="tiktok-h">
+      <div class="container-x">
+        <TikTokFeed url={b.social.tiktok} heading="Our latest events in video" text="Setups, live cooking and serving from our recent weddings and dawats. New videos appear here as soon as we post them." />
+      </div>
+    </section>
+  )}
   <CtaBand business={b} heading={c.home.ctaHeading} text={c.home.ctaText} />
 </BaseLayout>
 <script>

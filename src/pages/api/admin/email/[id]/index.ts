@@ -1,12 +1,12 @@
 import type { APIRoute } from 'astro';
-import { handler, json, requireAdmin, isObjectId, HttpError } from '../../../../../lib/server/api';
+import { handler, json, isObjectId, HttpError, requirePermission } from '../../../../../lib/server/api';
 import { EmailLog } from '../../../../../lib/server/models';
 import { assertFound } from '../../../../../lib/server/admin';
 
 export const prerender = false;
 
 export const GET: APIRoute = handler(async ({ params, locals }) => {
-  requireAdmin(locals);
+  requirePermission(locals, 'email.view');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Email not found.');
   const e = assertFound(await EmailLog.findById(params.id).lean(), 'Email');
   // Password reset emails carry a working link, so their content is never shown in the panel.

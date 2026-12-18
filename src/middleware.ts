@@ -1,3 +1,4 @@
+import { can, pagePermission } from './lib/shared/roles';
 import { defineMiddleware } from 'astro:middleware';
 import { getSession } from './lib/server/auth';
 import { dbConfigured } from './lib/server/db';
@@ -9,12 +10,12 @@ const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net",
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://www.tiktok.com https://*.tiktokcdn.com https://*.tiktokcdn-us.com https://*.ttwstatic.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.facebook.com https://api.cloudinary.com",
-  "frame-src 'self' https://www.facebook.com",
+  "frame-src 'self' https://www.facebook.com https://www.tiktok.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -96,6 +97,12 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
 
   if (session && (pathname === '/admin/login')) {
     return withHeaders(ctx.redirect('/admin', 302), true);
+  }
+
+  // Role check for admin pages: someone without access goes back to the dashboard with a note.
+  if (session && isAdminPage && !isPublicAdmin) {
+    const need = pagePermission(pathname);
+    if (need && !can(session.user.role, need)) return withHeaders(ctx.redirect('/admin?denied=1', 302), true);
   }
 
   // CSRF: every authenticated state-changing request must carry the session's token.

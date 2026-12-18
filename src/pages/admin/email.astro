@@ -1,4 +1,5 @@
 ---
+import { can } from '../../lib/shared/roles';
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import EmailCenter from '../../components/admin/EmailCenter';
 import { getPublicData } from '../../lib/server/content';
@@ -7,6 +8,6 @@ export const prerender = false;
 const { config } = await getPublicData();
 ---
 <AdminLayout title="Email settings" active="email">
-  <EmailCenter client:only="react" isOwner={Astro.locals.admin?.user.role === 'owner'} recipients={config.email.recipients}
+  <EmailCenter client:only="react" canSettings={can(Astro.locals.admin?.user.role, 'settings.edit')} canManage={can(Astro.locals.admin?.user.role, 'email.manage')} recipients={config.email.recipients}
     adminNotificationEmail={env.adminNotificationEmail ?? null} sendCustomerConfirmation={config.email.sendCustomerConfirmation} />
 </AdminLayout>

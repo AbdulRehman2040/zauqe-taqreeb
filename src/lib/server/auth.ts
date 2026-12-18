@@ -4,13 +4,14 @@ import { connectDB } from './db';
 import { Admin, Session, ActivityLog } from './models';
 import { randomToken, hashToken } from './security';
 import { env } from './env';
+import { isRole, type Role } from '../shared/roles';
 
 export const SESSION_COOKIE = 'zet_admin';
 export const SESSION_HOURS = 12; // absolute lifetime
 export const IDLE_MINUTES = 120; // sliding inactivity timeout
 const BCRYPT_ROUNDS = 12;
 
-export interface AdminUser { id: string; email: string; name: string; role: 'owner' | 'staff' }
+export interface AdminUser { id: string; email: string; name: string; role: Role }
 export interface AdminSession { user: AdminUser; csrfToken: string; sessionId: string }
 
 export const hashPassword = (pw: string) => bcrypt.hash(pw, BCRYPT_ROUNDS);
@@ -76,7 +77,7 @@ export async function getSession(cookies: AstroCookies): Promise<AdminSession | 
     await session.save();
   }
   return {
-    user: { id: String(admin._id), email: admin.email, name: admin.name, role: admin.role as 'owner' | 'staff' },
+    user: { id: String(admin._id), email: admin.email, name: admin.name, role: isRole(admin.role) ? admin.role : 'staff' },
     csrfToken: session.csrfToken,
     sessionId: String(session._id),
   };

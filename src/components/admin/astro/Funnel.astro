@@ -1,0 +1,26 @@
+---
+// Step-by-step funnel: how many people reached each step, and how many dropped off.
+interface Props { steps: { label: string; n: number; note?: string }[]; empty: string }
+const { steps, empty } = Astro.props;
+const top = steps[0]?.n ?? 0;
+---
+{top === 0 ? <p class="py-8 text-center text-sm text-stone">{empty}</p> : (
+  <ol class="space-y-3">
+    {steps.map((s, i) => {
+      const pct = top ? (s.n / top) * 100 : 0;
+      const drop = i > 0 ? steps[i - 1].n - s.n : 0;
+      return (
+        <li>
+          <div class="mb-1 flex items-baseline justify-between gap-2 text-sm">
+            <span class="font-medium text-ink"><span class="mr-1.5 text-xs text-stone tnum">{i + 1}.</span>{s.label}</span>
+            <span class="whitespace-nowrap"><span class="font-semibold tnum">{s.n}</span> <span class="text-xs text-stone tnum">{Math.round(pct)}%</span></span>
+          </div>
+          <div class="h-7 rounded bg-[#f4efe5]">
+            <div class="flex h-7 items-center rounded px-2 text-[0.68rem] font-semibold text-ink" style={`width:${Math.max(pct, 3)}%; background:linear-gradient(90deg,#f2cc5b,#d4a12a)`}></div>
+          </div>
+          {(drop > 0 || s.note) && <p class="mt-0.5 text-xs text-stone">{drop > 0 ? `${drop} stopped before this step` : ''}{drop > 0 && s.note ? ' · ' : ''}{s.note}</p>}
+        </li>
+      );
+    })}
+  </ol>
+)}

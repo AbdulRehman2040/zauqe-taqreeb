@@ -1,0 +1,18 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ThankYou from '../components/islands/ThankYou.tsx';
+import { loadPage } from '../lib/server/page';
+
+const data = await loadPage(Astro);
+const b = data.content.business;
+// Only a well-formed reference is shown back; anything else is ignored.
+const raw = Astro.url.searchParams.get('ref') ?? '';
+const reference = /^[A-Z]{2,5}-[A-Z0-9-]{3,20}$/.test(raw) ? raw : '';
+---
+<BaseLayout data={data} title={`Thank you | ${b.name}`} description="Your request has reached Zauq-e-Taqreeb." path="/thank-you" noindex>
+  <section class="section-tight pb-28 pt-32 sm:pb-24 sm:pt-40">
+    <div class="container-x max-w-3xl">
+      <ThankYou client:load reference={reference} contacts={b.contacts} businessName={b.name} />
+    </div>
+  </section>
+</BaseLayout>

@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { handler, json, readJson, requireAdmin, isObjectId, HttpError } from '../../../../../lib/server/api';
+import { handler, json, readJson, isObjectId, HttpError, requirePermission, hideMoney } from '../../../../../lib/server/api';
+import { can } from '../../../../../lib/shared/roles';
 import { Lead, Booking, EmailLog, Package, Admin } from '../../../../../lib/server/models';
 import { staffList, isoDate, optText, eventDay, assertFound } from '../../../../../lib/server/admin';
 import { logActivity } from '../../../../../lib/server/auth';
@@ -11,7 +12,7 @@ import { formatDate } from '../../../../../lib/shared/format';
 export const prerender = false;
 
 export const GET: APIRoute = handler(async ({ params, locals }) => {
-  requireAdmin(locals);
+  const s = requirePermission(locals, 'leads.view');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Lead not found.');
   const lead = assertFound(await Lead.findById(params.id).populate('assignedTo', 'name').lean(), 'Lead');
   const [booking, emails, related, packages, staff] = await Promise.all([
@@ -21,7 +22,7 @@ export const GET: APIRoute = handler(async ({ params, locals }) => {
     Package.find({ archived: false }).select('slug name pricePerHead minGuests items').sort({ order: 1 }).lean(),
     staffList(),
   ]);
-  return json({ lead: { ...lead, id: String(lead._id) }, booking, emails, related, packages, staff });
+  return json({ lead: { ...lead, id: String(lead._id) }, booking: hideMoney(booking, can(s.user.role, 'money.view')), emails, related, packages, staff });
 });
 
 const patchSchema = z.object({
@@ -44,7 +45,7 @@ const patchSchema = z.object({
 }).strict();
 
 export const PATCH: APIRoute = handler(async ({ params, request, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'leads.edit');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Lead not found.');
   const d = await readJson(request, patchSchema);
   const lead = assertFound(await Lead.findById(params.id), 'Lead');

@@ -1,0 +1,38 @@
+---
+// One shared full-size viewer for package menu cards. Any link with data-menu-zoom opens it;
+// without JavaScript the link simply opens the image itself.
+---
+<dialog id="menu-zoom" class="m-auto max-h-[100dvh] w-full max-w-[560px] bg-transparent p-3 backdrop:bg-black/85 backdrop:backdrop-blur-sm" aria-labelledby="menu-zoom-title">
+  <div class="relative">
+    <div class="mb-3 flex items-center justify-between gap-3 text-ivory">
+      <p id="menu-zoom-title" class="font-display text-lg text-gold-soft">Menu card</p>
+      <div class="flex items-center gap-2">
+        <a id="menu-zoom-dl" href="#" download class="btn-outline-gold btn-sm" data-track="package_download" data-target="menu-card-viewer">Download</a>
+        <button type="button" data-menu-zoom-close class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-2xl leading-none text-ivory hover:bg-white/20" aria-label="Close the menu card">×</button>
+      </div>
+    </div>
+    <img id="menu-zoom-img" src="" alt="" width="1086" height="1448" class="max-h-[calc(100dvh-90px)] w-full rounded-[18px] object-contain shadow-2xl ring-1 ring-gold/30" />
+  </div>
+</dialog>
+<script>
+  const dlg = document.getElementById('menu-zoom') as HTMLDialogElement | null;
+  const img = document.getElementById('menu-zoom-img') as HTMLImageElement | null;
+  const title = document.getElementById('menu-zoom-title');
+  const dl = document.getElementById('menu-zoom-dl') as HTMLAnchorElement | null;
+  if (dlg && img && typeof dlg.showModal === 'function') {
+    document.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement | null)?.closest<HTMLAnchorElement>('a[data-menu-zoom]');
+      if (!a) return;
+      e.preventDefault();
+      img.src = a.href;
+      img.alt = a.dataset.alt ?? '';
+      if (title) title.textContent = a.dataset.title ?? 'Menu card';
+      if (dl) { dl.href = a.href; dl.dataset.package = a.dataset.package ?? ''; }
+      dlg.showModal();
+    });
+    dlg.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t === dlg || t.closest('[data-menu-zoom-close]')) dlg.close();
+    });
+  }
+</script>

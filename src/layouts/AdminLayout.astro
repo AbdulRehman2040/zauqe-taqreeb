@@ -3,28 +3,40 @@ import '../styles/global.css';
 import '../styles/admin.css';
 import {
   LayoutDashboard, Inbox, CalendarCheck, Users, Package, ChefHat, UtensilsCrossed, Briefcase, Images, MessageSquareQuote,
-  FileText, Mail, BarChart3, Settings, LogOut, Menu, ExternalLink,
+  FileText, Mail, BarChart3, Settings, LogOut, Menu, ExternalLink, UserCog,
 } from '@lucide/astro';
+import { can, pagePermission, permissionsFor, ROLE_INFO } from '../lib/shared/roles';
 
 interface Props { title: string; active?: string; bare?: boolean }
 const { title, active = '', bare = false } = Astro.props;
 const admin = Astro.locals.admin;
-const nav = [
-  { href: '/admin', key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/admin/leads', key: 'leads', label: 'Leads', icon: Inbox },
-  { href: '/admin/bookings', key: 'bookings', label: 'Bookings', icon: CalendarCheck },
-  { href: '/admin/customers', key: 'customers', label: 'Customers', icon: Users },
-  { href: '/admin/packages', key: 'packages', label: 'Packages', icon: Package },
-  { href: '/admin/custom-menu', key: 'custom-menu', label: 'Custom Menu', icon: ChefHat },
-  { href: '/admin/dishes', key: 'dishes', label: 'Dishes', icon: UtensilsCrossed },
-  { href: '/admin/services', key: 'services', label: 'Services', icon: Briefcase },
-  { href: '/admin/gallery', key: 'gallery', label: 'Gallery', icon: Images },
-  { href: '/admin/testimonials', key: 'testimonials', label: 'Testimonials', icon: MessageSquareQuote },
-  { href: '/admin/content', key: 'content', label: 'Website Content', icon: FileText },
-  { href: '/admin/email', key: 'email', label: 'Email Settings', icon: Mail },
-  { href: '/admin/analytics', key: 'analytics', label: 'Analytics', icon: BarChart3 },
-  { href: '/admin/settings', key: 'settings', label: 'Website Settings', icon: Settings },
-];
+const groups = [
+  { title: 'Daily work', items: [
+    { href: '/admin', key: 'dashboard', label: 'Today', icon: LayoutDashboard },
+    { href: '/admin/leads', key: 'leads', label: 'Requests', icon: Inbox },
+    { href: '/admin/bookings', key: 'bookings', label: 'Bookings', icon: CalendarCheck },
+    { href: '/admin/customers', key: 'customers', label: 'Customers', icon: Users },
+  ] },
+  { title: 'Menus', items: [
+    { href: '/admin/packages', key: 'packages', label: 'Packages', icon: Package },
+    { href: '/admin/dishes', key: 'dishes', label: 'Dishes', icon: UtensilsCrossed },
+    { href: '/admin/custom-menu', key: 'custom-menu', label: 'Build-your-own menu', icon: ChefHat },
+  ] },
+  { title: 'Website', items: [
+    { href: '/admin/content', key: 'content', label: 'Page text', icon: FileText },
+    { href: '/admin/services', key: 'services', label: 'Services', icon: Briefcase },
+    { href: '/admin/gallery', key: 'gallery', label: 'Gallery', icon: Images },
+    { href: '/admin/testimonials', key: 'testimonials', label: 'Reviews', icon: MessageSquareQuote },
+  ] },
+  { title: 'Setup', items: [
+    { href: '/admin/email', key: 'email', label: 'Emails', icon: Mail },
+    { href: '/admin/analytics', key: 'analytics', label: 'Visitors', icon: BarChart3 },
+    { href: '/admin/team', key: 'team', label: 'Team and roles', icon: UserCog },
+    { href: '/admin/settings', key: 'settings', label: can(admin?.user.role, 'settings.edit') ? 'Settings' : 'My account', icon: Settings },
+  ] },
+].map((g) => ({ ...g, items: g.items.filter((n) => { const p = pagePermission(n.href); return !p || can(admin?.user.role, p); }) })).filter((g) => g.items.length);
+const roleLabel = admin ? ROLE_INFO[admin.user.role]?.label ?? 'Staff' : '';
+
 ---
 <!doctype html>
 <html lang="en">
@@ -33,6 +45,7 @@ const nav = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     {admin && <meta name="csrf-token" content={admin.csrfToken} />}
+    {admin && <meta name="zet-perms" content={permissionsFor(admin.user.role).join(' ')} />}
     <link rel="icon" type="image/png" href="/favicon.png" />
     <title>{title} · Zauq-e-Taqreeb admin</title>
   </head>
@@ -56,15 +69,20 @@ const nav = [
             <span class="leading-tight"><span class="block font-display text-[1.2rem] text-ivory">Zauq-e-Taqreeb</span><span class="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-gold/80">Admin</span></span>
           </a>
           <nav class="adm-nav flex-1 overflow-y-auto px-3 py-3" aria-label="Admin">
-            {nav.map((n) => (
-              <a href={n.href} aria-current={active === n.key ? 'page' : undefined} class="relative flex items-center gap-3 rounded px-3 py-2 text-[0.88rem] font-medium hover:bg-white/5 hover:text-ivory">
-                <n.icon size={17} strokeWidth={1.75} />{n.label}
-              </a>
+            {groups.map((g, i) => (
+              <div class={i ? 'mt-4' : ''}>
+                <p class="px-3 pb-1 text-[0.66rem] font-semibold uppercase tracking-[0.16em] text-ivory/40">{g.title}</p>
+                {g.items.map((n) => (
+                  <a href={n.href} aria-current={active === n.key ? 'page' : undefined} class="relative flex items-center gap-3 rounded px-3 py-2 text-[0.9rem] font-medium hover:bg-white/5 hover:text-ivory">
+                    <n.icon size={17} stroke-width={1.75} />{n.label}
+                  </a>
+                ))}
+              </div>
             ))}
           </nav>
           <div class="border-t border-white/10 px-3 py-3 text-[0.82rem]">
             <a href="/" target="_blank" rel="noopener" class="flex items-center gap-3 rounded px-3 py-2 hover:bg-white/5 hover:text-ivory"><ExternalLink size={16} />View website</a>
-            {admin && <p class="px-3 pt-2 text-ivory/50">Signed in as <span class="text-ivory/80">{admin.user.name}</span></p>}
+            {admin && <p class="px-3 pt-2 text-ivory/50">Signed in as <span class="text-ivory/80">{admin.user.name}</span> <span class="ml-1 rounded-full border border-gold/30 px-2 py-0.5 text-[0.66rem] font-semibold uppercase tracking-[0.1em] text-gold/90">{roleLabel}</span></p>}
             <form method="post" action="/api/admin/auth/logout" id="adm-logout">
               <button type="submit" class="mt-1 flex w-full items-center gap-3 rounded px-3 py-2 text-left hover:bg-white/5 hover:text-ivory"><LogOut size={16} />Logout</button>
             </form>

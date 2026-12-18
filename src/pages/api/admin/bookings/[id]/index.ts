@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
-import { handler, json, readPatch, requireAdmin, isObjectId, HttpError } from '../../../../../lib/server/api';
+import { handler, json, readPatch, isObjectId, HttpError, requirePermission, hideMoney } from '../../../../../lib/server/api';
+import { can } from '../../../../../lib/shared/roles';
 import { Booking, Payment, EmailLog, Lead, Package } from '../../../../../lib/server/models';
 import { assertFound, bookingInput, eventDay, recomputeBooking, upsertCustomer } from '../../../../../lib/server/admin';
 import { logActivity } from '../../../../../lib/server/auth';
@@ -8,7 +9,7 @@ import { normalizePkPhone } from '../../../../../lib/shared/phone';
 export const prerender = false;
 
 export const GET: APIRoute = handler(async ({ params, locals }) => {
-  requireAdmin(locals);
+  const s = requirePermission(locals, 'bookings.view');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Booking not found.');
   const booking = assertFound(await Booking.findById(params.id).lean(), 'Booking');
   const [payments, emails, lead, packages] = await Promise.all([
@@ -17,11 +18,12 @@ export const GET: APIRoute = handler(async ({ params, locals }) => {
     booking.lead ? Lead.findById(booking.lead).select('reference').lean() : null,
     Package.find({ archived: false }).select('slug name pricePerHead items').sort({ order: 1 }).lean(),
   ]);
-  return json({ booking: { ...booking, id: String(booking._id) }, payments, emails, lead, packages });
+  const money = can(s.user.role, 'money.view');
+  return json({ booking: hideMoney({ ...booking, id: String(booking._id) }, money), payments: money ? payments : [], emails, lead, packages: hideMoney(packages, money), money });
 });
 
 export const PATCH: APIRoute = handler(async ({ params, request, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'bookings.edit');
   if (!isObjectId(params.id)) throw new HttpError(404, 'Booking not found.');
   const d = await readPatch(request, bookingInput);
   const b = assertFound(await Booking.findById(params.id), 'Booking');

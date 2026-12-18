@@ -1,10 +1,10 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { handler, json, readJson, requireAdmin, HttpError } from '../../../../lib/server/api';
+import { handler, json, readJson, HttpError, requirePermission } from '../../../../lib/server/api';
 import { verifySmtp, sendNow } from '../../../../lib/server/email';
 import { testEmail } from '../../../../lib/server/email/templates';
 import { brandInfo } from '../../../../lib/server/documents';
-import { smtpConfigured } from '../../../../lib/server/env';
+import { emailConfigured } from '../../../../lib/server/env';
 import { logActivity } from '../../../../lib/server/auth';
 import { rateLimit } from '../../../../lib/server/security';
 
@@ -15,9 +15,9 @@ const schema = z.discriminatedUnion('action', [
 ]);
 
 export const POST: APIRoute = handler(async ({ request, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'email.manage');
   const d = await readJson(request, schema);
-  if (!smtpConfigured()) throw new HttpError(503, 'SMTP is not configured. Set SMTP_USER and SMTP_PASS (a Gmail App Password) in the server settings.');
+  if (!emailConfigured()) throw new HttpError(503, 'Email sending is not set up. Add RESEND_API_KEY and EMAIL_FROM in the server settings.');
   if (!(await rateLimit(`smtp-test:${s.user.id}`, 10, 600)).ok) throw new HttpError(429, 'Too many tests. Wait a few minutes.');
   if (d.action === 'verify') {
     const r = await verifySmtp();

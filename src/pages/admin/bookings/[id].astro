@@ -8,5 +8,5 @@ const id = Astro.params.id ?? '';
 if (!/^[a-f\d]{24}$/i.test(id)) return Astro.redirect('/admin/bookings');
 ---
 <AdminLayout title="Booking" active="bookings">
-  <BookingDetail client:only="react" id={id} statuses={[...BOOKING_STATUSES]} eventTypes={[...eventTypes]} methods={[...PAYMENT_METHODS]} isOwner={Astro.locals.admin?.user.role === 'owner'} />
+  <BookingDetail client:only="react" id={id} statuses={[...BOOKING_STATUSES]} eventTypes={[...eventTypes]} methods={[...PAYMENT_METHODS]} />
 </AdminLayout>

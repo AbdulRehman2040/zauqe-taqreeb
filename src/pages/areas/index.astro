@@ -1,0 +1,44 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/site/PageHero.astro';
+import Img from '../../components/site/Img.astro';
+import CtaBand from '../../components/site/CtaBand.astro';
+import { ArrowRight } from '@lucide/astro';
+import { loadPage } from '../../lib/server/page';
+import { formatPKR } from '../../lib/shared/format';
+import { areas } from '../../data/areas';
+
+const data = await loadPage(Astro);
+const { content: c, packages } = data;
+const b = c.business;
+const site = (Astro.site?.toString() ?? Astro.url.origin).replace(/\/$/, '');
+const from = packages.length ? formatPKR(Math.min(...packages.map((p) => p.pricePerHead))) : '';
+const ld = [{
+  '@context': 'https://schema.org', '@type': 'ItemList', name: `Areas ${b.name} caters in Karachi`,
+  itemListElement: areas.map((a, i) => ({ '@type': 'ListItem', position: i + 1, name: `Catering in ${a.name}, Karachi`, url: `${site}/areas/${a.slug}` })),
+}];
+---
+<BaseLayout data={data} title={`Catering Across Karachi: Areas We Serve | ${b.name}`} description={`Wedding and event catering in DHA, Clifton, Gulshan-e-Iqbal, Gulistan-e-Jauhar, North Nazimabad and across Karachi.${from ? ` Packages from ${from} per guest.` : ''}`}
+  path="/areas" image="/og/areas/index.jpg" breadcrumbs={[{ name: 'Areas', path: '/areas' }]} jsonLd={ld}>
+  <PageHero eyebrow="Areas we serve" title="Catering across Karachi" intro="We cater weddings, valimas, birthdays, office events and family dawats at venues and homes all over the city. Find your area below." crumbs={[{ name: 'Areas', path: '/areas' }]} image="/images/stock/buffet-food-1200.webp" imageAlt="Curries in open chafing dishes at a catering buffet (illustrative photo)" />
+  <section class="section-tight">
+    <div class="container-x">
+      <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {areas.map((a) => (
+          <li>
+            <a href={`/areas/${a.slug}`} class="group flex h-full flex-col overflow-hidden rounded-[24px] border border-line bg-white transition hover:-translate-y-1 hover:border-gold">
+              <span class="block aspect-[16/9] overflow-hidden bg-sand"><Img src={a.image} alt="" width={640} height={360} sizes="(min-width:1024px) 380px, (min-width:640px) 46vw, 92vw" class="h-full w-full object-cover transition duration-700 group-hover:scale-105" /></span>
+              <span class="flex flex-1 flex-col p-5">
+                <span class="font-display text-[1.45rem] font-semibold text-ink">Catering in {a.name}</span>
+                <span class="mt-2 line-clamp-3 text-[0.93rem] leading-relaxed text-stone">{a.parts}</span>
+                <span class="mt-auto inline-flex items-center gap-2 pt-4 text-sm font-bold text-gold-deep">See {a.name} <ArrowRight size={16} aria-hidden="true" class="transition group-hover:translate-x-1" /></span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p class="mt-8 text-stone">Your area not listed? We cater across Karachi. Tell us your venue when you <a href="/quote" class="link-gold font-semibold text-ink">ask for a quotation</a>.</p>
+    </div>
+  </section>
+  <CtaBand business={b} heading={c.home.ctaHeading} text={c.home.ctaText} image={c.home.ctaImage} />
+</BaseLayout>

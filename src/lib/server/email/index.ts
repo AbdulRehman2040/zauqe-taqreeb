@@ -1,5 +1,5 @@
 import nodemailer, { type Transporter } from 'nodemailer';
-import { env, smtpConfigured } from '../env';
+import { env, smtpConfigured, resendConfigured, emailConfigured, emailProvider } from '../env';
 import { EmailLog } from '../models';
 import { renderPdf } from '../pdf';
 import { bookingPdfData, leadQuotationPdfData, receiptPdfData, brandInfo } from '../documents';
@@ -29,11 +29,53 @@ export function getTransport(): Transporter {
 /** Never expose credentials in errors shown to admins or written to logs. */
 export function cleanError(err: unknown) {
   let msg = err instanceof Error ? err.message : String(err);
-  for (const secret of [env.smtpPass, env.cloudSecret, env.sessionSecret]) if (secret) msg = msg.split(secret).join('***');
+  for (const secret of [env.smtpPass, env.resendKey, env.cloudSecret, env.sessionSecret]) if (secret) msg = msg.split(secret).join('***');
   return msg.slice(0, 500);
 }
 
+interface OutMail {
+  fromName: string; to: string[]; subject: string; html?: string; text?: string;
+  attachments: { filename: string; content: Buffer; contentType: string }[];
+}
+
+/** Sends through Resend's HTTP API (https://resend.com/docs/api-reference/emails/send-email). */
+async function sendWithResend(m: OutMail): Promise<string> {
+  const res = await fetch(`${env.resendApiUrl}/emails`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.resendKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: `${m.fromName.replace(/["<>]/g, '')} <${env.emailFrom}>`,
+      to: m.to, subject: m.subject, html: m.html, text: m.text,
+      ...(env.adminNotificationEmail ? { reply_to: env.adminNotificationEmail } : {}),
+      attachments: m.attachments.length ? m.attachments.map((a) => ({ filename: a.filename, content: a.content.toString('base64') })) : undefined,
+    }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string; name?: string };
+  if (!res.ok || !body.id) throw new Error(`Resend refused the email (${res.status}): ${body.message ?? body.name ?? 'no reason given'}`);
+  return body.id;
+}
+
+async function sendWithSmtp(m: OutMail): Promise<string> {
+  const info = await getTransport().sendMail({
+    from: { name: m.fromName, address: env.emailFrom! }, to: m.to, subject: m.subject, html: m.html, text: m.text, attachments: m.attachments,
+  });
+  return info.messageId;
+}
+
 export async function verifySmtp(): Promise<{ ok: boolean; error?: string }> {
+  if (resendConfigured()) {
+    try {
+      const res = await fetch(`${env.resendApiUrl}/domains`, { headers: { Authorization: `Bearer ${env.resendKey}` }, signal: AbortSignal.timeout(10_000) });
+      // A key limited to sending can't list domains (401/403 with restricted_api_key) but still sends.
+      if (res.ok) return { ok: true };
+      const body = (await res.json().catch(() => ({}))) as { name?: string; message?: string };
+      if (body.name === 'restricted_api_key') return { ok: true };
+      return { ok: false, error: cleanError(`Resend (${res.status}): ${body.message ?? body.name ?? 'check RESEND_API_KEY'}`) };
+    } catch (err) {
+      return { ok: false, error: cleanError(err) };
+    }
+  }
   try {
     await getTransport().verify();
     return { ok: true };
@@ -90,17 +132,11 @@ export async function deliverEmail(id: string): Promise<{ ok: boolean; error?: s
   try {
     const attachments = [];
     for (const a of job.attachments ?? []) attachments.push(await buildAttachment(a));
-    const info = await getTransport().sendMail({
-      from: { name: (await brandInfo()).name, address: env.emailFrom! },
-      to: job.to,
-      subject: job.subject,
-      html: job.html ?? undefined,
-      text: job.text ?? undefined,
-      attachments,
-    });
+    const mail: OutMail = { fromName: (await brandInfo()).name, to: job.to, subject: job.subject, html: job.html ?? undefined, text: job.text ?? undefined, attachments };
+    const messageId = emailProvider() === 'resend' ? await sendWithResend(mail) : await sendWithSmtp(mail);
     job.status = 'sent';
     job.sentAt = new Date();
-    job.messageId = info.messageId;
+    job.messageId = messageId;
     job.lastError = undefined;
     job.lockedUntil = undefined;
     await job.save();
@@ -120,7 +156,7 @@ export async function deliverEmail(id: string): Promise<{ ok: boolean; error?: s
 
 /** Retries pending/failed emails whose retry time has come. Called by cron and the admin panel. */
 export async function processDueEmails(limit = 10) {
-  if (!smtpConfigured()) return { processed: 0, sent: 0, failed: 0, skipped: 'SMTP not configured' };
+  if (!emailConfigured()) return { processed: 0, sent: 0, failed: 0, skipped: 'Email sending is not set up' };
   const due = await EmailLog.find({
     status: { $in: ['pending', 'failed'] },
     nextAttemptAt: { $ne: null, $lte: new Date() },
@@ -134,8 +170,8 @@ export async function processDueEmails(limit = 10) {
 /** Queue and try to send straight away; if sending fails the job stays queued for retry. */
 export async function sendNow(input: QueueInput) {
   const job = await queueEmail(input);
-  if (!smtpConfigured()) {
-    job.lastError = 'SMTP is not configured yet. The email will be sent when SMTP settings are added.';
+  if (!emailConfigured()) {
+    job.lastError = 'Email sending is not set up yet. The email will be sent once RESEND_API_KEY and EMAIL_FROM are added.';
     await job.save();
     return { queued: true, sent: false, id: String(job._id), error: job.lastError };
   }

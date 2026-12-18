@@ -44,6 +44,9 @@ export function leadFilter(url: URL, adminId?: string): Record<string, unknown> 
   else if (pkg === 'none') and.push({ 'packageSnapshot.slug': { $exists: false } });
   else if (pkg) f['packageSnapshot.slug'] = pkg.slice(0, 80);
   if (p.get('customMenu') === '1') f.isCustomMenu = true;
+  if (p.get('unfinished') === '1') f.completed = false;
+  const form = p.get('form');
+  if (form === 'quote' || form === 'quick' || form === 'contact') f.formType = form;
   const from = p.get('from'), to = p.get('to');
   if ((from && isoDate.safeParse(from).success) || (to && isoDate.safeParse(to).success)) {
     f.createdAt = { ...(from ? { $gte: karachiDayStart(from) } : {}), ...(to ? { $lte: karachiDayEnd(to) } : {}) };

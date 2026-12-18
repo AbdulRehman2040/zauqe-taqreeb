@@ -11,7 +11,7 @@ const TEMPLATE_NAMES: Record<string, string> = {
 };
 const STATUS_TONE: Record<string, string> = { sent: 'bg-emerald-100 text-emerald-900', pending: 'bg-amber-100 text-amber-900', sending: 'bg-sky-100 text-sky-900', failed: 'bg-red-100 text-red-900' };
 
-export default function EmailCenter({ isOwner, recipients, adminNotificationEmail, sendCustomerConfirmation }: { isOwner: boolean; recipients: string[]; adminNotificationEmail: string | null; sendCustomerConfirmation: boolean }) {
+export default function EmailCenter({ canSettings, canManage, recipients, adminNotificationEmail, sendCustomerConfirmation }: { canSettings: boolean; canManage: boolean; recipients: string[]; adminNotificationEmail: string | null; sendCustomerConfirmation: boolean }) {
   const [tab, setTab] = useState<'history' | 'templates'>('history');
   const [data, setData] = useState<Any>(null);
   const [f, setF] = useState({ status: '', template: '', q: '', page: 1 });
@@ -51,21 +51,21 @@ export default function EmailCenter({ isOwner, recipients, adminNotificationEmai
       <PageHead title="Email settings" sub="Who gets notified, whether mail is working, and every email the site has sent." />
       <div className="mb-6 grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         <section className="adm-card adm-card-pad">
-          <h2 className="adm-h2 mb-3">Mail server</h2>
+          <h2 className="adm-h2 mb-3">Sending</h2>
           {!data ? <Spinner /> : smtp?.configured ? (
             <p className="flex items-start gap-2 text-sm"><CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-700" />
-              <span>Set up to send from <strong>{smtp.user}</strong> through {smtp.host}:{smtp.port}. The password is stored only in the server settings and is never shown here.</span></p>
+              <span>Set up to send from <strong>{smtp.from}</strong> through {smtp.provider === 'resend' ? 'Resend' : `Gmail (${smtp.host})`}. The key is stored only in the server settings and is never shown here.</span></p>
           ) : (
             <p className="flex items-start gap-2 text-sm"><AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-700" />
-              <span>Email is not set up yet. Inquiries are still saved, and their emails wait in the queue. Add SMTP_USER and SMTP_PASS (a Gmail App Password, not the normal password) to the server settings, then press Run queue.</span></p>
+              <span>Email is not set up yet. Inquiries are still saved, and their emails wait in the queue. Add RESEND_API_KEY and EMAIL_FROM to the server settings, then press Run queue.</span></p>
           )}
-          <div className="mt-4 flex flex-wrap items-end gap-2">
+          {canManage && <div className="mt-4 flex flex-wrap items-end gap-2">
             <button type="button" className="adm-btn" disabled={!!busy || !smtp?.configured} onClick={() => void verify()}><PlugZap size={14} />{busy === 'verify' ? 'Checking…' : 'Check connection'}</button>
             <form className="flex flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); void sendTest(); }}>
               <input className="adm-input min-w-0" type="email" required placeholder="Send a test to…" value={testTo} onChange={(e) => setTestTo(e.target.value)} aria-label="Test email address" />
               <button className="adm-btn" disabled={!!busy || !smtp?.configured}><Send size={14} />{busy === 'test' ? 'Sending…' : 'Send test'}</button>
             </form>
-          </div>
+          </div>}
         </section>
         <section className="adm-card adm-card-pad text-sm">
           <h2 className="adm-h2 mb-3">Who gets emails</h2>
@@ -73,7 +73,7 @@ export default function EmailCenter({ isOwner, recipients, adminNotificationEmai
           <p>{[...new Set([...(adminNotificationEmail ? [adminNotificationEmail] : []), ...recipients])].join(', ') || <span className="text-red-800">Nobody yet</span>}</p>
           <p className="adm-label mt-3">Customer confirmation</p>
           <p>{sendCustomerConfirmation ? 'Sent when the customer gives an email address.' : 'Turned off.'}</p>
-          <p className="mt-3 text-xs text-stone">{isOwner ? <>Change these in <a className="underline" href="/admin/settings">Website settings</a>.</> : 'An owner can change these in Website settings.'}</p>
+          <p className="mt-3 text-xs text-stone">{canSettings ? <>Change these in <a className="underline" href="/admin/settings">Website settings</a>.</> : 'The owner or an admin can change these in Settings.'}</p>
         </section>
       </div>
 
@@ -95,7 +95,7 @@ export default function EmailCenter({ isOwner, recipients, adminNotificationEmai
             </select>
             <input className="adm-input w-56" type="search" placeholder="Address, subject or reference" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value, page: 1 })} aria-label="Search emails" />
             <span className="flex-1" />
-            <button type="button" className="adm-btn" disabled={!!busy} onClick={() => void processQueue()}><Play size={14} />{busy === 'process' ? 'Running…' : 'Run queue now'}</button>
+            {canManage && <button type="button" className="adm-btn" disabled={!!busy} onClick={() => void processQueue()}><Play size={14} />{busy === 'process' ? 'Running…' : 'Run queue now'}</button>}
           </div>
           {!data ? <Spinner /> : data.items.length === 0 ? <div className="adm-card"><Empty title="No emails here">Emails appear when inquiries arrive and when you send quotations, confirmations or receipts.</Empty></div> : (
             <div className="adm-card overflow-x-auto">
@@ -111,7 +111,7 @@ export default function EmailCenter({ isOwner, recipients, adminNotificationEmai
                       {m.status !== 'sent' && m.nextAttemptAt && !m.exhausted && <div className="text-xs text-stone">Next try {formatDate(m.nextAttemptAt)}</div>}</td>
                     <td>{m.attempts}/{m.maxAttempts}</td>
                     <td className="whitespace-nowrap">{formatDate(m.sentAt ?? m.createdAt)}</td>
-                    <td>{m.status !== 'sent' && m.status !== 'sending' && <button type="button" className="adm-btn" disabled={!!busy} onClick={() => void retry(m.id)}><RotateCw size={13} />Retry</button>}</td>
+                    <td>{canManage && m.status !== 'sent' && m.status !== 'sending' && <button type="button" className="adm-btn" disabled={!!busy} onClick={() => void retry(m.id)}><RotateCw size={13} />Retry</button>}</td>
                   </tr>
                 ))}</tbody>
               </table>

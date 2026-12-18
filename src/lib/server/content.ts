@@ -15,10 +15,18 @@ export const defaultSiteContent = {
     heading: 'Exceptional Catering for Your Special Occasions',
     subheading: 'From intimate gatherings to grand weddings, discover authentic Pakistani flavours and thoughtfully planned menus for your celebrations across Karachi.',
     priceNote: 'Packages starting from Rs. 650 per person',
-    image: img('hero-feast'),
-    imageAlt: 'A spread of Pakistani curries, meat dishes and sides on a brass tray',
+    image: img('hero-buffet'),
+    imageAlt: 'A long wedding buffet of chicken tikka, karahi, biryani and naan under chandeliers',
+    dishImage: '/images/stock/hero-dish-1200.webp',
+    dishImageAlt: 'A plate of Karachi-style chicken biryani with a lemon wedge and green chilli',
   },
   home: {
+    features: [
+      { title: 'Six set menus', text: 'Every package shows its price per guest and the full dish list.' },
+      { title: 'Build your own menu', text: 'Choose dishes course by course and we will price your menu.' },
+      { title: 'Mehndi to valima', text: 'Weddings, birthdays, office events and family dawats.' },
+      { title: 'Across Karachi', text: 'Marquees, banquet halls, homes and offices throughout the city.' },
+    ],
     packagesHeading: 'Menus priced per guest, with nothing hidden',
     packagesIntro: 'Six set menus, each with its full dish list, price per head and minimum booking. Change anything you like when you ask for a quote.',
     servicesHeading: 'Catering for every kind of celebration',
@@ -27,7 +35,7 @@ export const defaultSiteContent = {
     dishesIntro: 'A few of the dishes guests ask for most. Every one of them can go on your menu.',
     menuTeaserHeading: 'Your Event, Your Menu',
     menuTeaserText: 'Pick your starters, rice, curries, BBQ, breads and desserts dish by dish. We will price the menu you build and send you a quotation.',
-    menuTeaserImage: img('bbq-platter'),
+    menuTeaserImage: img('menu-spread'),
     whyHeading: 'Why families plan with us',
     whyItems: [
       { title: 'Customisable menus', text: 'Start from a package or build your own. Swap dishes and add extras when you ask for a quote.' },
@@ -41,32 +49,62 @@ export const defaultSiteContent = {
     reviewsHeading: 'What our customers say',
     ctaHeading: "Let's Plan Your Next Celebration",
     ctaText: 'Tell us the date, the guest count and the kind of event. We will come back with availability and a quotation.',
-    ctaImage: img('wedding-buffet'),
+    ctaImage: img('cta-buffet'),
   },
   about: {
     heading: 'About Zauq-e-Taqreeb',
     intro: 'Zauq-e-Taqreeb is a catering and event planning service based in Karachi.',
     body: 'Our name means a taste for celebration. We cook Pakistani food for weddings, valimas, birthdays, corporate events and family gatherings, and we help our customers plan the menu, the quantities and the service for their day.\n\nYou can choose one of our six set packages or build a menu dish by dish. Either way, you speak directly with our team, Abu Baker Zafar and Basit Khatri, who will confirm availability and send you a clear quotation.',
     image: img('food-preparation'),
-    imageAlt: 'A cook stirring a large steel pot in a traditional Karachi kitchen',
+    imageAlt: 'Karahis cooking over a long bed of charcoal in Karachi',
+    collage: [
+      { image: img('food-preparation', 1200), alt: 'Karahis cooking over a long bed of charcoal in Karachi' },
+      { image: img('dish-chicken-karahi', 1200), alt: 'Chicken karahi with green chillies and ginger over hot coals' },
+      { image: img('dish-chicken-turkish-kebab', 1200), alt: 'Chicken Turkish kebabs on skewers over a charcoal grill' },
+      { image: img('dish-beef-raseeli-biryani', 1200), alt: 'Beef raseeli biryani in a steel serving dish' },
+    ],
   },
   faqs: defaultFaqs.map(({ question, answer }) => ({ question, answer })),
   footer: {
     text: 'Catering and event planning for weddings, valimas, birthdays, corporate events and family gatherings across Karachi.',
   },
   seo: {
-    home: { title: 'Catering in Karachi | Wedding Catering Packages | Zauq-e-Taqreeb', description: 'Pakistani catering in Karachi for weddings, valimas, birthdays and corporate events. Packages from Rs. 650 per person, custom menus and quick quotes on WhatsApp.' },
-    packages: { title: 'Catering Packages in Karachi with Per Head Prices | Zauq-e-Taqreeb', description: 'Compare six catering packages from Rs. 650 to Rs. 1,400 per person, with full menus, minimum guests and an instant estimate for your guest count.' },
+    home: { title: 'Catering in Karachi for Weddings & Events | Zauq-e-Taqreeb', description: 'Pakistani catering in Karachi for weddings, valimas, birthdays and corporate events. Six packages from Rs. 650 per head, custom menus and quick quotes on WhatsApp.' },
+    packages: { title: 'Catering Packages in Karachi, Per Head Prices | Zauq-e-Taqreeb', description: 'Compare six catering packages from Rs. 650 to Rs. 1,400 per person, with full menus, minimum guests and an instant estimate for your guest count.' },
     customMenu: { title: 'Build a Custom Catering Menu | Zauq-e-Taqreeb Karachi', description: 'Choose your own starters, biryani, karahi, BBQ, breads and desserts, and request a catering quote for your event in Karachi.' },
-    services: { title: 'Wedding, Valima & Corporate Catering in Karachi | Zauq-e-Taqreeb', description: 'Wedding catering, valima catering, birthday party catering, corporate catering and event planning across Karachi.' },
-    gallery: { title: 'Gallery | Zauq-e-Taqreeb Catering Karachi', description: 'Photos from Zauq-e-Taqreeb catering events in Karachi.' },
-    about: { title: 'About Us | Zauq-e-Taqreeb Catering Karachi', description: 'Zauq-e-Taqreeb is a Pakistani catering and event planning service in Karachi. Your Vision, Our Expertise.' },
-    contact: { title: 'Contact & Get a Quote | Zauq-e-Taqreeb Catering Karachi', description: 'Request a catering quotation in Karachi. Call or WhatsApp Abu Baker Zafar (0323-8234457) or Basit Khatri (0323-3325612).' },
+    services: { title: 'Wedding & Valima Catering Services in Karachi | Zauq-e-Taqreeb', description: 'Wedding, valima, birthday, corporate and private catering across Karachi, plus event planning, with biryani, karahi, BBQ and full buffet service.' },
+    gallery: { title: 'Catering Photos and Videos | Zauq-e-Taqreeb Karachi', description: 'Photos and TikTok videos of Zauq-e-Taqreeb food and catering in Karachi: biryani, karahi, BBQ and buffet setups for weddings and events.' },
+    about: { title: 'About Us | Zauq-e-Taqreeb Catering Karachi', description: 'Zauq-e-Taqreeb is a Pakistani catering and event planning service in Karachi, run by Abu Baker Zafar and Basit Khatri. Your Vision, Our Expertise.' },
+    quote: { title: 'Get a Catering Quote in Karachi | Zauq-e-Taqreeb', description: 'Pick a catering package or build your own menu, add your guest count, and get a written quotation from Zauq-e-Taqreeb, usually the same day on WhatsApp.' },
+    contact: { title: 'Contact Us | Zauq-e-Taqreeb Catering Karachi', description: 'Contact Zauq-e-Taqreeb catering in Karachi. Call or WhatsApp Abu Baker Zafar (0323-8234457) or Basit Khatri (0323-3325612), or send a short message.' },
     privacy: { title: 'Privacy Policy | Zauq-e-Taqreeb', description: 'How Zauq-e-Taqreeb collects and uses the information you send with a catering inquiry.' },
   },
 };
 
 export type SiteContent = typeof defaultSiteContent;
+
+// Search titles and descriptions that earlier versions saved to the database. A saved value that still
+// matches one of these was never edited by the owner, so it is replaced with the current default.
+const legacySeo: Record<string, string[]> = {
+  'home.title': ['Catering in Karachi | Wedding Catering Packages | Zauq-e-Taqreeb'],
+  'home.description': ['Pakistani catering in Karachi for weddings, valimas, birthdays and corporate events. Packages from Rs. 650 per person, custom menus and quick quotes on WhatsApp.'],
+  'packages.title': ['Catering Packages in Karachi with Per Head Prices | Zauq-e-Taqreeb'],
+  'services.title': ['Wedding, Valima & Corporate Catering in Karachi | Zauq-e-Taqreeb'],
+  'services.description': ['Wedding catering, valima catering, birthday party catering, corporate catering and event planning across Karachi.'],
+  'gallery.title': ['Gallery | Zauq-e-Taqreeb Catering Karachi'],
+  'gallery.description': ['Photos from Zauq-e-Taqreeb catering events in Karachi.'],
+  'about.description': ['Zauq-e-Taqreeb is a Pakistani catering and event planning service in Karachi. Your Vision, Our Expertise.'],
+};
+
+export function upgradeSeo(content: SiteContent): SiteContent {
+  const seo = { ...content.seo } as Record<string, { title: string; description: string }>;
+  const defaults = defaultSiteContent.seo as Record<string, { title: string; description: string }>;
+  for (const [key, olds] of Object.entries(legacySeo)) {
+    const [page, field] = key.split('.') as [string, 'title' | 'description'];
+    if (seo[page] && olds.includes(seo[page][field])) seo[page] = { ...seo[page], [field]: defaults[page][field] };
+  }
+  return { ...content, seo: seo as SiteContent['seo'] };
+}
 
 export const defaultConfig = {
   email: {
@@ -76,6 +114,7 @@ export const defaultConfig = {
   },
   analytics: { ga4Id: '', metaPixelId: '' },
   site: { quickQuoteEnabled: true, maintenanceNote: '' },
+  search: { googleVerification: '', bingVerification: '' },
 };
 export type SiteConfig = typeof defaultConfig;
 
@@ -150,7 +189,7 @@ export async function getPublicData(opts: { preview?: boolean } = {}): Promise<P
       Testimonial.find({ published: true }).sort({ order: 1, createdAt: -1 }).lean(),
     ]);
     const data: PublicData = {
-      content: mergeDeep(defaultSiteContent, opts.preview ? site?.draft ?? site?.published : site?.published),
+      content: upgradeSeo(mergeDeep(defaultSiteContent, opts.preview ? site?.draft ?? site?.published : site?.published)),
       config: mergeDeep(defaultConfig, cfg?.published),
       packages: packages.map((p) => ({
         id: id(p), slug: p.slug, number: p.number ?? '', name: p.name, pricePerHead: p.pricePerHead, minGuests: p.minGuests ?? 200,

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { handler, json, readJson, requireAdmin, objectId } from '../../../../lib/server/api';
+import { handler, json, readJson, objectId, requirePermission } from '../../../../lib/server/api';
 import { Package } from '../../../../lib/server/models';
 import { assertFound } from '../../../../lib/server/admin';
 import { logActivity } from '../../../../lib/server/auth';
@@ -9,7 +9,7 @@ export const prerender = false;
 
 /** Copies a package as an unpublished draft. */
 export const POST: APIRoute = handler(async ({ request, locals }) => {
-  const s = requireAdmin(locals);
+  const s = requirePermission(locals, 'catalog.edit');
   const { id } = await readJson(request, z.object({ id: objectId }));
   const src = assertFound(await Package.findById(id).lean(), 'Package');
   let slug = `${src.slug}-copy`;

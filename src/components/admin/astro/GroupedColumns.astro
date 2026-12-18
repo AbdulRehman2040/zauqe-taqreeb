@@ -1,0 +1,36 @@
+---
+// Two series side by side per month, for money: what was booked and what came in.
+interface Point { label: string; a: number; b: number }
+interface Props { data: Point[]; caption: string; aName: string; bName: string; height?: number; valueLabel: (v: number) => string }
+const { data, caption, aName, bName, height = 200, valueLabel } = Astro.props;
+const max = Math.max(1, ...data.flatMap((d) => [d.a, d.b]));
+const w = 100 / Math.max(1, data.length);
+---
+<figure>
+  <figcaption class="sr-only">{caption}</figcaption>
+  <ul class="sr-only">{data.map((d) => <li>{d.label}: {aName} {valueLabel(d.a)}, {bName} {valueLabel(d.b)}</li>)}</ul>
+  <div class="mb-3 flex flex-wrap gap-4 text-xs text-stone" aria-hidden="true">
+    <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-[#1c1a17]"></span>{aName}</span>
+    <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-[#d4a12a]"></span>{bName}</span>
+  </div>
+  <div class="flex gap-2" aria-hidden="true">
+    <div class="flex flex-col justify-between pb-6 text-right text-[0.64rem] text-stone tnum" style={`height:${height}px`}>
+      <span>{valueLabel(max)}</span><span>{valueLabel(max / 2)}</span><span>0</span>
+    </div>
+    <div class="relative min-w-0 flex-1">
+      <div class="absolute inset-x-0 top-0 border-t border-dashed border-[#ece6da]"></div>
+      <div class="absolute inset-x-0 border-t border-dashed border-[#ece6da]" style={`top:${(height - 24) / 2}px`}></div>
+      <div class="relative flex items-end" style={`height:${height - 24}px`}>
+        {data.map((d) => (
+          <div class="flex h-full items-end justify-center gap-[2px] px-[2px] sm:gap-[3px] sm:px-1" style={`width:${w}%`} title={`${d.label}: ${aName} ${valueLabel(d.a)}, ${bName} ${valueLabel(d.b)}`}>
+            <div class="w-1/2 max-w-4 rounded-t-sm bg-[#1c1a17]" style={`height:${(d.a / max) * 100}%; min-height:${d.a ? 2 : 0}px`}></div>
+            <div class="w-1/2 max-w-4 rounded-t-sm bg-[#d4a12a]" style={`height:${(d.b / max) * 100}%; min-height:${d.b ? 2 : 0}px`}></div>
+          </div>
+        ))}
+      </div>
+      <div class="flex border-t border-[#ddd5c4] pt-1.5 text-[0.62rem] text-stone">
+        {data.map((d, i) => <span class="truncate text-center" style={`width:${w}%`}>{i % 2 === 0 || data.length <= 8 ? d.label : ''}</span>)}
+      </div>
+    </div>
+  </div>
+</figure>

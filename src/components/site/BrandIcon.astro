@@ -1,5 +1,5 @@
 ---
-interface Props { name: 'whatsapp' | 'instagram' | 'facebook' | 'tiktok'; class?: string; size?: number }
+interface Props { name: 'whatsapp' | 'instagram' | 'facebook' | 'tiktok' | 'telegram'; class?: string; size?: number }
 const { name, class: cls = '', size = 20 } = Astro.props;
 ---
 {name === 'whatsapp' && (
@@ -13,4 +13,7 @@ const { name, class: cls = '', size = 20 } = Astro.props;
 )}
 {name === 'tiktok' && (
   <svg class={cls} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5 2.6 2.6 0 0 1-2.6-2.6 2.6 2.6 0 0 1 3.36-2.48V9.66a5.68 5.68 0 0 0-6.45 5.64 5.67 5.67 0 0 0 5.69 5.7 5.68 5.68 0 0 0 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.25-1.48"/></svg>
+)}
+{name === 'telegram' && (
+  <svg class={cls} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.94 4.3 18.7 19.6c-.24 1.07-.88 1.34-1.78.83l-4.92-3.63-2.37 2.29c-.26.26-.48.48-.99.48l.35-5.02 9.13-8.25c.4-.35-.09-.55-.61-.2L6.2 13.2l-4.86-1.52c-1.06-.33-1.08-1.06.22-1.57L20.55 2.8c.88-.32 1.65.2 1.39 1.5"/></svg>
 )}

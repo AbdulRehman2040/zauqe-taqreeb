@@ -5,115 +5,183 @@ import PackageCard from '../components/site/PackageCard.astro';
 import CtaBand from '../components/site/CtaBand.astro';
 import FaqList from '../components/site/FaqList.astro';
 import BrandIcon from '../components/site/BrandIcon.astro';
+import TikTokFeed from '../components/site/TikTokFeed.astro';
 import QuickQuote from '../components/islands/QuickQuote.tsx';
-import { ArrowRight } from '@lucide/astro';
+import { PhoneCall, ShieldCheck, ArrowRight, Phone, ScrollText, UtensilsCrossed, Sparkles, MapPin, ListChecks, BadgeCheck, Soup, MessageCircle, HandPlatter, CalendarCheck, Star } from '@lucide/astro';
 import { loadPage } from '../lib/server/page';
-import { eventTypes } from '../data/business';
-import { whatsappUrl, buildWhatsAppMessage } from '../lib/shared/whatsapp';
+import { eventTypes, contactPhoto } from '../data/business';
+import { whatsappUrl, telUrl, buildWhatsAppMessage } from '../lib/shared/whatsapp';
 import { optimizedUrl } from '../lib/shared/images';
+import { formatPKR } from '../lib/shared/format';
 
 const data = await loadPage(Astro);
 const { content: c, packages, services, dishes, gallery, testimonials } = data;
 const b = c.business;
-const featured = (packages.filter((p) => p.featured).length ? packages.filter((p) => p.featured) : packages).slice(0, 3);
 const signature = dishes.filter((d) => d.featured).slice(0, 8);
 const minPrice = packages.length ? Math.min(...packages.map((p) => p.pricePerHead)) : 650;
+const maxGuests = packages.length ? Math.min(...packages.map((p) => p.minGuests)) : 200;
+const waHref = whatsappUrl(b.contacts[0].whatsapp, buildWhatsAppMessage({}, b.name));
+const featureIcons = [ScrollText, UtensilsCrossed, Sparkles, MapPin];
+const whyIcons = [ListChecks, BadgeCheck, Soup, MapPin, MessageCircle, HandPlatter, CalendarCheck, Sparkles];
+const whyCols = ['', 'lg:grid-cols-1', 'lg:grid-cols-2', 'lg:grid-cols-3', 'lg:grid-cols-4', 'lg:grid-cols-5', 'lg:grid-cols-3', 'lg:grid-cols-4', 'lg:grid-cols-4'][Math.min(c.home.whyItems.length, 8)];
+const collage = c.about.collage.filter((x) => x.image).slice(0, 4);
+const aboutFirst = c.about.body.split(/\n\s*\n/)[0] ?? '';
+const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: c.faqs.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })) };
 const offersLd = {
   '@context': 'https://schema.org', '@type': 'ItemList', name: `${b.name} catering packages`,
   itemListElement: packages.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `${Astro.site?.origin ?? ''}/packages/${p.slug}`, name: `${p.name} package` })),
 };
+const hw = c.hero.heading.trim().split(/\s+/);
+const headA = hw.length > 3 ? hw.slice(0, -2).join(' ') : '';
+const headB = hw.length > 3 ? hw.slice(-2).join(' ') : hw.join(' ');
+const shareImage = /hero-buffet/.test(c.hero.image) ? '/og/home.jpg' : /-1600\.webp$/.test(c.hero.image) ? c.hero.image.replace('-1600.webp', '-1200.jpg') : c.hero.image;
 ---
-<BaseLayout data={data} title={c.seo.home.title} description={c.seo.home.description} path="/" image={c.hero.image.replace('-1600.webp', '-1200.jpg')} imageAlt={c.hero.imageAlt} jsonLd={[faqLd, offersLd]}>
-  <!-- Hero -->
-  <section class="relative overflow-hidden bg-ink text-ivory on-dark">
-    <Img src={c.hero.image} alt={c.hero.imageAlt} eager fetchpriority="high" sizes="100vw" width={1600} height={827} class="absolute inset-0 h-full w-full object-cover" />
-    <div class="absolute inset-0 bg-[linear-gradient(90deg,rgba(11,11,11,.94)_0%,rgba(11,11,11,.82)_42%,rgba(11,11,11,.35)_100%)]" aria-hidden="true"></div>
-    <div class="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-ink to-transparent" aria-hidden="true"></div>
-    <div class="container-x relative grid items-center gap-12 pb-16 pt-14 sm:pt-20 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16 lg:pb-28 lg:pt-28">
-      <div>
-        <p class="eyebrow">{c.hero.eyebrow}</p>
-        <h1 class="mt-5 font-display text-[2.85rem] font-medium leading-[0.98] sm:text-[4.3rem] lg:text-[5rem]">{c.hero.heading}</h1>
-        <p class="mt-6 max-w-xl text-[1.06rem] leading-relaxed text-ivory/75 sm:text-lg">{c.hero.subheading}</p>
-        <p class="mt-7 inline-flex items-center gap-3 border-y border-gold/40 py-2.5 font-display text-[1.35rem] italic text-gold-soft">
-          {c.hero.priceNote}
+<BaseLayout data={data} title={c.seo.home.title} description={c.seo.home.description} path="/" image={shareImage} imageAlt={c.hero.imageAlt} jsonLd={[faqLd, offersLd]}>
+  <!-- Hero: the client's wedding buffet photo full width, with the copy over its dark left side (stacked on phones) -->
+  <section class="on-dark relative isolate overflow-hidden bg-charcoal text-ivory">
+    <div class="relative h-[300px] sm:h-[440px] lg:absolute lg:inset-0 lg:h-auto">
+      {c.hero.image && <Img src={c.hero.image} alt={c.hero.imageAlt} eager fetchpriority="high" sizes="100vw" width={1600} height={900} class="h-full w-full object-cover object-[74%_center] lg:object-center" />}
+      <div class="absolute inset-0 bg-gradient-to-b from-charcoal/40 via-transparent to-charcoal lg:hidden" aria-hidden="true"></div>
+      <div class="absolute inset-0 hidden bg-[linear-gradient(90deg,#0b0a08_0%,rgba(11,10,8,.96)_28%,rgba(11,10,8,.62)_50%,rgba(11,10,8,.12)_70%,rgba(11,10,8,0)_100%)] lg:block" aria-hidden="true"></div>
+      <div class="absolute inset-x-0 bottom-0 hidden h-48 bg-gradient-to-t from-charcoal to-transparent lg:block" aria-hidden="true"></div>
+    </div>
+
+    <div class="container-x relative -mt-20 pb-32 sm:-mt-28 lg:mt-0 lg:flex lg:min-h-[min(760px,calc(100svh-110px))] lg:items-center lg:pb-36 lg:pt-14">
+      <div class="max-w-[640px]">
+        <p class="font-urdu inline-block text-[1.55rem] leading-[1.9] text-gold-soft sm:text-[1.8rem]" lang="ur" dir="rtl">ذوقِ تقریب</p>
+        <p class="eyebrow mt-3 block">{c.hero.eyebrow}</p>
+        <h1 class="mt-5 font-display text-[2.3rem] font-bold leading-[1.08] sm:text-[3.3rem] lg:text-[3.7rem]">
+          {headA && <>{headA} </>}<span class="text-gold-grad">{headB}</span>
+        </h1>
+        <span class="gold-hairline mt-7 block max-w-[420px]" aria-hidden="true"></span>
+        <p class="mt-6 max-w-xl text-[1.04rem] leading-relaxed text-ivory/80 sm:text-lg">{c.hero.subheading}</p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <a href="/quote" class="btn-gold min-h-14 text-base sm:min-w-48">Get a Quote <ArrowRight size={18} aria-hidden="true" /></a>
+          <a href={waHref} data-wa-dynamic target="_blank" rel="noopener" data-track="whatsapp_click" data-target="hero" class="btn-wa min-h-14 text-base sm:min-w-48"><BrandIcon name="whatsapp" size={19} />WhatsApp us</a>
+        </div>
+        <p class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ivory/75">
+          <a href={telUrl(b.contacts[0].phone)} data-track="phone_click" data-target="hero" class="inline-flex items-center gap-2 hover:text-gold-soft"><Phone size={15} class="text-gold" aria-hidden="true" />Call <span class="tnum">{b.contacts[0].phone}</span></a>
+          <a href="/packages" class="font-semibold text-gold-soft underline decoration-gold/50 underline-offset-[6px] hover:text-gold">See all packages</a>
         </p>
-        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-          <a href="/packages" class="btn-gold sm:min-w-48">View Packages <ArrowRight size={17} aria-hidden="true" /></a>
-          <a href={whatsappUrl(b.contacts[0].whatsapp, buildWhatsAppMessage({}, b.name))} data-wa-dynamic target="_blank" rel="noopener" data-track="whatsapp_click" data-target="hero" class="btn-outline-light sm:min-w-48"><BrandIcon name="whatsapp" size={18} />Chat on WhatsApp</a>
-        </div>
-      </div>
-      <div id="quick-quote" class="scroll-mt-24 border border-white/12 bg-[#121110]/88 p-6 shadow-[0_30px_60px_-30px_rgba(0,0,0,.8)] backdrop-blur-sm sm:p-8">
-        <p class="eyebrow">Quick quote</p>
-        <h2 class="mt-2 font-display text-[2rem] leading-tight">Find the right package for your guest count</h2>
-        <p class="mb-6 mt-2 text-sm text-ivory/60">Packages start at Rs. {minPrice.toLocaleString('en-PK')} per person. Your details stay on this device until you send an inquiry.</p>
-        <QuickQuote client:visible eventTypes={eventTypes} tone="dark" />
+        <dl class="mt-9 grid max-w-[560px] grid-cols-3 divide-x divide-gold/25 border-y border-gold/25 py-4 text-center sm:text-left">
+          <div class="px-2 sm:pl-0 sm:pr-5"><dt class="text-[10px] font-bold uppercase tracking-[0.18em] text-ivory/60">From</dt><dd class="tnum mt-1 font-display text-lg font-bold text-gold-soft sm:text-2xl">{formatPKR(minPrice)}</dd><dd class="text-[11px] text-ivory/60">per guest</dd></div>
+          <div class="px-2 sm:px-5"><dt class="text-[10px] font-bold uppercase tracking-[0.18em] text-ivory/60">Set menus</dt><dd class="tnum mt-1 font-display text-lg font-bold text-gold-soft sm:text-2xl">{packages.length || 6}</dd><dd class="text-[11px] text-ivory/60">or build your own</dd></div>
+          <div class="px-2 sm:px-5"><dt class="text-[10px] font-bold uppercase tracking-[0.18em] text-ivory/60">Events</dt><dd class="mt-1 font-display text-lg font-bold text-gold-soft sm:text-2xl">{b.city}</dd><dd class="text-[11px] text-ivory/60">all areas</dd></div>
+        </dl>
       </div>
     </div>
   </section>
 
-  <!-- Featured packages -->
-  <section class="section" aria-labelledby="pk-h">
-    <div class="container-x">
-      <div class="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
-        <div class="max-w-2xl reveal">
-          <p class="eyebrow">Catering packages</p>
-          <h2 id="pk-h" class="h-section mt-3">{c.home.packagesHeading}</h2>
-          <p class="lede mt-4">{c.home.packagesIntro}</p>
-        </div>
-        <a href="/packages" class="link-gold inline-flex items-center gap-2 font-semibold text-ink">Compare all {packages.length} packages <ArrowRight size={17} aria-hidden="true" /></a>
+  <!-- Four small feature cards over the hero edge -->
+  {c.home.features.length > 0 && (
+    <section aria-label="What we offer" class="relative z-10 -mt-20 sm:-mt-24">
+      <div class="container-x">
+        <ul class="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+          {c.home.features.map((f, i) => {
+            const Icon = featureIcons[i % featureIcons.length];
+            return (
+              <li class="card-soft reveal flex flex-col gap-3 p-4 sm:p-6">
+                <span class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-onyx text-gold-soft sm:h-12 sm:w-12"><Icon size={22} aria-hidden="true" /></span>
+                <h2 class="font-display text-[1.02rem] font-bold leading-snug text-ink sm:text-[1.15rem]">{f.title}</h2>
+                <p class="text-[0.86rem] leading-relaxed text-stone sm:text-sm">{f.text}</p>
+              </li>
+            );
+          })}
+        </ul>
       </div>
-      <div class="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {featured.map((p) => <div class="reveal"><PackageCard pkg={p} business={b} /></div>)}
+    </section>
+  )}
+
+  <!-- About with a rounded photo collage -->
+  <section class="section" aria-labelledby="ab-h">
+    <div class="container-x grid items-center gap-14 lg:grid-cols-2 lg:gap-20">
+      {collage.length > 0 && (
+        <div class="reveal relative grid grid-cols-2 gap-3 sm:gap-4">
+          {collage.map((p, i) => (
+            <div class:list={['ring-photo img-zoom', i === 0 && 'aspect-[4/5]', i === 1 && 'mt-10 aspect-[4/5]', i === 2 && '-mt-10 aspect-[4/5]', i === 3 && 'aspect-[4/5]']}>
+              <Img src={p.image} alt={p.alt} sizes="(min-width:1024px) 300px, 50vw" width={600} height={750} class="h-full w-full object-cover" />
+            </div>
+          ))}
+          <div class="absolute left-1/2 top-1/2 flex h-28 w-28 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-4 border-ivory bg-charcoal text-center shadow-xl sm:h-32 sm:w-32" aria-hidden="true">
+            <img src="/brand/emblem-gold-240.webp" alt="" width="80" height="55" loading="lazy" class="w-16 sm:w-20" />
+          </div>
+        </div>
+      )}
+      <div class="reveal">
+        <p class="eyebrow">About us</p>
+        <h2 id="ab-h" class="h-section mt-3">{c.about.heading}</h2>
+        <p class="font-accent mt-4 text-2xl italic text-onyx">{b.tagline}</p>
+        <p class="lede mt-5">{c.about.intro}</p>
+        {aboutFirst && <p class="mt-4 leading-relaxed text-stone">{aboutFirst}</p>}
+        <div class="mt-8 flex flex-wrap items-center gap-4">
+          <a href="/about" class="btn-onyx">Our story <ArrowRight size={17} aria-hidden="true" /></a>
+          <a href="/gallery" class="font-bold text-ink link-gold">See our gallery</a>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- Services -->
-  <section class="section bg-sand/60" aria-labelledby="sv-h">
-    <div class="container-x">
-      <div class="max-w-2xl reveal">
-        <p class="eyebrow">What we cater</p>
-        <h2 id="sv-h" class="h-section mt-3">{c.home.servicesHeading}</h2>
-        <p class="lede mt-4">{c.home.servicesIntro}</p>
+  <!-- Gold-on-onyx band: why customers choose us -->
+  <section class="noir on-dark relative text-ivory" aria-labelledby="wy-h">
+    <div class="container-x py-16 sm:py-20">
+      <div class="mx-auto max-w-2xl text-center reveal">
+        <p class="eyebrow eyebrow-center justify-center">Why {b.name}</p>
+        <h2 id="wy-h" class="h-section mt-3">{c.home.whyHeading}</h2>
       </div>
-      <ul class="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-        {services.map((s, i) => (
-          <li class="reveal">
-            <a href={`/services#${s.slug}`} class="group block">
-              <div class="img-zoom aspect-[4/3] overflow-hidden bg-sand">
-                <Img src={s.image} alt="" sizes="(min-width:1024px) 400px, (min-width:640px) 50vw, 100vw" width={640} height={480} class="h-full w-full object-cover" />
-              </div>
-              <div class="mt-5 flex items-baseline gap-3">
-                <span class="tnum font-display text-lg text-gold-deep">{String(i + 1).padStart(2, '0')}</span>
-                <h3 class="font-display text-[1.65rem] font-medium leading-tight text-ink group-hover:text-gold-deep">{s.title}</h3>
-              </div>
-              <p class="mt-2 leading-relaxed text-stone">{s.summary}</p>
-            </a>
-          </li>
-        ))}
+      <ul class:list={['mt-12 grid gap-4 sm:grid-cols-2', whyCols]}>
+        {c.home.whyItems.map((w, i) => {
+          const Icon = whyIcons[i % whyIcons.length];
+          return (
+            <li class="reveal rounded-[22px] border border-gold/20 bg-white/[0.04] p-6 text-center">
+              <span class="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-gold text-ink"><Icon size={24} aria-hidden="true" /></span>
+              <h3 class="mt-4 font-display text-lg font-bold leading-snug text-gold-soft">{w.title}</h3>
+              <p class="mt-2 text-sm leading-relaxed text-ivory/75">{w.text}</p>
+            </li>
+          );
+        })}
       </ul>
     </div>
   </section>
 
-  <!-- Signature dishes -->
+  <!-- Packages -->
+  <section class="section" aria-labelledby="pk-h">
+    <div class="container-x">
+      <div class="mx-auto max-w-2xl text-center reveal">
+        <p class="eyebrow eyebrow-center justify-center">Catering packages</p>
+        <h2 id="pk-h" class="h-section mt-3">{c.home.packagesHeading}</h2>
+        <p class="lede mt-4">{c.home.packagesIntro}</p>
+      </div>
+      <div class="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {packages.map((p) => <div class="reveal"><PackageCard pkg={p} business={b} /></div>)}
+      </div>
+      <div class="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <a href="/packages" class="btn-onyx">Compare all packages <ArrowRight size={17} aria-hidden="true" /></a>
+        <a href="/custom-menu" class="btn-outline">Build a custom menu</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Signature dishes on round plates -->
   {signature.length > 0 && (
-    <section class="section marble on-dark text-ivory" aria-labelledby="sd-h">
-      <div class="container-x grid gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
-        <div class="reveal lg:sticky lg:top-28 lg:self-start">
-          <p class="eyebrow">Signature dishes</p>
-          <h2 id="sd-h" class="h-section mt-3">{c.home.dishesHeading}</h2>
-          <p class="lede mt-4">{c.home.dishesIntro}</p>
-          <a href="/custom-menu" class="btn-gold mt-8">Add them to your menu</a>
+    <section class="section bg-sand/70" aria-labelledby="sd-h">
+      <div class="container-x">
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div class="max-w-2xl reveal">
+            <p class="eyebrow">Signature dishes</p>
+            <h2 id="sd-h" class="h-section mt-3">{c.home.dishesHeading}</h2>
+            <p class="lede mt-4">{c.home.dishesIntro}</p>
+          </div>
+          <a href="/custom-menu" class="btn-gold self-start lg:self-auto">Add them to your menu</a>
         </div>
-        <ul class="divide-y divide-white/10 border-y border-white/10">
+        <ul class="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 md:grid-cols-4">
           {signature.map((d) => (
-            <li class="reveal flex items-center gap-5 py-5">
-              <img src={optimizedUrl(d.image, 240)} alt="" width="112" height="84" loading="lazy" class="h-[84px] w-28 shrink-0 object-cover" />
-              <div>
-                <h3 class="font-display text-[1.6rem] leading-tight text-ivory">{d.name}</h3>
-                <p class="mt-1 text-sm leading-relaxed text-ivory/60">{d.description}</p>
+            <li class="reveal group text-center">
+              <div class="relative mx-auto aspect-square w-[84%] rounded-full bg-white p-2 shadow-[0_24px_40px_-24px_rgba(13,12,10,.7)] ring-1 ring-line">
+                <img src={optimizedUrl(d.image, 400)} alt="" width="320" height="320" loading="lazy" class="h-full w-full rounded-full object-cover transition duration-700 group-hover:rotate-6" />
               </div>
+              <h3 class="mt-5 font-display text-[1.02rem] font-bold leading-snug text-ink sm:text-lg">{d.name}</h3>
+              <p class="mx-auto mt-1.5 max-w-[17rem] text-[0.84rem] leading-relaxed text-stone sm:text-sm">{d.description}</p>
             </li>
           ))}
         </ul>
@@ -121,29 +189,124 @@ const offersLd = {
     </section>
   )}
 
+  <!-- Occasions -->
+  <section class="section" aria-labelledby="sv-h">
+    <div class="container-x">
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div class="max-w-2xl reveal">
+          <p class="eyebrow">Occasions we cater</p>
+          <h2 id="sv-h" class="h-section mt-3">{c.home.servicesHeading}</h2>
+          <p class="lede mt-4">{c.home.servicesIntro}</p>
+        </div>
+        <a href="/services" class="inline-flex items-center gap-2 font-bold text-ink link-gold">All services <ArrowRight size={17} aria-hidden="true" /></a>
+      </div>
+      <ul class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+        {services.map((s, i) => (
+          <li class="reveal">
+            <a href={`/services/${s.slug}`} class="svc-card group">
+              <span class="svc-media">
+                <Img src={s.image} alt={s.title} sizes="(min-width:1024px) 380px, (min-width:640px) 46vw, 92vw" width={640} height={480} class="h-full w-full object-cover" />
+                <span class="tnum absolute left-3 top-3 rounded-full bg-black/70 px-2.5 py-1 font-display text-[0.8rem] font-bold tracking-wider text-gold-soft backdrop-blur">{String(i + 1).padStart(2, '0')}</span>
+              </span>
+              <span class="flex flex-1 flex-col px-3 pb-3 pt-5 sm:px-4">
+                <span class="svc-title font-display text-[1.3rem] font-bold leading-tight text-ivory transition-colors duration-300">{s.title}</span>
+                <span class="svc-rule mt-3" aria-hidden="true"></span>
+                <span class="mt-3 line-clamp-2 text-[0.93rem] leading-relaxed text-ivory/70">{s.summary}</span>
+                <span class="mt-auto flex items-center justify-between pt-6">
+                  <span class="text-sm font-bold tracking-wide text-gold-soft">Plan this event</span>
+                  <span class="svc-go" aria-hidden="true"><ArrowRight size={17} /></span>
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Quick quote quiz: saves the lead after step 1 -->
+  {data.config.site.quickQuoteEnabled !== false && (
+  <section id="quick-quote" class="section-tight scroll-mt-24" aria-labelledby="qq-h">
+    <div class="container-x">
+      <div class="noir on-dark relative isolate overflow-hidden rounded-[32px] text-ivory shadow-[0_50px_90px_-50px_rgba(13,12,10,.9)] ring-1 ring-gold/25">
+        <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+          <Img src={c.home.ctaImage} alt="" sizes="60vw" class="h-full w-full object-cover opacity-[0.16]" />
+          <div class="absolute inset-0 bg-gradient-to-br from-onyx via-onyx/90 to-onyx/70"></div>
+          <div class="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-gold/20 blur-3xl"></div>
+        </div>
+        <div class="grid gap-8 p-6 sm:p-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 lg:p-14">
+          <div class="flex flex-col">
+            <p class="eyebrow !text-gold-soft">Free quote in 60 seconds</p>
+            <h2 id="qq-h" class="mt-3 font-display text-[2.15rem] leading-[1.08] text-ivory sm:text-5xl">Get your catering quote <span class="text-gold-grad">in three quick steps</span></h2>
+            <p class="mt-4 max-w-md text-[1.02rem] text-ivory/75">Tell us who to call, your event and the menu you like. Our team calls you back within 2 to 3 hours with prices for your date.</p>
+            <ul class="mt-7 hidden space-y-3.5 lg:block">
+              {[
+                [PhoneCall, 'Call back within 2 to 3 hours', 'From Abu Baker or Basit, not a call centre.'],
+                [BadgeCheck, `Packages from ${formatPKR(minPrice)} per guest`, `${packages.length || 6} set menus, or a menu you build, for ${maxGuests} guests or more.`],
+                [ShieldCheck, 'No payment to ask for a quote', 'Your date is only booked once you confirm.'],
+              ].map(([Icon, t, d]) => (
+                <li class="flex gap-3.5">
+                  <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gold/15 text-gold-soft ring-1 ring-gold/30"><Icon size={20} aria-hidden="true" /></span>
+                  <span><span class="block font-semibold text-ivory">{t}</span><span class="text-sm text-ivory/60">{d}</span></span>
+                </li>
+              ))}
+            </ul>
+            <div class="mt-auto hidden items-center gap-3 pt-8 lg:flex">
+              <span class="flex -space-x-3">
+                {b.contacts.slice(0, 2).map((p) => contactPhoto(p) && (
+                  <img src={contactPhoto(p).replace(/-800\.webp$/, '-400.webp')} alt="" width="48" height="60" loading="lazy" class="h-12 w-12 rounded-full object-cover object-top ring-2 ring-onyx" />
+                ))}
+              </span>
+              <span class="text-sm text-ivory/70">You speak directly with {b.contacts.map((p) => p.name.split(/\s+/)[0]).join(' and ')}.</span>
+            </div>
+          </div>
+          <div class="rounded-[26px] border border-gold/25 bg-onyx/70 p-5 shadow-[0_30px_60px_-30px_rgba(0,0,0,.8)] backdrop-blur-sm sm:p-8">
+            <QuickQuote client:visible eventTypes={eventTypes} packages={packages.map((p) => ({ slug: p.slug, name: p.name, pricePerHead: p.pricePerHead, minGuests: p.minGuests, highlights: p.highlights }))} />
+          </div>
+          <ul class="grid gap-2.5 text-sm text-ivory/75 lg:hidden">
+            <li class="flex items-center gap-2.5"><PhoneCall size={16} class="text-gold-soft" aria-hidden="true" />Call back within 2 to 3 hours</li>
+            <li class="flex items-center gap-2.5"><BadgeCheck size={16} class="text-gold-soft" aria-hidden="true" />Packages from {formatPKR(minPrice)} per guest</li>
+            <li class="flex items-center gap-2.5"><ShieldCheck size={16} class="text-gold-soft" aria-hidden="true" />No payment to ask for a quote</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+  )}
+
   <!-- Custom menu teaser -->
   <section class="section" aria-labelledby="cm-h">
     <div class="container-x grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
-      <div class="img-zoom reveal relative aspect-[5/4] overflow-hidden bg-sand lg:order-2">
-        <Img src={c.home.menuTeaserImage} alt="Grilled kebabs and tikka for a custom catering menu" sizes="(min-width:1024px) 50vw, 100vw" width={1200} height={960} class="h-full w-full object-cover" />
+      <div class="reveal relative lg:order-2">
+        <div class="absolute -inset-3 rounded-[36px] border border-gold/40" aria-hidden="true"></div>
+        <div class="ring-photo img-zoom relative aspect-[5/4]">
+          <Img src={c.home.menuTeaserImage} alt="A spread of Pakistani dishes for a custom catering menu" sizes="(min-width:1024px) 50vw, 100vw" width={1200} height={960} class="h-full w-full object-cover" />
+        </div>
       </div>
       <div class="reveal">
         <p class="eyebrow">Custom menu</p>
         <h2 id="cm-h" class="h-section mt-3">{c.home.menuTeaserHeading}</h2>
         <p class="lede mt-5">{c.home.menuTeaserText}</p>
-        <ol class="mt-8 space-y-4">
-          {['Choose dishes from nine courses', 'Add your date and guest count', 'Send it to us for a quotation'].map((t, i) => (
-            <li class="flex items-center gap-4"><span class="tnum inline-flex h-9 w-9 items-center justify-center border border-gold text-sm font-semibold text-gold-deep">{i + 1}</span><span class="text-umber">{t}</span></li>
-          ))}
-        </ol>
-        <a href="/custom-menu" class="btn-ink mt-9">Build Your Menu <ArrowRight size={17} aria-hidden="true" /></a>
+        <ul class="mt-7 flex flex-wrap gap-2">
+          {['Starters', 'Biryani & pulao', 'Karahi & qorma', 'BBQ', 'Naan & roti', 'Desserts', 'Chai'].map((t) => <li class="rounded-full border border-line bg-white px-3.5 py-1.5 text-sm font-semibold text-umber">{t}</li>)}
+        </ul>
+        <a href="/custom-menu" class="btn-gold mt-9">Build Your Menu <ArrowRight size={17} aria-hidden="true" /></a>
       </div>
     </div>
   </section>
 
+  <!-- TikTok: how the food is cooked and served -->
+  {/tiktok\.com\/@/.test(b.social.tiktok ?? '') && (
+    <section class="section-tight" aria-labelledby="tt-h">
+      <div class="container-x">
+        <TikTokFeed url={b.social.tiktok} headingId="tt-h" eyebrow="Watch us cook" />
+      </div>
+    </section>
+  )}
+
   <!-- Real event gallery (shown only once real photos are added in the admin panel) -->
   {gallery.length > 0 && (
-    <section class="section bg-sand/60" aria-labelledby="gl-h">
+    <section class="section bg-sand/70" aria-labelledby="gl-h">
       <div class="container-x">
         <div class="flex flex-wrap items-end justify-between gap-6">
           <div class="max-w-2xl reveal">
@@ -151,11 +314,11 @@ const offersLd = {
             <h2 id="gl-h" class="h-section mt-3">{c.home.galleryHeading}</h2>
             <p class="lede mt-4">{c.home.galleryIntro}</p>
           </div>
-          <a href="/gallery" class="link-gold font-semibold text-ink">See the full gallery</a>
+          <a href="/gallery" class="font-bold text-ink link-gold">See the full gallery</a>
         </div>
         <ul class="mt-10 grid grid-cols-2 gap-3 md:grid-cols-4">
           {gallery.slice(0, 8).map((g, i) => (
-            <li class:list={['overflow-hidden bg-sand', i === 0 && 'col-span-2 row-span-2']}>
+            <li class:list={['overflow-hidden rounded-[20px] bg-sand', i === 0 && 'col-span-2 row-span-2']}>
               <img src={optimizedUrl(g.url, i === 0 ? 1000 : 600)} alt={g.alt} loading="lazy" width="600" height="600" class="aspect-square h-full w-full object-cover" />
             </li>
           ))}
@@ -164,37 +327,20 @@ const offersLd = {
     </section>
   )}
 
-  <!-- Why choose us -->
-  <section class="section" aria-labelledby="wy-h">
-    <div class="container-x grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-      <div class="reveal">
-        <p class="eyebrow">Why Zauq-e-Taqreeb</p>
-        <h2 id="wy-h" class="h-section mt-3">{c.home.whyHeading}</h2>
-        <p class="mt-6 font-display text-2xl italic text-gold-deep">{b.tagline}</p>
-      </div>
-      <ol class="grid gap-x-10 gap-y-9 sm:grid-cols-2">
-        {c.home.whyItems.map((w, i) => (
-          <li class="reveal border-t border-line pt-5">
-            <span class="tnum font-display text-lg text-gold-deep">{String(i + 1).padStart(2, '0')}</span>
-            <h3 class="mt-1 font-display text-[1.55rem] text-ink">{w.title}</h3>
-            <p class="mt-2 leading-relaxed text-stone">{w.text}</p>
-          </li>
-        ))}
-      </ol>
-    </div>
-  </section>
-
   <!-- Reviews (only real, published reviews) -->
   {testimonials.length > 0 && (
-    <section class="section bg-sand/60" aria-labelledby="rv-h">
+    <section class="section noir on-dark text-ivory" aria-labelledby="rv-h">
       <div class="container-x">
-        <p class="eyebrow">Reviews</p>
-        <h2 id="rv-h" class="h-section mt-3">{c.home.reviewsHeading}</h2>
-        <ul class="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div class="mx-auto max-w-2xl text-center">
+          <p class="eyebrow eyebrow-center justify-center">Reviews</p>
+          <h2 id="rv-h" class="h-section mt-3">{c.home.reviewsHeading}</h2>
+        </div>
+        <ul class="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {testimonials.slice(0, 6).map((t) => (
-            <li class="flex flex-col border border-line bg-white p-7">
-              <p class="font-display text-[1.35rem] leading-snug text-ink">“{t.text}”</p>
-              <p class="mt-auto pt-6 text-sm font-semibold text-ink">{t.name}{t.eventType && <span class="font-normal text-stone"> · {t.eventType}</span>}</p>
+            <li class="flex flex-col rounded-[24px] border border-gold/20 bg-white/[0.05] p-7">
+              {t.rating ? <p class="flex gap-1 text-gold" aria-label={`${t.rating} out of 5`}>{Array.from({ length: t.rating }).map(() => <Star size={16} fill="currentColor" aria-hidden="true" />)}</p> : null}
+              <p class="font-accent mt-4 text-[1.35rem] italic leading-snug text-ivory">“{t.text}”</p>
+              <p class="mt-auto pt-6 text-sm font-bold text-gold-soft">{t.name}{t.eventType && <span class="font-normal text-ivory/60"> · {t.eventType}</span>}</p>
             </li>
           ))}
         </ul>
@@ -202,14 +348,55 @@ const offersLd = {
     </section>
   )}
 
+  <!-- The team you speak to -->
+  <section class="section" aria-labelledby="tm-h">
+    <div class="container-x">
+      <div class="mx-auto max-w-2xl text-center reveal">
+        <p class="eyebrow eyebrow-center justify-center">Our team</p>
+        <h2 id="tm-h" class="h-section mt-3">Plan your menu directly with us</h2>
+        <p class="lede mt-4">No call centre. You speak to the people who plan your food, from the first question to the day of your event.</p>
+      </div>
+      <ul class="mx-auto mt-12 grid max-w-4xl gap-6 sm:grid-cols-2">
+        {b.contacts.map((p) => {
+          const photo = contactPhoto(p);
+          return (
+            <li class="team-card reveal group">
+              <div class="relative aspect-[4/5] overflow-hidden rounded-t-[24px] bg-charcoal">
+                {photo ? (
+                  <img src={photo.replace(/-800\.webp$/, '-400.webp')} srcset={/-800\.webp$/.test(photo) ? `${photo.replace(/-800\.webp$/, '-400.webp')} 400w, ${photo} 800w` : undefined}
+                    sizes="(min-width:640px) 420px, 92vw" alt={`${p.name}, Zauq-e-Taqreeb`} width="800" height="1000" loading="lazy" decoding="async"
+                    class="h-full w-full object-cover object-top transition duration-700 group-hover:scale-[1.03]" />
+                ) : (
+                  <span class="grid h-full w-full place-items-center font-display text-6xl font-bold text-gold-soft" aria-hidden="true">{initials(p.name)}</span>
+                )}
+                <div class="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/85 via-black/35 to-transparent" aria-hidden="true"></div>
+                <div class="absolute inset-x-0 bottom-0 p-6 text-left">
+                  <h3 class="font-display text-2xl font-bold text-ivory">{p.name}</h3>
+                  <p class="mt-1 flex items-center gap-2 text-sm text-gold-soft"><span class="h-px w-6 bg-gold" aria-hidden="true"></span>Zauq-e-Taqreeb, Karachi</p>
+                </div>
+              </div>
+              <div class="rounded-b-[24px] border border-t-0 border-gold/25 bg-white p-5">
+                <a href={telUrl(p.phone)} data-track="phone_click" data-target="team" class="tnum block text-center font-display text-2xl font-bold tracking-wide text-ink hover:text-gold-deep">{p.phone}</a>
+                <div class="mt-4 grid grid-cols-2 gap-2">
+                  <a href={telUrl(p.phone)} data-track="phone_click" data-target="team" class="btn-outline btn-sm"><Phone size={15} aria-hidden="true" />Call</a>
+                  <a href={whatsappUrl(p.whatsapp, buildWhatsAppMessage({}, b.name))} target="_blank" rel="noopener" data-track="whatsapp_click" data-target="team" class="btn-wa btn-sm"><BrandIcon name="whatsapp" size={15} />WhatsApp</a>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </section>
+
   <!-- FAQ -->
-  <section class="section border-t border-line" aria-labelledby="fq-h">
-    <div class="container-x grid gap-10 lg:grid-cols-[0.7fr_1.3fr] lg:gap-20">
+  <section class="section bg-sand/70" aria-labelledby="fq-h">
+    <div class="container-x grid gap-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-20">
       <div class="reveal">
         <p class="eyebrow">Questions</p>
         <h2 id="fq-h" class="h-section mt-3">Before you book</h2>
         <p class="lede mt-4">Something else on your mind? Send us a message and our team will answer it.</p>
-        <a href="/contact" class="link-gold mt-6 inline-block font-semibold text-ink">Contact us</a>
+        <a href="/contact" class="btn-onyx mt-7">Contact us</a>
       </div>
       <FaqList faqs={c.faqs} />
     </div>
