@@ -1,4 +1,5 @@
 import type { PublicData } from './content';
+import { areas } from '../../data/areas';
 import { formatPKR } from '../shared/format';
 
 /**
@@ -46,9 +47,14 @@ export function buildLlmsText(data: PublicData, origin: string, full: boolean): 
 
   if (data.services.length) {
     out.push('## Services', '');
-    for (const s of data.services) out.push(`- [${s.title}](${link(`/services#${s.slug}`)}): ${line(s.summary)}${full && s.body ? ` ${line(s.body)}` : ''}`);
+    for (const s of data.services) out.push(`- [${s.title}](${link(`/services/${s.slug}`)}): ${line(s.summary)}${full && s.body ? ` ${line(s.body)}` : ''}`);
     out.push('');
   }
+
+  out.push('## Areas served in Karachi', '');
+  out.push(`Catering at venues and homes across Karachi. Area pages: ${link('/areas')}`, '');
+  for (const a of areas) out.push(`- [Catering in ${a.name}](${link(`/areas/${a.slug}`)}): ${full ? `${a.parts}.` : a.parts.split(',').slice(0, 3).join(',')}`);
+  out.push('');
 
   out.push('## Custom menu', '');
   out.push(`Customers can build their own menu course by course at ${link('/custom-menu')} and request a quotation for it.`);
@@ -70,7 +76,8 @@ export function buildLlmsText(data: PublicData, origin: string, full: boolean): 
   out.push(`- [Home](${link('/')}): overview, packages, signature dishes and the team`);
   out.push(`- [Packages](${link('/packages')}): all set menus with prices and a cost calculator`);
   out.push(`- [Custom menu](${link('/custom-menu')}): build a menu dish by dish`);
-  out.push(`- [Services](${link('/services')}): wedding, valima, birthday, corporate and private catering`);
+  out.push(`- [Services](${link('/services')}): wedding, valima, birthday, corporate and private catering, each with its own page`);
+  out.push(`- [Areas we serve](${link('/areas')}): DHA, Clifton, Gulshan-e-Iqbal, Gulistan-e-Jauhar and more`);
   out.push(`- [Get a quote](${link('/quote')}): two-step quotation request`);
   out.push(`- [About](${link('/about')}) and [Contact](${link('/contact')})`);
   if (!full) out.push(`- [Full details for AI assistants](${link('/llms-full.txt')}): every menu, dish and answer`);

@@ -1,0 +1,119 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/site/PageHero.astro';
+import CtaBand from '../../components/site/CtaBand.astro';
+import FaqList from '../../components/site/FaqList.astro';
+import PackageCard from '../../components/site/PackageCard.astro';
+import AreaLinks from '../../components/site/AreaLinks.astro';
+import BrandIcon from '../../components/site/BrandIcon.astro';
+import { MapPin, ArrowRight, Phone } from '@lucide/astro';
+import { loadPage } from '../../lib/server/page';
+import { formatPKR } from '../../lib/shared/format';
+import { whatsappUrl, telUrl, buildWhatsAppMessage } from '../../lib/shared/whatsapp';
+import { areaBySlug, areas } from '../../data/areas';
+import { areaShareImage } from '../../lib/shared/share';
+
+const data = await loadPage(Astro);
+const { content: c, services, packages } = data;
+const b = c.business;
+const a = areaBySlug(Astro.params.slug ?? '');
+if (!a) return Astro.rewrite('/404');
+const site = (Astro.site?.toString() ?? Astro.url.origin).replace(/\/$/, '');
+const path = `/areas/${a.slug}`;
+const prices = packages.map((p) => p.pricePerHead);
+const from = prices.length ? formatPKR(Math.min(...prices)) : '';
+const to = prices.length ? formatPKR(Math.max(...prices)) : '';
+const minGuests = packages.length ? Math.min(...packages.map((p) => p.minGuests)) : 0;
+const intro = a.intro.replace('{from}', from);
+const nearby = a.nearby.map((s) => areas.find((x) => x.slug === s)).filter((x) => x !== undefined);
+const wa = whatsappUrl(b.contacts[0].whatsapp, buildWhatsAppMessage({ location: `${a.name}, Karachi` }, b.name));
+const longTitle = `Catering in ${a.name}, Karachi | From ${from} | ${b.name}`;
+const title = from && longTitle.length <= 65 ? longTitle : `Catering in ${a.name}, Karachi | ${b.name}`;
+const description = `Wedding, valima, birthday and corporate catering in ${a.name}, Karachi. Set packages ${from ? `from ${from} per guest` : ''}${minGuests ? ` for ${minGuests}+ guests` : ''}, or a custom menu. Get a quote on WhatsApp.`.replace(/\s+/g, ' ').replace(/ Get a quote on WhatsApp\.$/, (m, o, all) => (all.length > 165 ? '' : m));
+const faqs = [
+  { question: `Do you cater events in ${a.name}?`, answer: `Yes. We cater events at venues and homes across Karachi, including ${a.parts}. ${a.tip}` },
+  ...(from ? [{ question: `How much does catering cost in ${a.name}?`, answer: `Our set packages cost ${from} to ${to} per guest${minGuests ? `, for a minimum of ${minGuests} guests` : ''}. Every package page shows an estimate for your guest count, and our team confirms the final price in your quotation.` }] : []),
+  { question: `How do I check if my date is free for an event in ${a.name}?`, answer: 'Send us your date, venue and guest count on WhatsApp or through the quote form, and our team will confirm whether the date is available.' },
+  { question: 'Can I choose my own dishes?', answer: 'Yes. Ask for changes to any package, or use the Custom Menu builder to choose your own dishes and request a quote.' },
+];
+const og = areaShareImage(a.slug);
+const ld = [
+  {
+    '@context': 'https://schema.org', '@type': 'Service', '@id': `${site}${path}#service`, name: `Catering in ${a.name}, Karachi`, serviceType: 'Catering',
+    description: `${intro} Areas covered: ${a.parts}.`, url: `${site}${path}`, image: `${site}${og.src}`,
+    provider: { '@id': `${site}/#business` },
+    areaServed: { '@type': 'Place', name: `${a.name}, Karachi`, alternateName: a.aka, containedInPlace: { '@type': 'City', name: 'Karachi' } },
+    ...(prices.length ? { offers: { '@type': 'AggregateOffer', priceCurrency: 'PKR', lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: prices.length, url: `${site}/packages` } } : {}),
+  },
+  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })) },
+];
+---
+<BaseLayout data={data} title={title} description={description} path={path} image={og.src} imageSized={og.sized} imageAlt={`Catering in ${a.name}, Karachi by ${b.name}`}
+  breadcrumbs={[{ name: 'Areas', path: '/areas' }, { name: a.name, path }]} jsonLd={ld}>
+  <PageHero eyebrow={`Caterers in ${a.name}`} title={`Catering in ${a.name}, Karachi`} intro={intro} crumbs={[{ name: 'Areas', path: '/areas' }, { name: a.name, path }]} image={a.image} imageAlt={`${a.imageAlt} (illustrative photo)`} />
+
+  <section class="section-tight">
+    <div class="container-x grid gap-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
+      <div>
+        <p class="eyebrow">Where we cater</p>
+        <h2 class="h-section mt-3">Weddings, valimas and dawats in {a.name}</h2>
+        <p class="lede mt-5">We cater at venues and homes in {a.parts}.</p>
+        <p class="mt-4 leading-relaxed text-stone">{a.tip}</p>
+        <h3 class="mt-10 font-display text-2xl font-semibold text-ink">What we cater in {a.name}</h3>
+        <ul class="mt-5 grid gap-2.5 sm:grid-cols-2">
+          {services.map((s) => (
+            <li><a href={`/services/${s.slug}`} class="group flex min-h-12 items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3 font-semibold text-ink transition hover:border-gold">{s.title}<ArrowRight size={16} aria-hidden="true" class="shrink-0 text-gold-deep transition group-hover:translate-x-1" /></a></li>
+          ))}
+        </ul>
+        {nearby.length > 0 && (
+          <p class="mt-8 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.95rem] text-stone"><MapPin size={16} aria-hidden="true" class="text-gold-deep" />Nearby:
+            {nearby.map((n, i) => <span><a href={`/areas/${n.slug}`} class="link-gold font-semibold text-ink">{n.name}</a>{i < nearby.length - 1 && ','}</span>)}
+          </p>
+        )}
+      </div>
+      <aside class="lg:sticky lg:top-28 lg:self-start" aria-label={`Get a quote in ${a.name}`}>
+        <div class="noir on-dark rounded-[28px] p-6 text-ivory shadow-[0_30px_60px_-40px_rgba(0,0,0,.8)] sm:p-8">
+          <p class="eyebrow">Event in {a.name}?</p>
+          <dl class="mt-5 divide-y divide-white/10 text-[0.95rem]">
+            {from && <div class="flex justify-between gap-4 py-3"><dt class="text-ivory/65">Packages</dt><dd class="tnum text-right font-semibold text-gold-soft">{from} to {to} per guest</dd></div>}
+            {minGuests > 0 && <div class="flex justify-between gap-4 py-3"><dt class="text-ivory/65">Set packages</dt><dd class="font-semibold">{minGuests}+ guests</dd></div>}
+            <div class="flex justify-between gap-4 py-3"><dt class="text-ivory/65">Custom menu</dt><dd class="font-semibold">Choose your dishes</dd></div>
+          </dl>
+          <div class="mt-6 grid gap-2.5">
+            <a href={wa} target="_blank" rel="noopener" data-track="whatsapp_click" data-target={`area-${a.slug}`} class="btn-wa w-full"><BrandIcon name="whatsapp" size={18} />Ask on WhatsApp</a>
+            <a href="/quote" class="btn-gold w-full">Request a quotation</a>
+            <a href={telUrl(b.contacts[0].phone)} data-track="phone_click" data-target={`area-${a.slug}`} class="btn-outline-light w-full"><Phone size={17} aria-hidden="true" />Call {b.contacts[0].phone}</a>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  {packages.length > 0 && (
+    <section class="section-tight border-t border-line bg-sand/40" aria-labelledby="pk-h">
+      <div class="container-x">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div><p class="eyebrow">Set packages</p><h2 id="pk-h" class="h-section mt-3">Catering packages for {a.name}</h2></div>
+          <a href="/packages" class="inline-flex items-center gap-2 font-bold text-ink link-gold">Compare all packages <ArrowRight size={17} aria-hidden="true" /></a>
+        </div>
+        <div class="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {packages.map((p) => <PackageCard pkg={p} business={b} />)}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="section-tight" aria-labelledby="faq-h">
+    <div class="container-x max-w-3xl">
+      <p class="eyebrow">Questions</p>
+      <h2 id="faq-h" class="h-section mt-3">Catering in {a.name}: common questions</h2>
+      <div class="mt-8"><FaqList faqs={faqs} /></div>
+    </div>
+  </section>
+
+  <section class="section-tight border-t border-line">
+    <div class="container-x"><AreaLinks current={a.slug} heading="Other areas we serve" /></div>
+  </section>
+
+  <CtaBand business={b} heading={c.home.ctaHeading} text={c.home.ctaText} image={c.home.ctaImage} />
+</BaseLayout>

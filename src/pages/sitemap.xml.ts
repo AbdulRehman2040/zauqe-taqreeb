@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getPublicData } from '../lib/server/content';
 import { menuCardFull, optimizedUrl } from '../lib/shared/images';
+import { areas } from '../data/areas';
 
 interface Entry { path: string; priority: string; changefreq: string; images: { loc: string; title?: string }[] }
 
@@ -25,6 +26,9 @@ export const GET: APIRoute = async ({ site, url }) => {
     })),
     { path: '/custom-menu', priority: '0.8', changefreq: 'monthly', images: [{ loc: big(c.home.menuTeaserImage), title: 'Custom catering menu' }] },
     { path: '/services', priority: '0.8', changefreq: 'monthly', images: data.services.filter((s) => s.image).map((s) => ({ loc: s.image, title: s.title })) },
+    ...data.services.map((s) => ({ path: `/services/${s.slug}`, priority: '0.8', changefreq: 'monthly', images: s.image ? [{ loc: s.image, title: s.title }] : [] })),
+    { path: '/areas', priority: '0.7', changefreq: 'monthly', images: [] },
+    ...areas.map((a) => ({ path: `/areas/${a.slug}`, priority: '0.7', changefreq: 'monthly', images: [{ loc: a.image, title: `Catering in ${a.name}, Karachi` }] })),
     { path: '/quote', priority: '0.7', changefreq: 'monthly', images: [] },
     { path: '/about', priority: '0.6', changefreq: 'monthly', images: [{ loc: c.about.image, title: c.about.imageAlt }, ...c.about.collage.filter((x) => x.image).map((x) => ({ loc: x.image, title: x.alt }))] },
     { path: '/contact', priority: '0.6', changefreq: 'yearly', images: [] },

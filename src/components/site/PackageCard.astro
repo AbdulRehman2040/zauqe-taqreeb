@@ -1,6 +1,7 @@
 ---
 import Img from './Img.astro';
 import BrandIcon from './BrandIcon.astro';
+import ShareButton from './ShareButton.astro';
 import { Check, ZoomIn } from '@lucide/astro';
 import { menuCardSrc, menuCardSrcset, menuCardFull } from '../../lib/shared/images';
 import { formatPKR } from '../../lib/shared/format';
@@ -15,11 +16,14 @@ const wa = whatsappUrl(b.contacts[0].whatsapp, buildWhatsAppMessage({ packageNam
 ---
 <article class="group flex h-full flex-col overflow-hidden rounded-[26px] border border-line bg-white shadow-[0_24px_50px_-36px_rgba(13,12,10,.55)] transition hover:-translate-y-1 hover:shadow-[0_30px_60px_-34px_rgba(13,12,10,.6)]">
   {p.menuCard ? (
+    <div class="relative">
     <a href={menuCardFull(p.menuCard)} data-menu-zoom data-title={`${p.name} menu card`} data-alt={cardAlt} data-package={p.slug} class="relative block bg-charcoal p-3 sm:p-4" aria-label={`View the ${p.name} menu card full size`}>
       <img src={menuCardSrc(p.menuCard)} srcset={menuCardSrcset(p.menuCard)} sizes="(min-width:1024px) 380px, (min-width:640px) 45vw, 90vw" alt={cardAlt} width="640" height="853" loading="lazy" decoding="async" class="aspect-[3/4] w-full rounded-[14px] object-cover transition duration-500 group-hover:scale-[1.015]" />
       {p.featured && <span class="absolute right-6 top-6 rounded-full bg-gold px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-ink shadow-lg">Popular</span>}
       <span class="absolute bottom-6 right-6 inline-flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1.5 text-[12px] font-semibold text-gold-soft backdrop-blur"><ZoomIn size={14} aria-hidden="true" />Tap to enlarge</span>
     </a>
+    <ShareButton pkg={p} businessName={b.name} />
+    </div>
   ) : (
     <a href={`/packages/${p.slug}`} class="img-zoom relative block aspect-[16/10] overflow-hidden bg-sand" tabindex="-1" aria-hidden="true">
       <Img src={p.image} alt="" sizes="(min-width:1024px) 400px, 100vw" width={640} height={400} class="h-full w-full object-cover" />

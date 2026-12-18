@@ -1,0 +1,21 @@
+---
+// "Areas we serve": links to every Karachi area page.
+import { MapPin } from '@lucide/astro';
+import { areas } from '../../data/areas';
+interface Props { current?: string; tone?: 'light' | 'dark'; heading?: string; intro?: string }
+const { current, tone = 'light', heading = 'Areas we serve in Karachi', intro } = Astro.props;
+const dark = tone === 'dark';
+---
+<div>
+  <h2 class:list={['font-display text-3xl font-semibold sm:text-4xl', dark ? 'text-ivory' : 'text-ink']}>{heading}</h2>
+  {intro && <p class:list={['mt-3 max-w-2xl', dark ? 'text-ivory/70' : 'text-stone']}>{intro}</p>}
+  <ul class="mt-6 flex flex-wrap gap-2.5">
+    {areas.filter((a) => a.slug !== current).map((a) => (
+      <li>
+        <a href={`/areas/${a.slug}`} class:list={['inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[0.92rem] font-semibold transition', dark ? 'border-gold/30 text-ivory/85 hover:border-gold hover:text-gold-soft' : 'border-line bg-white text-umber hover:border-gold hover:text-ink']}>
+          <MapPin size={15} aria-hidden="true" class="text-gold-deep" />Catering in {a.name}
+        </a>
+      </li>
+    ))}
+  </ul>
+</div>

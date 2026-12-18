@@ -1,0 +1,160 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/site/PageHero.astro';
+import Img from '../../components/site/Img.astro';
+import CtaBand from '../../components/site/CtaBand.astro';
+import FaqList from '../../components/site/FaqList.astro';
+import PackageCard from '../../components/site/PackageCard.astro';
+import AreaLinks from '../../components/site/AreaLinks.astro';
+import BrandIcon from '../../components/site/BrandIcon.astro';
+import { Check, ArrowRight, Phone } from '@lucide/astro';
+import { loadPage } from '../../lib/server/page';
+import { formatPKR } from '../../lib/shared/format';
+import { whatsappUrl, telUrl, buildWhatsAppMessage } from '../../lib/shared/whatsapp';
+import { servicePages, generalServicePage } from '../../data/service-pages';
+import { areas } from '../../data/areas';
+import { serviceShareImage } from '../../lib/shared/share';
+
+const data = await loadPage(Astro);
+const { content: c, services, packages, dishes } = data;
+const b = c.business;
+const s = services.find((x) => x.slug === Astro.params.slug);
+if (!s) return Astro.rewrite('/404');
+const page = servicePages[s.slug] ?? generalServicePage;
+const site = (Astro.site?.toString() ?? Astro.url.origin).replace(/\/$/, '');
+const prices = packages.map((p) => p.pricePerHead);
+const from = prices.length ? formatPKR(Math.min(...prices)) : '';
+const minGuests = packages.length ? Math.min(...packages.map((p) => p.minGuests)) : 0;
+const lead = page.lead.replace('{from}', from);
+const picks = (packages.filter((p) => p.featured).length >= 3 ? packages.filter((p) => p.featured) : packages).slice(0, 3);
+const dishCards = page.dishes.map((n) => dishes.find((d) => d.name.toLowerCase() === n.toLowerCase())).filter((d) => d !== undefined);
+const others = services.filter((x) => x.slug !== s.slug);
+const wa = whatsappUrl(b.contacts[0].whatsapp, buildWhatsAppMessage({ eventType: page.eventType ?? s.title }, b.name));
+const path = `/services/${s.slug}`;
+const longTitle = `${page.keyword} | From ${from} | ${b.name}`;
+const title = from && longTitle.length <= 65 ? longTitle : `${page.keyword} | ${b.name}`;
+const description = `${s.summary} ${minGuests ? `Set packages from ${from} per guest for ${minGuests}+ guests, or a custom menu.` : ''} Get a quote on WhatsApp.`.replace(/\s+/g, ' ').slice(0, 160);
+const faqs = [...page.faqs, ...c.faqs.filter((f) => /availability|quotation/i.test(f.question)).slice(0, 2)];
+const og = serviceShareImage(s.slug, s.image);
+const ld = [
+  {
+    '@context': 'https://schema.org', '@type': 'Service', '@id': `${site}${path}#service`, name: s.title, serviceType: page.keyword,
+    description: `${s.summary} ${s.body}`.trim(), url: `${site}${path}`, image: `${site}${og.src}`,
+    provider: { '@id': `${site}/#business` },
+    areaServed: [{ '@type': 'City', name: 'Karachi' }, ...areas.map((a) => ({ '@type': 'Place', name: `${a.name}, Karachi` }))],
+    ...(prices.length ? { offers: { '@type': 'AggregateOffer', priceCurrency: 'PKR', lowPrice: Math.min(...prices), highPrice: Math.max(...prices), offerCount: prices.length, url: `${site}/packages` } } : {}),
+  },
+  ...(faqs.length ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })) }] : []),
+];
+---
+<BaseLayout data={data} title={title} description={description} path={path} image={og.src} imageSized={og.sized} imageAlt={`${s.title} by ${b.name} in Karachi`}
+  breadcrumbs={[{ name: 'Services', path: '/services' }, { name: s.title, path }]} jsonLd={ld}>
+  <PageHero eyebrow={page.keyword} title={`${s.title} in Karachi`} intro={lead} crumbs={[{ name: 'Services', path: '/services' }, { name: s.title, path }]} image={s.image} imageAlt={`${s.title} by ${b.name} (illustrative photo)`} />
+
+  <section class="section-tight">
+    <div class="container-x grid gap-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
+      <div>
+        <p class="eyebrow">{s.title}</p>
+        <h2 class="h-section mt-3">{s.summary}</h2>
+        <p class="lede mt-5">{s.body}</p>
+        <h3 class="mt-10 font-display text-2xl font-semibold text-ink">What we do for your {s.title.toLowerCase().replace(/ catering$/, '')}</h3>
+        <ul class="mt-5 grid gap-3 sm:grid-cols-2">
+          {page.includes.map((i) => (
+            <li class="flex gap-3 rounded-2xl border border-line bg-white p-4 text-[0.98rem] text-umber"><span class="grid size-7 shrink-0 place-items-center rounded-full bg-gold/15 text-gold-deep"><Check size={16} aria-hidden="true" /></span>{i}</li>
+          ))}
+        </ul>
+      </div>
+      <aside class="lg:sticky lg:top-28 lg:self-start" aria-label={`Plan your ${s.title.toLowerCase()}`}>
+        <div class="noir on-dark rounded-[28px] p-6 text-ivory shadow-[0_30px_60px_-40px_rgba(0,0,0,.8)] sm:p-8">
+          <p class="eyebrow">Plan your event</p>
+          <dl class="mt-5 divide-y divide-white/10 text-[0.95rem]">
+            {from && <div class="flex justify-between gap-4 py-3"><dt class="text-ivory/65">Packages from</dt><dd class="tnum font-semibold text-gold-soft">{from} per guest</dd></div>}
+            {minGuests > 0 && <div class="flex justify-between gap-4 py-3"><dt class="text-ivory/65">Set packages</dt><dd class="font-semibold">{minGuests}+ guests</dd></div>}
+            <div class="flex justify-between gap-4 py-3"><dt class="text-ivory/65">Custom menu</dt><dd class="font-semibold">Choose your dishes</dd></div>
+            <div class="flex justify-between gap-4 py-3"><dt class="text-ivory/65">Where</dt><dd class="font-semibold">Across {b.city}</dd></div>
+          </dl>
+          <div class="mt-6 grid gap-2.5">
+            <a href={wa} target="_blank" rel="noopener" data-track="whatsapp_click" data-target={`service-page-${s.slug}`} class="btn-wa w-full"><BrandIcon name="whatsapp" size={18} />Ask on WhatsApp</a>
+            <a href="/quote" class="btn-gold w-full">Request a quotation</a>
+            <a href={telUrl(b.contacts[0].phone)} data-track="phone_click" data-target={`service-page-${s.slug}`} class="btn-outline-light w-full"><Phone size={17} aria-hidden="true" />Call {b.contacts[0].phone}</a>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  {dishCards.length > 0 && (
+    <section class="section-tight border-t border-line bg-sand/40" aria-labelledby="dish-h">
+      <div class="container-x">
+        <p class="eyebrow">From our menus</p>
+        <h2 id="dish-h" class="h-section mt-3">Dishes to consider</h2>
+        <ul class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          {dishCards.map((d) => (
+            <li class="overflow-hidden rounded-2xl border border-line bg-white">
+              <Img src={d.image} alt={d.name} width={320} height={240} sizes="(min-width:1024px) 200px, 45vw" class="aspect-[4/3] w-full object-cover" />
+              <p class="px-3 py-3 text-[0.92rem] font-semibold leading-snug text-ink">{d.name}</p>
+            </li>
+          ))}
+        </ul>
+        <p class="mt-5 text-sm text-stone">Want these exact dishes? <a href="/custom-menu" class="link-gold font-semibold text-ink">Build a custom menu</a> and request a quote.</p>
+      </div>
+    </section>
+  )}
+
+  {picks.length > 0 && (
+    <section class="section-tight" aria-labelledby="pk-h">
+      <div class="container-x">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div><p class="eyebrow">Set packages</p><h2 id="pk-h" class="h-section mt-3">Packages for your {s.title.toLowerCase().replace(/ catering$/, '')}</h2></div>
+          <a href="/packages" class="inline-flex items-center gap-2 font-bold text-ink link-gold">All packages <ArrowRight size={17} aria-hidden="true" /></a>
+        </div>
+        <div class="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {picks.map((p) => <PackageCard pkg={p} business={b} />)}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="section-tight border-t border-line" aria-labelledby="how-h">
+    <div class="container-x">
+      <p class="eyebrow">How it works</p>
+      <h2 id="how-h" class="h-section mt-3">From first message to serving day</h2>
+      <ol class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          ['Send your details', 'Your date, venue or area, and the number of guests, on WhatsApp or the quote form.'],
+          ['Choose the menu', 'Pick a set package, change a few dishes, or build your own menu.'],
+          ['Get your quotation', 'Our team confirms the date and sends the price for your menu and guest count.'],
+          ['Enjoy the day', 'We cook and serve the food at your venue on the day.'],
+        ].map(([h, t], i) => (
+          <li class="rounded-2xl border border-line bg-white p-5"><span class="tnum font-display text-2xl text-gold-deep">{String(i + 1).padStart(2, '0')}</span><p class="mt-2 font-bold text-ink">{h}</p><p class="mt-1.5 text-[0.95rem] leading-relaxed text-stone">{t}</p></li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  {faqs.length > 0 && (
+    <section class="section-tight bg-sand/40" aria-labelledby="faq-h">
+      <div class="container-x max-w-3xl">
+        <p class="eyebrow">Questions</p>
+        <h2 id="faq-h" class="h-section mt-3">{s.title}: common questions</h2>
+        <div class="mt-8"><FaqList faqs={faqs} /></div>
+      </div>
+    </section>
+  )}
+
+  <section class="section-tight" aria-label="More services and areas">
+    <div class="container-x grid gap-12 lg:grid-cols-2">
+      <div>
+        <h2 class="font-display text-3xl font-semibold text-ink sm:text-4xl">Other services</h2>
+        <ul class="mt-6 grid gap-2.5 sm:grid-cols-2">
+          {others.map((o) => (
+            <li><a href={`/services/${o.slug}`} class="group flex min-h-12 items-center justify-between rounded-2xl border border-line bg-white px-4 py-3 font-semibold text-ink transition hover:border-gold">{o.title}<ArrowRight size={16} aria-hidden="true" class="text-gold-deep transition group-hover:translate-x-1" /></a></li>
+          ))}
+        </ul>
+      </div>
+      <AreaLinks />
+    </div>
+  </section>
+
+  <CtaBand business={b} heading={c.home.ctaHeading} text={c.home.ctaText} image={c.home.ctaImage} />
+</BaseLayout>

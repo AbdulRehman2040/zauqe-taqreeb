@@ -158,6 +158,7 @@ Then open **Emails → Check connection** and **Send test** to confirm mail arri
 1. [Google Search Console](https://search.google.com/search-console): add the domain property. Choose the **HTML tag** method, paste the tag or its code into **Settings → Website → Google Search Console code**, save, then press Verify in Search Console. Submit `https://zauqetaqreeb.com/sitemap.xml` under **Sitemaps**.
 2. [Bing Webmaster Tools](https://www.bing.com/webmasters): you can import from Search Console, or use the meta tag method with **Bing Webmaster Tools code**. Submit the same sitemap. Bing also feeds Copilot and ChatGPT search.
 3. Create or claim the **Google Business Profile** for the business so it shows on Maps.
+4. To check how a shared link looks, paste a package link such as `https://zauqetaqreeb.com/packages/classic` into the [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/) and press **Scrape Again**. WhatsApp keeps old previews for a while, so a link shared before a change may show the old picture.
 
 ## Final checklist
 

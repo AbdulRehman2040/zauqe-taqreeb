@@ -131,6 +131,14 @@ Password reset: **Forgot password** on the sign-in page emails a link that works
 
 Every stock photo used on the site is listed with its source, photographer and licence in [`IMAGE-SOURCES.md`](IMAGE-SOURCES.md). They are used only to show dishes and service types; none is presented as a past Zauq-e-Taqreeb event. Replace them with your own photos in the admin panel whenever you have them. `scripts/optimize-images.mjs` regenerates the resized WebP/AVIF files in `public/images` from the originals.
 
+### Link previews, service pages and area pages
+
+- Each package has its own share link (`/packages/<slug>`) and its own 1200x630 preview picture made from its menu card, in `public/og/menus/`. After adding or replacing a menu card in `public/menus/`, run `node scripts/make-share-images.mjs` to make its preview. A package with a Cloudinary menu card gets its preview from Cloudinary, so no script is needed.
+- Service pages (`/services/<slug>`) take their title, summary and photo from the admin panel. The longer text on each page (what is included, dishes to consider, FAQs) is in `src/data/service-pages.ts`.
+- Area pages (`/areas/<slug>`) come from `src/data/areas.ts`. To add an area, add an entry there with only facts you are sure of.
+- `node scripts/make-page-images.mjs` makes the preview pictures for service and area pages in `public/og/services/` and `public/og/areas/`. Run it after adding a service or an area.
+- The sitemap, `llms.txt`, the header menu and the footer pick up new services and areas by themselves.
+
 ## 8. Backups
 
 - **Atlas automatic backups** are included on paid clusters (M10 and up). On M0, take your own:

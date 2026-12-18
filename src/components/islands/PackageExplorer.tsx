@@ -7,7 +7,7 @@ import { formatPKR } from '../../lib/shared/format';
 import { buildWhatsAppMessage, whatsappUrl } from '../../lib/shared/whatsapp';
 import { loadEvent, saveEvent, type EventDetails } from '../../lib/client/event-store';
 import { track } from '../../lib/client/track';
-import { shareOrCopy } from './shareLink';
+import { packageShareAttrs } from '../../lib/shared/share';
 import type { Pkg, Contact } from './types';
 
 type Budget = 'all' | 'under-1000' | '1000-1200' | 'over-1200';
@@ -22,7 +22,7 @@ const norm = (s: string) => s.toLowerCase().replace(/qurma/g, 'qorma');
 
 interface Props { packages: Pkg[]; contact: Contact; businessName: string; siteUrl: string }
 
-export default function PackageExplorer({ packages, contact, businessName, siteUrl }: Props) {
+export default function PackageExplorer({ packages, contact, businessName }: Props) {
   const [guests, setGuests] = useState<number | undefined>(200);
   const [event, setEvent] = useState<EventDetails>({});
   const [query, setQuery] = useState('');
@@ -91,12 +91,7 @@ export default function PackageExplorer({ packages, contact, businessName, siteU
       packageName: `${p.name} (${p.number})`, pricePerHead: p.pricePerHead, estimatedTotal: est?.total || undefined,
     }, businessName));
   };
-  const share = async (p: Pkg) => {
-    const url = `${siteUrl}/packages/${p.slug}${guests ? `?guests=${guests}` : ''}`;
-    const r = await shareOrCopy(url, `${p.name} package · ${businessName}`);
-    if (r === 'copied') flash('Link copied');
-    if (r !== 'failed') track('package_share', { packageSlug: p.slug, guests });
-  };
+  const shareAttrs = (p: Pkg) => packageShareAttrs(p, businessName, menuCardSrc(p.menuCard) || p.image, menuCardFull(p.menuCard));
   const comparing = packages.filter((p) => compare.includes(p.slug));
   const allDishes = useMemo(() => {
     const seen = new Map<string, string>();
@@ -179,11 +174,14 @@ export default function PackageExplorer({ packages, contact, businessName, siteU
               return (
                 <li key={p.slug} className="flex flex-col overflow-hidden rounded-[26px] border border-line bg-white shadow-[0_24px_50px_-36px_rgba(13,12,10,.55)] transition hover:-translate-y-1">
                   {p.menuCard ? (
+                    <div className="relative">
                     <a href={menuCardFull(p.menuCard)} data-menu-zoom data-title={`${p.name} menu card`} data-alt={`${p.name} package menu card: ${p.items.join(', ')}`} data-package={p.slug} className="group relative block bg-charcoal p-3 sm:p-4" aria-label={`View the ${p.name} menu card full size`}>
                       <img src={menuCardSrc(p.menuCard)} srcSet={menuCardSrcset(p.menuCard)} sizes="(min-width:1280px) 380px, (min-width:768px) 45vw, 90vw" alt={`${p.name} package menu card: ${p.items.join(', ')}`} loading="lazy" decoding="async" width={640} height={853} className="aspect-[3/4] w-full rounded-[14px] object-cover transition duration-500 group-hover:scale-[1.015]" />
                       {p.featured && <span className="absolute right-6 top-6 rounded-full bg-gold px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-ink shadow-lg">Featured</span>}
                       <span className="absolute bottom-6 right-6 inline-flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1.5 text-[12px] font-semibold text-gold-soft backdrop-blur"><ZoomIn size={14} aria-hidden="true" />Tap to enlarge</span>
                     </a>
+                    <button type="button" {...shareAttrs(p)} className="share-pill absolute left-6 top-6 z-10" aria-label={`Share the ${p.name} package`}><Share2 size={14} aria-hidden="true" />Share</button>
+                    </div>
                   ) : (
                     <a href={`/packages/${p.slug}${guests ? `?guests=${guests}` : ''}`} className="img-zoom relative block aspect-[16/10] overflow-hidden bg-sand">
                       <img src={p.image} alt={`${p.highlights[0] ?? p.name}, one of the dishes in the ${p.name} package`} loading="lazy" width={640} height={400} className="h-full w-full object-cover" />
@@ -218,7 +216,7 @@ export default function PackageExplorer({ packages, contact, businessName, siteU
                         <button type="button" className={`btn-sm btn border ${inCompare ? 'border-ink bg-ink text-ivory' : 'border-line text-umber hover:border-ink'}`} aria-pressed={inCompare} onClick={() => toggleCompare(p.slug)}>
                           {inCompare ? <Check size={16} aria-hidden="true" /> : null}Compare
                         </button>
-                        <button type="button" className="btn-sm btn border border-line text-umber hover:border-ink" onClick={() => share(p)} aria-label={`Share the ${p.name} package`}><Share2 size={16} aria-hidden="true" /></button>
+                        <button type="button" className="btn-sm btn border border-line text-umber hover:border-ink" {...shareAttrs(p)} aria-label={`Share the ${p.name} package`}><Share2 size={16} aria-hidden="true" /></button>
                       </div>
                     </div>
                   </div>

@@ -6,7 +6,9 @@ import { formatPKR } from '../../lib/shared/format';
 import { buildWhatsAppMessage, whatsappUrl } from '../../lib/shared/whatsapp';
 import { loadEvent, saveEvent, type EventDetails } from '../../lib/client/event-store';
 import { track } from '../../lib/client/track';
-import { shareOrCopy, copyText } from './shareLink';
+import { copyText } from './shareLink';
+import { packageShareAttrs } from '../../lib/shared/share';
+import { menuCardSrc, menuCardFull } from '../../lib/shared/images';
 import type { Pkg, Contact } from './types';
 
 interface Props { pkg: Pkg; contacts: Contact[]; businessName: string; siteUrl: string }
@@ -65,7 +67,7 @@ export default function PackageCalculator({ pkg, contacts, businessName, siteUrl
         <p className="mt-3 text-center text-xs text-stone">or WhatsApp <a className="link-gold" href={whatsappUrl(contacts[1].whatsapp, message)} target="_blank" rel="noopener" data-track="whatsapp_click" data-target="package-detail-secondary" data-package={pkg.slug}>{contacts[1].name}</a></p>
       )}
       <div className="mt-5 grid grid-cols-2 gap-2 border-t border-line pt-5 sm:grid-cols-4 lg:grid-cols-2">
-        <button type="button" className="btn-sm btn border border-line text-umber hover:border-ink" onClick={async () => { const r = await shareOrCopy(url, `${pkg.name} package · ${businessName}`); if (r === 'copied') flash('Link copied'); if (r !== 'failed') track('package_share', { packageSlug: pkg.slug }); }}><Share2 size={15} aria-hidden="true" />Share</button>
+        <button type="button" className="btn-sm btn border border-line text-umber hover:border-ink" {...packageShareAttrs(pkg, businessName, menuCardSrc(pkg.menuCard) || pkg.image, menuCardFull(pkg.menuCard))}><Share2 size={15} aria-hidden="true" />Share</button>
         <button type="button" className="btn-sm btn border border-line text-umber hover:border-ink" onClick={async () => { if ((await copyText(url)) === 'copied') flash('Link copied'); track('package_share', { packageSlug: pkg.slug, target: 'copy' }); }}><Link2 size={15} aria-hidden="true" />Copy link</button>
         {pkg.menuCard && <a href={pkg.menuCard} download={`${businessName}-${pkg.name}-menu.jpg`} className="btn-sm btn border border-line text-umber hover:border-ink" data-track="package_download" data-target="menu-card" data-package={pkg.slug}><Download size={15} aria-hidden="true" />Menu card</a>}
         <button type="button" className="btn-sm btn border border-line text-umber hover:border-ink" onClick={() => { track('package_download', { packageSlug: pkg.slug, target: 'print' }); window.print(); }}><Printer size={15} aria-hidden="true" />Print menu</button>

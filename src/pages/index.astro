@@ -203,7 +203,7 @@ const shareImage = /hero-buffet/.test(c.hero.image) ? '/og/home.jpg' : /-1600\.w
       <ul class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
         {services.map((s, i) => (
           <li class="reveal">
-            <a href={`/services#${s.slug}`} class="svc-card group">
+            <a href={`/services/${s.slug}`} class="svc-card group">
               <span class="svc-media">
                 <Img src={s.image} alt={s.title} sizes="(min-width:1024px) 380px, (min-width:640px) 46vw, 92vw" width={640} height={480} class="h-full w-full object-cover" />
                 <span class="tnum absolute left-3 top-3 rounded-full bg-black/70 px-2.5 py-1 font-display text-[0.8rem] font-bold tracking-wider text-gold-soft backdrop-blur">{String(i + 1).padStart(2, '0')}</span>

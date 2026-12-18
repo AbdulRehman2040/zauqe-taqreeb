@@ -1,0 +1,107 @@
+---
+// One shared "Share this package" sheet. Any button with data-share opens it with that package's link,
+// message and menu card. On phones that allow it, "More apps" opens the phone's own share list
+// (Instagram, TikTok, Messenger and the rest), and "Share the menu card picture" sends the card itself.
+import { Link2, Download, Share2, ImageIcon, X } from '@lucide/astro';
+import BrandIcon from './BrandIcon.astro';
+const tile = 'flex flex-col items-center justify-center gap-2 rounded-2xl border border-line bg-white px-2 py-3.5 text-[13px] font-semibold text-ink transition hover:border-gold hover:bg-[#fffaf0]';
+const icon = 'grid size-11 place-items-center rounded-full';
+---
+<dialog id="share-sheet" class="share-sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 backdrop:bg-black/70 backdrop:backdrop-blur-sm sm:m-auto sm:max-w-[440px]" aria-labelledby="share-title">
+  <div class="rounded-t-[26px] bg-ivory p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-[26px] sm:p-6">
+    <div class="flex items-start justify-between gap-3">
+      <h2 id="share-title" class="font-display text-xl font-semibold text-ink">Share this package</h2>
+      <button type="button" data-share-close class="-mr-1 -mt-1 grid size-10 place-items-center rounded-full text-stone hover:bg-sand hover:text-ink" aria-label="Close"><X size={20} /></button>
+    </div>
+    <div class="mt-4 flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-line">
+      <img id="share-thumb" src="" alt="" width="54" height="72" class="h-[72px] w-[54px] shrink-0 rounded-lg bg-charcoal object-cover" />
+      <div class="min-w-0">
+        <p id="share-name" class="truncate font-display text-lg font-semibold text-ink"></p>
+        <p id="share-host" class="truncate text-xs text-stone"></p>
+      </div>
+    </div>
+    <div class="mt-4 grid grid-cols-3 gap-2.5">
+      <a id="share-wa" href="#" target="_blank" rel="noopener" class={tile} data-track="package_share" data-target="whatsapp"><span class={`${icon} bg-wa text-white`}><BrandIcon name="whatsapp" size={22} /></span>WhatsApp</a>
+      <a id="share-fb" href="#" target="_blank" rel="noopener" class={tile} data-track="package_share" data-target="facebook"><span class={`${icon} bg-[#1877f2] text-white`}><BrandIcon name="facebook" size={22} /></span>Facebook</a>
+      <a id="share-tg" href="#" target="_blank" rel="noopener" class={tile} data-track="package_share" data-target="telegram"><span class={`${icon} bg-[#229ed9] text-white`}><BrandIcon name="telegram" size={21} /></span>Telegram</a>
+      <button id="share-copy" type="button" class={tile} data-track="package_share" data-target="copy-link"><span class={`${icon} bg-ink text-gold-soft`}><Link2 size={20} /></span><span id="share-copy-label">Copy link</span></button>
+      <a id="share-dl" href="#" download class={tile} data-track="package_download" data-target="share-sheet"><span class={`${icon} bg-sand text-gold-deep`}><Download size={20} /></span>Menu card</a>
+      <button id="share-more" type="button" hidden class={tile} data-track="package_share" data-target="more-apps"><span class={`${icon} bg-sand text-gold-deep`}><Share2 size={20} /></span>More apps</button>
+    </div>
+    <button id="share-file" type="button" hidden class="btn-ink mt-3 w-full" data-track="package_share" data-target="card-picture"><ImageIcon size={17} aria-hidden="true" />Share the menu card picture</button>
+    <p class="mt-4 text-xs leading-relaxed text-stone">
+      <span class="inline-flex items-center gap-1 align-middle text-umber"><BrandIcon name="instagram" size={14} /><BrandIcon name="tiktok" size={14} /></span>
+      <span id="share-ig-note">Instagram and TikTok don't take website links in posts. Save the menu card to post it, and add the copied link to your bio or a story link sticker.</span>
+    </p>
+    <p id="share-status" class="sr-only" role="status" aria-live="polite"></p>
+  </div>
+</dialog>
+<style>
+  .share-sheet[open] { animation: share-up .22s ease-out; }
+  @keyframes share-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .share-sheet[open] { animation: none; } }
+</style>
+<script>
+  import { copyText } from '../islands/shareLink';
+  const dlg = document.getElementById('share-sheet') as HTMLDialogElement | null;
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  if (dlg && typeof dlg.showModal === 'function') {
+    const thumb = $<HTMLImageElement>('share-thumb');
+    const nameEl = $('share-name'), hostEl = $('share-host');
+    const wa = $<HTMLAnchorElement>('share-wa'), fb = $<HTMLAnchorElement>('share-fb'), tg = $<HTMLAnchorElement>('share-tg'), dl = $<HTMLAnchorElement>('share-dl');
+    const copyBtn = $<HTMLButtonElement>('share-copy'), copyLabel = $('share-copy-label');
+    const more = $<HTMLButtonElement>('share-more'), fileBtn = $<HTMLButtonElement>('share-file'), status = $('share-status'), igNote = $('share-ig-note');
+    let cur = { url: '', title: '', text: '', card: '' };
+    const enc = encodeURIComponent;
+
+    document.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-share]');
+      if (!b) return;
+      e.preventDefault();
+      const url = new URL(b.dataset.shareUrl || location.pathname, location.origin).href;
+      cur = { url, title: b.dataset.shareTitle || document.title, text: b.dataset.shareText || '', card: b.dataset.shareCard || '' };
+      nameEl.textContent = b.dataset.shareName || cur.title;
+      hostEl.textContent = url.replace(/^https?:\/\//, '');
+      thumb.src = b.dataset.shareThumb || '';
+      thumb.hidden = !b.dataset.shareThumb;
+      const msg = cur.text ? `${cur.text} ${url}` : url;
+      wa.href = `https://wa.me/?text=${enc(msg)}`;
+      fb.href = `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`;
+      tg.href = `https://t.me/share/url?url=${enc(url)}&text=${enc(cur.text)}`;
+      dl.href = cur.card; dl.hidden = !cur.card;
+      [wa, fb, tg, copyBtn, more, fileBtn, dl].forEach((el) => (el.dataset.package = b.dataset.package || ''));
+      copyLabel.textContent = 'Copy link';
+      more.hidden = typeof navigator.share !== 'function';
+      fileBtn.hidden = true;
+      igNote.textContent = more.hidden
+        ? "Instagram and TikTok don't take website links in posts. Save the menu card to post it, and add the copied link to your bio or a story link sticker."
+        : 'For Instagram or TikTok, share the menu card picture, or tap More apps and pick the app.';
+      // Phones that can share files get a button that sends the menu card picture itself.
+      if (cur.card && typeof navigator.canShare === 'function') {
+        try { if (navigator.canShare({ files: [new File([new Blob()], 'card.jpg', { type: 'image/jpeg' })] })) fileBtn.hidden = false; } catch { /* not supported */ }
+      }
+      dlg.showModal();
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      const r = await copyText(cur.url);
+      copyLabel.textContent = r === 'copied' ? 'Link copied' : 'Copy failed';
+      status.textContent = r === 'copied' ? 'Link copied' : 'The link could not be copied';
+    });
+    more.addEventListener('click', async () => {
+      try { await navigator.share({ title: cur.title, text: cur.text, url: cur.url }); dlg.close(); } catch { /* closed by the person */ }
+    });
+    fileBtn.addEventListener('click', async () => {
+      try {
+        const blob = await (await fetch(cur.card)).blob();
+        const file = new File([blob], `${(nameEl.textContent || 'menu').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-menu-card.jpg`, { type: blob.type || 'image/jpeg' });
+        await navigator.share({ files: [file], title: cur.title, text: `${cur.text} ${cur.url}` });
+        dlg.close();
+      } catch { /* closed by the person, or the picture could not be loaded */ }
+    });
+    dlg.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t === dlg || t.closest('[data-share-close]')) dlg.close();
+    });
+  }
+</script>

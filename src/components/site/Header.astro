@@ -1,12 +1,15 @@
 ---
-import { Menu, X, Phone, MapPin } from '@lucide/astro';
+import { Menu, X, Phone, MapPin, ChevronDown, ArrowRight } from '@lucide/astro';
 import BrandIcon from './BrandIcon.astro';
 import { whatsappUrl, telUrl, buildWhatsAppMessage } from '../../lib/shared/whatsapp';
 import { brandLogo } from '../../lib/shared/brand';
 import { shortName } from '../../lib/shared/format';
 import type { Business } from '../../data/business';
-interface Props { business: Business; path: string; tone?: 'dark' | 'light' }
-const { business: b, path } = Astro.props;
+import type { PublicService } from '../../lib/server/content';
+import { areas } from '../../data/areas';
+import Img from './Img.astro';
+interface Props { business: Business; path: string; tone?: 'dark' | 'light'; services?: PublicService[] }
+const { business: b, path, services = [] } = Astro.props;
 const nav = [
   { href: '/', label: 'Home' },
   { href: '/packages', label: 'Packages' },
@@ -52,7 +55,40 @@ const socials = [
 
       <nav aria-label="Main" class="hidden lg:block">
         <ul class="flex items-center gap-1 text-[0.9rem] font-semibold">
-          {nav.map((n) => (
+          {nav.map((n) => n.href === '/services' && services.length ? (
+            <li class="relative" data-dd>
+              <div class:list={['flex items-center rounded-full transition-colors', isActive(n.href) || path.startsWith('/areas') ? 'bg-gold/15 text-gold-soft' : 'text-ivory/85 hover:bg-white/5 hover:text-ivory']}>
+                <a href={n.href} aria-current={path === n.href ? 'page' : undefined} class="py-2 pl-3.5 pr-1">{n.label}</a>
+                <button type="button" data-dd-btn aria-expanded="false" aria-controls="services-menu" class="grid h-9 w-8 place-items-center rounded-full pr-1 hover:text-gold-soft">
+                  <ChevronDown size={16} aria-hidden="true" class="dd-chev transition-transform" /><span class="sr-only">Show all services</span>
+                </button>
+              </div>
+              <div id="services-menu" data-dd-panel class="dd-panel absolute left-1/2 top-full w-[min(680px,90vw)] pt-3">
+                <div class="overflow-hidden rounded-[24px] border border-gold/25 bg-onyx shadow-[0_40px_80px_-30px_rgba(0,0,0,.9)]">
+                  <ul class="grid grid-cols-2 gap-1 p-3">
+                    {services.map((s) => (
+                      <li>
+                        <a href={`/services/${s.slug}`} aria-current={path === `/services/${s.slug}` ? 'page' : undefined} class="dd-item group flex gap-3 rounded-2xl p-2.5 transition hover:bg-white/[0.06] focus-visible:bg-white/[0.06]">
+                          {s.image && <Img src={s.image} alt="" width={128} height={96} sizes="64px" class="h-12 w-16 shrink-0 rounded-xl object-cover" />}
+                          <span class="min-w-0">
+                            <span class="block text-[0.92rem] font-bold text-ivory group-hover:text-gold-soft">{s.title}</span>
+                            <span class="mt-0.5 line-clamp-2 block text-[0.78rem] font-medium leading-snug text-ivory/55">{s.summary}</span>
+                          </span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                  <div class="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-white/[0.03] px-5 py-3.5 text-[0.82rem]">
+                    <a href="/services" class="inline-flex items-center gap-1.5 font-bold text-gold-soft hover:text-gold">All services <ArrowRight size={14} aria-hidden="true" /></a>
+                    <span class="flex flex-wrap items-center gap-x-3 gap-y-1 text-ivory/60"><MapPin size={13} aria-hidden="true" class="text-gold" />
+                      {areas.slice(0, 4).map((a) => <a href={`/areas/${a.slug}`} class="font-semibold hover:text-gold-soft">{a.name}</a>)}
+                      <a href="/areas" class="font-semibold text-ivory/80 hover:text-gold-soft">All areas</a>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </li>
+          ) : (
             <li>
               <a href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}
                 class:list={['rounded-full px-3.5 py-2 transition-colors', isActive(n.href) ? 'bg-gold/15 text-gold-soft' : 'text-ivory/85 hover:bg-white/5 hover:text-ivory']}>
@@ -80,7 +116,34 @@ const socials = [
     </div>
     <nav aria-label="Mobile" class="container-x pb-12 pt-4">
       <ul class="divide-y divide-white/10">
-        {nav.map((n) => (
+        {nav.map((n) => n.href === '/services' && services.length ? (
+          <li>
+            <details class="m-dd group" open={isActive(n.href) || path.startsWith('/areas') ? true : undefined}>
+              <summary class:list={['flex cursor-pointer list-none items-center justify-between py-4 font-display text-[1.45rem] font-semibold [&::-webkit-details-marker]:hidden', isActive(n.href) ? 'text-gold-soft' : 'text-ivory']}>
+                {n.label}<ChevronDown size={22} aria-hidden="true" class="text-gold transition-transform group-open:rotate-180" />
+              </summary>
+              <ul class="-mt-1 mb-4 grid gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-2">
+                {services.map((s) => (
+                  <li><a href={`/services/${s.slug}`} class:list={['flex min-h-12 items-center justify-between rounded-xl px-3 text-[1.02rem] font-semibold', path === `/services/${s.slug}` ? 'text-gold-soft' : 'text-ivory/90']}>{s.title}<span aria-hidden="true" class="text-gold">›</span></a></li>
+                ))}
+                <li><a href="/services" class="flex min-h-12 items-center rounded-xl px-3 text-[0.95rem] font-bold text-gold-soft">All services</a></li>
+              </ul>
+            </details>
+          </li>
+          <li>
+            <details class="m-dd group" open={path.startsWith('/areas') ? true : undefined}>
+              <summary class:list={['flex cursor-pointer list-none items-center justify-between py-4 font-display text-[1.45rem] font-semibold [&::-webkit-details-marker]:hidden', path.startsWith('/areas') ? 'text-gold-soft' : 'text-ivory']}>
+                Areas we serve<ChevronDown size={22} aria-hidden="true" class="text-gold transition-transform group-open:rotate-180" />
+              </summary>
+              <ul class="-mt-1 mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-2">
+                {areas.map((a) => (
+                  <li><a href={`/areas/${a.slug}`} class:list={['flex min-h-11 items-center rounded-xl px-3 text-[0.95rem] font-semibold', path === `/areas/${a.slug}` ? 'text-gold-soft' : 'text-ivory/85']}>{a.name}</a></li>
+                ))}
+                <li class="col-span-2"><a href="/areas" class="flex min-h-11 items-center rounded-xl px-3 text-[0.95rem] font-bold text-gold-soft">All areas</a></li>
+              </ul>
+            </details>
+          </li>
+        ) : (
           <li>
             <a href={n.href} class:list={['flex items-center justify-between py-4 font-display text-[1.45rem] font-semibold', isActive(n.href) ? 'text-gold-soft' : 'text-ivory']}>
               {n.label}<span aria-hidden="true" class="text-gold">›</span>
@@ -121,4 +184,20 @@ const socials = [
   openBtn?.addEventListener('click', () => setOpen(true));
   closeBtn?.addEventListener('click', () => setOpen(false));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu && !menu.hidden) setOpen(false); });
+
+  // Services dropdown: opens on hover with a mouse, and with the arrow button for touch and keyboard.
+  document.querySelectorAll<HTMLElement>('[data-dd]').forEach((dd) => {
+    const btn = dd.querySelector<HTMLButtonElement>('[data-dd-btn]');
+    if (!btn) return;
+    const set = (open: boolean) => { dd.classList.toggle('dd-open', open); btn.setAttribute('aria-expanded', String(open)); };
+    btn.addEventListener('click', () => set(!dd.classList.contains('dd-open')));
+    dd.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && dd.classList.contains('dd-open')) { set(false); btn.focus(); }
+      if (e.key === 'ArrowDown' && document.activeElement === btn) { e.preventDefault(); set(true); dd.querySelector<HTMLElement>('.dd-item')?.focus(); }
+    });
+    dd.addEventListener('focusout', (e) => { if (!dd.contains(e.relatedTarget as Node | null)) set(false); });
+    document.addEventListener('click', (e) => { if (!dd.contains(e.target as Node)) set(false); });
+    dd.addEventListener('mouseenter', () => btn.setAttribute('aria-expanded', 'true'));
+    dd.addEventListener('mouseleave', () => { if (!dd.classList.contains('dd-open')) btn.setAttribute('aria-expanded', 'false'); });
+  });
 </script>

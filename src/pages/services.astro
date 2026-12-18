@@ -11,7 +11,7 @@ const { content: c, services } = data;
 const b = c.business;
 const site = (Astro.site?.toString() ?? Astro.url.origin).replace(/\/$/, '');
 const eventFor: Record<string, string> = { 'wedding-catering': 'Wedding', 'valima-catering': 'Valima', 'birthday-parties': 'Birthday', 'corporate-catering': 'Corporate Event', 'private-gatherings': 'Family Gathering' };
-const ld = services.map((s) => ({ '@context': 'https://schema.org', '@type': 'Service', name: s.title, serviceType: 'Catering', description: s.summary, areaServed: 'Karachi', provider: { '@id': `${site}/#business` }, url: `${site}/services#${s.slug}` }));
+const ld = services.map((s) => ({ '@context': 'https://schema.org', '@type': 'Service', name: s.title, serviceType: 'Catering', description: s.summary, areaServed: 'Karachi', provider: { '@id': `${site}/#business` }, url: `${site}/services/${s.slug}` }));
 ---
 <BaseLayout data={data} title={c.seo.services.title} description={c.seo.services.description} path="/services" image="/og/services.jpg" imageAlt="Curries in open chafing dishes at a catering buffet" breadcrumbs={[{ name: 'Services', path: '/services' }]} jsonLd={ld}>
   <PageHero eyebrow="Services" title="Catering for weddings, valimas, birthdays and more" intro={c.home.servicesIntro} crumbs={[{ name: 'Services', path: '/services' }]} image="/images/stock/buffet-food-1200.webp" imageAlt="Curries in open chafing dishes at a catering buffet" />
@@ -26,11 +26,11 @@ const ld = services.map((s) => ({ '@context': 'https://schema.org', '@type': 'Se
           </div>
           <div>
             <span class="tnum font-display text-xl text-gold-deep">{String(i + 1).padStart(2, '0')}</span>
-            <h2 class="mt-2 font-display text-[2.4rem] font-medium leading-tight text-ink sm:text-5xl">{s.title}</h2>
+            <h2 class="mt-2 font-display text-[2.4rem] font-medium leading-tight text-ink sm:text-5xl"><a href={`/services/${s.slug}`} class="hover:text-gold-deep">{s.title}</a></h2>
             <p class="mt-4 text-lg text-umber">{s.summary}</p>
             <p class="mt-4 leading-relaxed text-stone">{s.body}</p>
             <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-              <a href="/packages" class="btn-ink">See packages</a>
+              <a href={`/services/${s.slug}`} class="btn-ink">{s.title}: menus and FAQs</a>
               <a href={whatsappUrl(b.contacts[0].whatsapp, buildWhatsAppMessage({ eventType: eventFor[s.slug] }, b.name))} target="_blank" rel="noopener" data-track="whatsapp_click" data-target={`service-${s.slug}`} class="btn-wa">Ask on WhatsApp</a>
             </div>
           </div>

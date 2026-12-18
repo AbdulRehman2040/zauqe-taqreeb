@@ -68,6 +68,8 @@
   .btn-outline-light { @apply border-[1.5px] border-ivory/40 text-ivory hover:border-gold-soft hover:text-gold-soft; }
   .btn-wa { @apply bg-wa text-white hover:brightness-110; }
   .btn-sm { @apply min-h-10 px-4 text-[0.85rem]; }
+  /* Share pill on a package menu card (top left, opposite the Popular badge). */
+  .share-pill { @apply inline-flex min-h-9 items-center gap-1.5 rounded-full border border-gold/40 bg-black/80 px-3.5 py-1.5 text-[12px] font-semibold text-gold-soft shadow-lg backdrop-blur transition hover:bg-black hover:text-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold; }
   .link-gold { @apply underline decoration-gold decoration-2 underline-offset-[6px] hover:text-gold-deep; }
 
   .field-label { @apply mb-1.5 block text-[0.78rem] font-semibold uppercase tracking-[0.12em] text-stone; }
@@ -138,3 +140,9 @@
 .svc-frame > .svc-frame-in { position: relative; overflow: hidden; border-radius: 20px; aspect-ratio: 4 / 3; }
 .svc-frame img { transition: transform 1.1s var(--ease-soft), filter .6s var(--ease-soft); }
 @media (prefers-reduced-motion: reduce) { .svc-card:hover, .svc-card:focus-visible { transform: none; } .svc-card:hover .svc-media img, .svc-frame:hover img { transform: none; } }
+
+/* Services dropdown in the header */
+.dd-panel { visibility: hidden; opacity: 0; transform: translate(-50%, 6px); transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s; z-index: 60; }
+[data-dd]:hover .dd-panel, [data-dd].dd-open .dd-panel { visibility: visible; opacity: 1; transform: translate(-50%, 0); transition-delay: 0s; }
+[data-dd]:hover .dd-chev, [data-dd].dd-open .dd-chev { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .dd-panel { transition: none; } }

@@ -5,6 +5,7 @@ import { whatsappUrl, telUrl, buildWhatsAppMessage } from '../../lib/shared/what
 import { formatPKR } from '../../lib/shared/format';
 import { brandLogo } from '../../lib/shared/brand';
 import type { Business } from '../../data/business';
+import { areas } from '../../data/areas';
 import type { PublicService, PublicPackage } from '../../lib/server/content';
 interface Props { business: Business; footerText: string; services: PublicService[]; packages: PublicPackage[] }
 const { business: b, footerText, services, packages } = Astro.props;
@@ -42,7 +43,7 @@ const socials = [
     <div>
       <p class="font-display text-lg font-semibold text-gold-soft">Explore</p>
       <ul class="mt-5 space-y-2.5 text-sm">
-        {services.slice(0, 5).map((s) => <li><a href={`/services#${s.slug}`} class="text-ivory/75 hover:text-gold-soft">{s.title}</a></li>)}
+        {services.map((s) => <li><a href={`/services/${s.slug}`} class="text-ivory/75 hover:text-gold-soft">{s.title}</a></li>)}
         <li><a href="/gallery" class="text-ivory/75 hover:text-gold-soft">Gallery</a></li>
         <li><a href="/about" class="text-ivory/75 hover:text-gold-soft">About us</a></li>
         <li><a href="/contact" class="text-ivory/75 hover:text-gold-soft">Contact</a></li>
@@ -65,6 +66,14 @@ const socials = [
       </ul>
     </div>
   </div>
+  <nav aria-labelledby="ft-areas" class="border-t border-white/10">
+    <div class="container-x py-7">
+      <p id="ft-areas" class="font-display text-lg font-semibold text-gold-soft"><a href="/areas" class="hover:text-gold">Areas we serve in {b.city}</a></p>
+      <ul class="mt-4 flex flex-wrap gap-x-5 gap-y-2.5 text-sm">
+        {areas.map((a) => <li><a href={`/areas/${a.slug}`} class="inline-flex items-center gap-1.5 text-ivory/75 hover:text-gold-soft"><MapPin size={13} aria-hidden="true" class="text-gold/80" />Catering in {a.name}</a></li>)}
+      </ul>
+    </div>
+  </nav>
   <div class="border-t border-white/10">
     <div class="container-x flex flex-col gap-3 py-6 text-xs text-ivory/50 sm:flex-row sm:items-center sm:justify-between">
       <p>© {year} {b.name}. {b.secondaryTagline}.</p>

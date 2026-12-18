@@ -124,6 +124,73 @@ function watch(page, label) {
   process.env.LEAVER = '923451112223';
 }
 
+// ---------- package share sheet on a phone, services menu, service and area pages ----------
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage(); watch(page, 'share-phone');
+  await page.goto(`${BASE}/packages`, { waitUntil: 'networkidle' });
+  const pill = page.locator('button.share-pill').first();
+  await pill.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  const box = await pill.boundingBox(); const card = await page.locator('a[data-menu-zoom]').first().boundingBox();
+  check('Share button sits at the top left of the menu card', box && card && box.x - card.x < 40 && box.y - card.y < 40, JSON.stringify(box));
+  await page.screenshot({ path: `${SHOTS}/m-packages-share-button.png`, fullPage: false });
+  await pill.click();
+  const sheet = page.locator('#share-sheet');
+  await sheet.waitFor({ state: 'visible', timeout: 5000 });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${SHOTS}/m-share-sheet.png`, fullPage: false });
+  const waHref = await page.locator('#share-wa').getAttribute('href') ?? '';
+  const fbHref = await page.locator('#share-fb').getAttribute('href') ?? '';
+  check('Share sheet opens with WhatsApp, Facebook, Telegram, copy link and menu card', await page.locator('#share-tg').isVisible() && await page.locator('#share-copy').isVisible() && await page.locator('#share-dl').isVisible());
+  check('WhatsApp share carries the package link and price', /packages%2F[a-z0-9-]+/.test(waHref) && /per%20guest/.test(waHref), waHref.slice(0, 90));
+  check('Facebook share uses the package page link', /sharer\.php\?u=http/.test(fbHref) && /packages%2F/.test(fbHref));
+  await page.locator('[data-share-close]').click();
+  check('Share sheet closes', !(await sheet.isVisible()));
+  // the shared page's own preview
+  const slug = decodeURIComponent(fbHref).match(/packages\/([a-z0-9-]+)/)?.[1];
+  await page.goto(`${BASE}/packages/${slug}`, { waitUntil: 'networkidle' });
+  const ogImg = await page.locator('meta[property="og:image"]').getAttribute('content');
+  check('Package page link preview is its own menu card', /\/og\/menus\/menu-[a-z0-9-]+\.jpg$/.test(ogImg ?? ''), ogImg);
+  await page.screenshot({ path: `${SHOTS}/m-package-detail-share.png`, fullPage: false });
+  // phone menu: services and areas as lists
+  await page.locator('[data-menu-open]').click();
+  await page.locator('#mobile-menu summary', { hasText: 'Services' }).click();
+  await page.waitForTimeout(300);
+  check('Phone menu lists every service', await page.locator('#mobile-menu a[href="/services/wedding-catering"]').isVisible() && await page.locator('#mobile-menu a[href="/services/event-planning"]').isVisible());
+  await page.screenshot({ path: `${SHOTS}/m-menu-services.png`, fullPage: false });
+  for (const [path, label] of [['/services/wedding-catering', 'service'], ['/areas/gulshan-e-iqbal', 'area']]) {
+    await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle' });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    check(`The ${label} page fits a phone screen`, overflow <= 1 && await page.locator('h1').count() === 1, `overflow ${overflow}`);
+    await page.screenshot({ path: `${SHOTS}/m-${label}-page.png`, fullPage: true });
+  }
+  await ctx.close();
+}
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage(); watch(page, 'services-dropdown');
+  await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+  const panel = page.locator('#services-menu');
+  await page.locator('[data-dd] > div > a').hover();
+  await page.waitForTimeout(350);
+  check('Hovering Services opens the dropdown', await panel.isVisible());
+  await page.screenshot({ path: `${SHOTS}/d-services-dropdown.png`, fullPage: false });
+  await page.mouse.move(700, 600); await page.waitForTimeout(350);
+  check('Dropdown closes when the mouse leaves', !(await panel.isVisible()));
+  await page.locator('[data-dd-btn]').focus();
+  await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+  check('Keyboard opens the dropdown', await panel.isVisible() && (await page.locator('[data-dd-btn]').getAttribute('aria-expanded')) === 'true');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  check('Escape closes it', !(await panel.isVisible()));
+  for (const p of ['/services/corporate-catering', '/areas/dha', '/areas']) {
+    await page.goto(`${BASE}${p}`, { waitUntil: 'networkidle' });
+    await page.screenshot({ path: `${SHOTS}/d${p.replace(/\//g, '-')}.png`, fullPage: true });
+  }
+  check('Footer lists the areas we serve', await page.locator('footer a[href="/areas/clifton"]').count() === 1);
+  await ctx.close();
+}
+
 // ---------- admin on desktop and phone ----------
 const PAGES = [
   ['dashboard', '/admin'], ['leads', '/admin/leads'], ['bookings', '/admin/bookings'], ['bookings-calendar', '/admin/bookings?view=calendar'],

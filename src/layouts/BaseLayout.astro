@@ -4,6 +4,7 @@ import Header from '../components/site/Header.astro';
 import Footer from '../components/site/Footer.astro';
 import MobileBar from '../components/site/MobileBar.astro';
 import MenuZoom from '../components/site/MenuZoom.astro';
+import ShareSheet from '../components/site/ShareSheet.astro';
 import type { PageData } from '../lib/server/page';
 
 interface Crumb { name: string; path: string }
@@ -14,18 +15,20 @@ interface Props {
   path: string;
   image?: string;
   imageAlt?: string;
+  /** Set when `image` is a 1200 x 630 picture that isn't under /og/. */
+  imageSized?: boolean;
   noindex?: boolean;
   breadcrumbs?: Crumb[];
   jsonLd?: Record<string, unknown>[];
   bodyClass?: string;
   headerTone?: 'dark' | 'light';
 }
-const { data, title, description, path, image = '/brand/og-default.jpg', imageAlt, noindex = false, breadcrumbs = [], jsonLd = [], bodyClass = '', headerTone = 'dark' } = Astro.props;
+const { data, title, description, path, image = '/brand/og-default.jpg', imageAlt, imageSized = false, noindex = false, breadcrumbs = [], jsonLd = [], bodyClass = '', headerTone = 'dark' } = Astro.props;
 const site = (Astro.site?.toString() ?? Astro.url.origin).replace(/\/$/, '');
 const canonical = `${site}${path === '/' ? '/' : path.replace(/\/$/, '')}`;
 const ogImage = image.startsWith('http') ? image : `${site}${image}`;
 // Our own share images are all 1200 x 630.
-const ogSized = /^\/(og\/|brand\/og-default)/.test(image);
+const ogSized = imageSized || /^\/(og\/|brand\/og-default)/.test(image);
 const robots = noindex || data.preview ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 const verify = data.config.search ?? { googleVerification: '', bingVerification: '' };
 const safeCode = (v: string) => (/^[A-Za-z0-9_-]{8,100}$/.test(v) ? v : '');
@@ -138,13 +141,14 @@ const ld = [business, ...(path === '/' ? [websiteLd] : []), ...(crumbLd ? [crumb
     {data.preview && (
       <div class="sticky top-0 z-[60] bg-gold px-4 py-2 text-center text-sm font-semibold text-ink">Preview of unpublished changes. Visitors still see the published version.</div>
     )}
-    <Header business={b} path={path} tone={headerTone} />
+    <Header business={b} path={path} tone={headerTone} services={data.services} />
     <main id="main">
       <slot />
     </main>
     <Footer business={b} footerText={data.content.footer.text} services={data.services} packages={data.packages} />
     <MobileBar business={b} />
     <MenuZoom />
+    <ShareSheet />
     <script>
       import { captureAttribution, track } from '../lib/client/track';
       captureAttribution();

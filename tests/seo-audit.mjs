@@ -27,6 +27,10 @@ for (const p of paths) {
   const ogPath = og.replace(SITE, '');
   const ogRes = await fetch(`${BASE}${ogPath}`, { method: 'HEAD' });
   ok(ogRes.ok, `${p} og:image loads (${ogRes.status})`);
+  if (ogPath.startsWith('/og/')) ok(/<meta property="og:image:width" content="1200"/.test(html), `${p} og:image size tags`);
+  ok(/<meta property="og:title" content="[^"]+"/.test(html) && /<meta name="twitter:image" content="[^"]+"/.test(html), `${p} og:title and twitter:image`);
+  if (/^\/packages\/[a-z0-9-]+$/.test(p)) ok(ogPath.startsWith('/og/menus/'), `${p} shares its own menu card (${ogPath})`);
+  if (/^\/(services|areas)\/[a-z0-9-]+$/.test(p)) ok(ogPath.startsWith('/og/'), `${p} has its own preview (${ogPath})`);
   const imgs = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
   const noAlt = imgs.filter((t) => !/\balt[\s=>]/.test(t));
   ok(noAlt.length === 0, `${p} ${noAlt.length} images without alt`);
