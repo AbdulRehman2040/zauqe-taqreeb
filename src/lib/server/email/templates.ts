@@ -66,7 +66,7 @@ export interface LeadEmailData {
   reference: string; name: string; phone: string; email?: string; eventType: string; eventDate?: Date | string | null;
   eventTime?: string; venue?: string; area?: string; city?: string; guests: number; packageName?: string; pricePerHead?: number;
   customDishes?: string[]; estimatedAmount?: number | null; message?: string; preferredContact?: string; source?: string; adminUrl: string;
-  formType?: 'quote' | 'contact';
+  formType?: 'quote' | 'contact' | 'quick';
 }
 
 const plain = (lines: Array<string | number | false | null | undefined>) => lines.filter(Boolean).join('\n');
@@ -227,4 +227,30 @@ export function invoiceEmail(brand: BrandInfo, b: BookingEmailData & { invoiceNu
     p(`Warm regards,<br>Team ${e(brand.name)}`),
   ].join('');
   return { subject, html: layout(brand, { preheader: `Total ${formatPKR(b.total)} · Balance ${formatPKR(b.balance)}`, title: 'Your invoice', body }), text: `Invoice ${b.invoiceNumber}: total ${formatPKR(b.total)}, balance ${formatPKR(b.balance)}. PDF attached.` };
+}
+
+export interface PartialLeadData {
+  reference: string; name: string; phone: string; email?: string; stage: string;
+  eventType?: string; guests?: number; eventDate?: Date; area?: string; startedAt: Date; adminUrl: string;
+}
+
+/** Sent to the team when someone gave their name and number in the home page quick quote but did not finish it. */
+export function partialLeadNotification(brand: BrandInfo, l: PartialLeadData) {
+  const subject = `Unfinished Quote, please call | ${l.name} | ${l.reference}`;
+  const wa = whatsappUrl(l.phone, `Assalam-o-Alaikum ${l.name}, this is ${brand.name}. You started a catering quote on our website. How can we help with your event?`);
+  const step = l.stage === 'event' ? 'gave their event details but did not choose a menu' : 'gave their name and number but stopped before the event details';
+  const body = [
+    p(`${e(l.name)} started a quote on the website and ${step}. A quick call or WhatsApp usually wins these back.`),
+    rows([
+      ['Reference', l.reference], ['Customer name', l.name], ['Phone', displayPkPhone(l.phone)], ['Email', l.email],
+      ['Event type', l.eventType], ['Guests', l.guests], ['Date', l.eventDate ? formatDate(l.eventDate) : undefined], ['Area', l.area],
+      ['Started', formatDate(l.startedAt)],
+    ]),
+    `<div style="margin:0 0 18px">${button('Call Customer', `tel:+${l.phone}`)}${button('WhatsApp', wa, false)}${button('View Lead', l.adminUrl, false)}</div>`,
+  ].join('');
+  const text = plain([
+    `Unfinished quote ${l.reference}: please call`, `Name: ${l.name}`, `Phone: ${displayPkPhone(l.phone)}`, l.email && `Email: ${l.email}`,
+    l.eventType && `Event: ${l.eventType}`, l.guests && `Guests: ${l.guests}`, l.area && `Area: ${l.area}`, `View lead: ${l.adminUrl}`,
+  ]);
+  return { subject, html: layout(brand, { preheader: `${l.name} · ${displayPkPhone(l.phone)}`, title: 'Unfinished quote request', body }), text };
 }

@@ -57,7 +57,7 @@ const LeadSchema = new Schema({
   venue: String,
   area: String,
   city: { type: String, default: 'Karachi' },
-  guests: { type: Number, required: true, min: 1 },
+  guests: { type: Number, min: 0, default: 0 }, // 0 until a quick-quote visitor reaches the event step
   package: { type: ObjectId, ref: 'Package', index: true },
   packageSnapshot: { slug: String, name: String, pricePerHead: Number, minGuests: Number, items: [String] },
   budgetPerPerson: Number,
@@ -67,7 +67,12 @@ const LeadSchema = new Schema({
   estimatedAmount: Number,
   message: { type: String, maxlength: 3000 },
   preferredContact: String,
-  formType: { type: String, enum: ['quote', 'contact'], default: 'quote', index: true },
+  formType: { type: String, enum: ['quote', 'contact', 'quick'], default: 'quote', index: true },
+  // Home page quick quote: the lead is saved after step 1 so the team can call people who stop part-way.
+  completed: { type: Boolean, default: true, index: true },
+  stage: { type: String, enum: ['contact', 'event', 'complete'] },
+  progressTokenHash: { type: String, select: false, index: true, sparse: true },
+  partialNotifiedAt: Date,
   status: { type: String, enum: LEAD_STATUSES, default: 'New', index: true },
   source: { type: String, enum: LEAD_SOURCES, default: 'Direct', index: true },
   utm: UtmSchema,

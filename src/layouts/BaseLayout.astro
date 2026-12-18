@@ -24,6 +24,11 @@ const { data, title, description, path, image = '/brand/og-default.jpg', imageAl
 const site = (Astro.site?.toString() ?? Astro.url.origin).replace(/\/$/, '');
 const canonical = `${site}${path === '/' ? '/' : path.replace(/\/$/, '')}`;
 const ogImage = image.startsWith('http') ? image : `${site}${image}`;
+// Our own share images are all 1200 x 630.
+const ogSized = /^\/(og\/|brand\/og-default)/.test(image);
+const robots = noindex || data.preview ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+const verify = data.config.search ?? { googleVerification: '', bingVerification: '' };
+const safeCode = (v: string) => (/^[A-Za-z0-9_-]{8,100}$/.test(v) ? v : '');
 const b = data.content.business;
 const contacts = b.contacts;
 const ga4 = /^G-[A-Z0-9]{4,16}$/.test(data.config.analytics.ga4Id ?? '') ? data.config.analytics.ga4Id : '';
@@ -36,19 +41,35 @@ const business = {
   '@type': 'FoodEstablishment',
   '@id': `${site}/#business`,
   name: b.name,
+  alternateName: ['Zauq e Taqreeb', 'Zauqe Taqreeb', 'ZauqeTaqreeb'],
+  description: data.content.seo.home.description,
   slogan: b.tagline,
+  additionalType: 'https://en.wikipedia.org/wiki/Catering',
   url: `${site}/`,
   logo: `${site}/brand/icon-512.png`,
   image: `${site}/brand/og-default.jpg`,
   email: b.email,
   telephone: contacts.map((c) => `+${c.whatsapp}`),
-  servesCuisine: 'Pakistani',
+  servesCuisine: ['Pakistani', 'Mughlai', 'BBQ'],
+  hasMenu: `${site}/packages`,
+  hasOfferCatalog: { '@id': `${site}/packages#catalog` },
+  knowsLanguage: ['en', 'ur'],
   priceRange: `Rs. ${minPrice} to Rs. ${maxPrice} per person`,
   currenciesAccepted: 'PKR',
   areaServed: { '@type': 'City', name: 'Karachi' },
   address: { '@type': 'PostalAddress', addressLocality: 'Karachi', addressRegion: 'Sindh', addressCountry: 'PK' },
   sameAs: Object.values(b.social).filter(Boolean),
   contactPoint: contacts.map((c) => ({ '@type': 'ContactPoint', telephone: `+${c.whatsapp}`, name: c.name, contactType: 'sales', areaServed: 'PK', availableLanguage: ['en', 'ur'] })),
+};
+const websiteLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${site}/#website`,
+  name: b.name,
+  alternateName: 'Zauq e Taqreeb Catering',
+  url: `${site}/`,
+  inLanguage: 'en-PK',
+  publisher: { '@id': `${site}/#business` },
 };
 const crumbLd = breadcrumbs.length
   ? {
@@ -57,7 +78,7 @@ const crumbLd = breadcrumbs.length
       itemListElement: [{ name: 'Home', path: '/' }, ...breadcrumbs].map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: `${site}${c.path}` })),
     }
   : null;
-const ld = [business, ...(crumbLd ? [crumbLd] : []), ...jsonLd];
+const ld = [business, ...(path === '/' ? [websiteLd] : []), ...(crumbLd ? [crumbLd] : []), ...jsonLd];
 ---
 <!doctype html>
 <html lang="en-PK">
@@ -67,11 +88,15 @@ const ld = [business, ...(crumbLd ? [crumbLd] : []), ...jsonLd];
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    {(noindex || data.preview) && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="robots" content={robots} />
+    {safeCode(verify.googleVerification) && <meta name="google-site-verification" content={safeCode(verify.googleVerification)} />}
+    {safeCode(verify.bingVerification) && <meta name="msvalidate.01" content={safeCode(verify.bingVerification)} />}
     <meta name="theme-color" content="#0b0a08" />
     <link rel="icon" type="image/png" href={b.favicon || '/favicon.png'} />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="sitemap" href="/sitemap.xml" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="alternate" type="text/plain" title="Plain text summary for AI assistants" href="/llms.txt" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={b.name} />
     <meta property="og:locale" content="en_PK" />
@@ -79,11 +104,15 @@ const ld = [business, ...(crumbLd ? [crumbLd] : []), ...jsonLd];
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
+    {ogSized && <meta property="og:image:width" content="1200" />}
+    {ogSized && <meta property="og:image:height" content="630" />}
+    {ogSized && <meta property="og:image:type" content="image/jpeg" />}
     {imageAlt && <meta property="og:image:alt" content={imageAlt} />}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
+    {imageAlt && <meta name="twitter:image:alt" content={imageAlt} />}
     {ld.map((obj) => <script type="application/ld+json" set:html={JSON.stringify(obj).replace(/</g, '\\u003c')} />)}
     {ga4 && (
       <>

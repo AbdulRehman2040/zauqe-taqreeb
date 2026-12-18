@@ -14,7 +14,7 @@ const pkgs = packages.map(({ slug, number, name, pricePerHead, minGuests, items,
 const min = Math.min(...packages.map((p) => p.pricePerHead));
 const max = Math.max(...packages.map((p) => p.pricePerHead));
 const ld = {
-  '@context': 'https://schema.org', '@type': 'OfferCatalog', name: `${b.name} catering packages`,
+  '@context': 'https://schema.org', '@type': 'OfferCatalog', '@id': `${site}/packages#catalog`, name: `${b.name} catering packages`,
   itemListElement: packages.map((p) => ({
     '@type': 'Offer', name: `${p.name} catering package`, url: `${site}/packages/${p.slug}`, priceCurrency: 'PKR', price: p.pricePerHead,
     priceSpecification: { '@type': 'UnitPriceSpecification', price: p.pricePerHead, priceCurrency: 'PKR', unitText: 'per person' },
@@ -23,8 +23,8 @@ const ld = {
   })),
 };
 ---
-<BaseLayout data={data} title={c.seo.packages.title} description={c.seo.packages.description} path="/packages" breadcrumbs={[{ name: 'Packages', path: '/packages' }]} jsonLd={[ld]}>
-  <PageHero eyebrow="Catering packages" title="Six menus, priced per guest" intro={`From ${formatPKR(min)} to ${formatPKR(max)} per person, each with the full dish list and a minimum of ${packages[0]?.minGuests ?? 200} guests. Choose your guest count to see the estimate for every package.`} crumbs={[{ name: 'Packages', path: '/packages' }]} image="/images/stock/wedding-buffet-1200.webp" />
+<BaseLayout data={data} title={c.seo.packages.title} description={c.seo.packages.description} path="/packages" image="/og/packages.jpg" imageAlt="A row of chafing dishes on a wedding buffet" breadcrumbs={[{ name: 'Packages', path: '/packages' }]} jsonLd={[ld]}>
+  <PageHero eyebrow="Catering packages" title="Six menus, priced per guest" intro={`From ${formatPKR(min)} to ${formatPKR(max)} per person, each with the full dish list and a minimum of ${packages[0]?.minGuests ?? 200} guests. Choose your guest count to see the estimate for every package.`} crumbs={[{ name: 'Packages', path: '/packages' }]} image="/images/stock/wedding-buffet-1200.webp" imageAlt="A row of chafing dishes on a wedding buffet" />
   <section class="section-tight">
     <div class="container-x">
       <PackageExplorer client:load packages={pkgs} contact={b.contacts[0]} businessName={b.name} siteUrl={site} />

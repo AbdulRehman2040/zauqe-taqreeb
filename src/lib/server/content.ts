@@ -69,12 +69,12 @@ export const defaultSiteContent = {
     text: 'Catering and event planning for weddings, valimas, birthdays, corporate events and family gatherings across Karachi.',
   },
   seo: {
-    home: { title: 'Catering in Karachi | Wedding Catering Packages | Zauq-e-Taqreeb', description: 'Pakistani catering in Karachi for weddings, valimas, birthdays and corporate events. Packages from Rs. 650 per person, custom menus and quick quotes on WhatsApp.' },
-    packages: { title: 'Catering Packages in Karachi with Per Head Prices | Zauq-e-Taqreeb', description: 'Compare six catering packages from Rs. 650 to Rs. 1,400 per person, with full menus, minimum guests and an instant estimate for your guest count.' },
+    home: { title: 'Catering in Karachi for Weddings & Events | Zauq-e-Taqreeb', description: 'Pakistani catering in Karachi for weddings, valimas, birthdays and corporate events. Six packages from Rs. 650 per head, custom menus and quick quotes on WhatsApp.' },
+    packages: { title: 'Catering Packages in Karachi, Per Head Prices | Zauq-e-Taqreeb', description: 'Compare six catering packages from Rs. 650 to Rs. 1,400 per person, with full menus, minimum guests and an instant estimate for your guest count.' },
     customMenu: { title: 'Build a Custom Catering Menu | Zauq-e-Taqreeb Karachi', description: 'Choose your own starters, biryani, karahi, BBQ, breads and desserts, and request a catering quote for your event in Karachi.' },
-    services: { title: 'Wedding, Valima & Corporate Catering in Karachi | Zauq-e-Taqreeb', description: 'Wedding catering, valima catering, birthday party catering, corporate catering and event planning across Karachi.' },
-    gallery: { title: 'Gallery | Zauq-e-Taqreeb Catering Karachi', description: 'Photos from Zauq-e-Taqreeb catering events in Karachi.' },
-    about: { title: 'About Us | Zauq-e-Taqreeb Catering Karachi', description: 'Zauq-e-Taqreeb is a Pakistani catering and event planning service in Karachi. Your Vision, Our Expertise.' },
+    services: { title: 'Wedding & Valima Catering Services in Karachi | Zauq-e-Taqreeb', description: 'Wedding, valima, birthday, corporate and private catering across Karachi, plus event planning, with biryani, karahi, BBQ and full buffet service.' },
+    gallery: { title: 'Catering Photos and Videos | Zauq-e-Taqreeb Karachi', description: 'Photos and TikTok videos of Zauq-e-Taqreeb food and catering in Karachi: biryani, karahi, BBQ and buffet setups for weddings and events.' },
+    about: { title: 'About Us | Zauq-e-Taqreeb Catering Karachi', description: 'Zauq-e-Taqreeb is a Pakistani catering and event planning service in Karachi, run by Abu Baker Zafar and Basit Khatri. Your Vision, Our Expertise.' },
     quote: { title: 'Get a Catering Quote in Karachi | Zauq-e-Taqreeb', description: 'Pick a catering package or build your own menu, add your guest count, and get a written quotation from Zauq-e-Taqreeb, usually the same day on WhatsApp.' },
     contact: { title: 'Contact Us | Zauq-e-Taqreeb Catering Karachi', description: 'Contact Zauq-e-Taqreeb catering in Karachi. Call or WhatsApp Abu Baker Zafar (0323-8234457) or Basit Khatri (0323-3325612), or send a short message.' },
     privacy: { title: 'Privacy Policy | Zauq-e-Taqreeb', description: 'How Zauq-e-Taqreeb collects and uses the information you send with a catering inquiry.' },
@@ -82,6 +82,29 @@ export const defaultSiteContent = {
 };
 
 export type SiteContent = typeof defaultSiteContent;
+
+// Search titles and descriptions that earlier versions saved to the database. A saved value that still
+// matches one of these was never edited by the owner, so it is replaced with the current default.
+const legacySeo: Record<string, string[]> = {
+  'home.title': ['Catering in Karachi | Wedding Catering Packages | Zauq-e-Taqreeb'],
+  'home.description': ['Pakistani catering in Karachi for weddings, valimas, birthdays and corporate events. Packages from Rs. 650 per person, custom menus and quick quotes on WhatsApp.'],
+  'packages.title': ['Catering Packages in Karachi with Per Head Prices | Zauq-e-Taqreeb'],
+  'services.title': ['Wedding, Valima & Corporate Catering in Karachi | Zauq-e-Taqreeb'],
+  'services.description': ['Wedding catering, valima catering, birthday party catering, corporate catering and event planning across Karachi.'],
+  'gallery.title': ['Gallery | Zauq-e-Taqreeb Catering Karachi'],
+  'gallery.description': ['Photos from Zauq-e-Taqreeb catering events in Karachi.'],
+  'about.description': ['Zauq-e-Taqreeb is a Pakistani catering and event planning service in Karachi. Your Vision, Our Expertise.'],
+};
+
+export function upgradeSeo(content: SiteContent): SiteContent {
+  const seo = { ...content.seo } as Record<string, { title: string; description: string }>;
+  const defaults = defaultSiteContent.seo as Record<string, { title: string; description: string }>;
+  for (const [key, olds] of Object.entries(legacySeo)) {
+    const [page, field] = key.split('.') as [string, 'title' | 'description'];
+    if (seo[page] && olds.includes(seo[page][field])) seo[page] = { ...seo[page], [field]: defaults[page][field] };
+  }
+  return { ...content, seo: seo as SiteContent['seo'] };
+}
 
 export const defaultConfig = {
   email: {
@@ -91,6 +114,7 @@ export const defaultConfig = {
   },
   analytics: { ga4Id: '', metaPixelId: '' },
   site: { quickQuoteEnabled: true, maintenanceNote: '' },
+  search: { googleVerification: '', bingVerification: '' },
 };
 export type SiteConfig = typeof defaultConfig;
 
@@ -165,7 +189,7 @@ export async function getPublicData(opts: { preview?: boolean } = {}): Promise<P
       Testimonial.find({ published: true }).sort({ order: 1, createdAt: -1 }).lean(),
     ]);
     const data: PublicData = {
-      content: mergeDeep(defaultSiteContent, opts.preview ? site?.draft ?? site?.published : site?.published),
+      content: upgradeSeo(mergeDeep(defaultSiteContent, opts.preview ? site?.draft ?? site?.published : site?.published)),
       config: mergeDeep(defaultConfig, cfg?.published),
       packages: packages.map((p) => ({
         id: id(p), slug: p.slug, number: p.number ?? '', name: p.name, pricePerHead: p.pricePerHead, minGuests: p.minGuests ?? 200,

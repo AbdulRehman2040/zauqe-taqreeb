@@ -98,10 +98,12 @@ export default function MenuBuilder({ dishes, categories, eventTypes, contact, b
         </p>
       </div>
       <div className="mt-5 grid gap-2">
-        <a href={selected.length ? whatsappUrl(contact.whatsapp, message) : undefined} aria-disabled={!selected.length} target="_blank" rel="noopener"
-          onClick={(e) => { if (!selected.length) { e.preventDefault(); return; } finish('whatsapp'); }}
-          data-track="whatsapp_click" data-target="menu-builder"
-          className={`btn-wa w-full ${selected.length ? '' : 'pointer-events-none opacity-50'}`}>Send My Menu on WhatsApp</a>
+        {selected.length ? (
+          <a href={whatsappUrl(contact.whatsapp, message)} target="_blank" rel="noopener" onClick={() => finish('whatsapp')}
+            data-track="whatsapp_click" data-target="menu-builder" className="btn-wa w-full">Send My Menu on WhatsApp</a>
+        ) : (
+          <button type="button" disabled className="btn-wa w-full cursor-not-allowed opacity-50">Send My Menu on WhatsApp</button>
+        )}
         <a href="/quote?menu=1" onClick={(e) => { if (!selected.length) { e.preventDefault(); return; } finish('quote-form'); }} aria-disabled={!selected.length}
           className={`btn-gold w-full ${selected.length ? '' : 'pointer-events-none opacity-50'}`}>Request a Quote</a>
         {selected.length > 0 && <button type="button" onClick={() => setSelected([])} className="py-2 text-sm text-ivory/50 hover:text-ivory">Clear selection</button>}

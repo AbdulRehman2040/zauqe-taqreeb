@@ -152,6 +152,55 @@ async function main() {
   check('Leads export as CSV', csv.headers.get('content-type')?.includes('csv') && csvText.includes(r1.body.reference), `${csv.status} ${csv.headers.get('content-type')} ${csvText.slice(0, 120)}`);
   check('CSV export guards against formula injection', !/\n[=+\-@]/.test(csvText.replace(/\r/g, '')));
 
+  // ---------- home page quick quote quiz (step 1 saves the lead) ----------
+  const step = async (path, body, ip = freshIp()) => {
+    const res = await fetch(`${BASE}/api/inquiries/${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip, origin: BASE }, body: JSON.stringify(body) });
+    return { status: res.status, body: await res.json().catch(() => ({})) };
+  };
+  const qip = freshIp();
+  const qkey = key();
+  const s1 = await step('start', { name: 'Quiz Finisher', phone: '0300 7654321', email: 'finisher@example.test', idempotencyKey: qkey, startedAt: Date.now() - 20_000, formPage: '/' }, qip);
+  check('Quiz step 1 saves a lead at once and returns a reference', s1.status === 201 && /^ZET-/.test(s1.body.reference ?? '') && (s1.body.token ?? '').length >= 20, `${s1.status} ${s1.body.reference}`);
+  const p1 = await col('leads').findOne({ reference: s1.body.reference });
+  check('The step 1 lead is marked unfinished, with name and number', p1?.completed === false && p1?.stage === 'contact' && p1?.formType === 'quick' && p1?.phone === '923007654321' && p1?.guests === 0, JSON.stringify({ c: p1?.completed, st: p1?.stage }));
+  const qlist = await ad.call(`/api/admin/leads?q=${s1.body.reference}`);
+  check('The unfinished lead shows in admin with its unfinished mark', qlist.body.items?.[0]?.completed === false && qlist.body.items?.[0]?.formType === 'quick');
+  const s1again = await step('start', { name: 'Quiz Finisher', phone: '0300 7654321', idempotencyKey: qkey, startedAt: Date.now() - 20_000 }, qip);
+  check('Pressing Next twice keeps one lead', s1again.status === 200 && s1again.body.reference === s1.body.reference && (await col('leads').countDocuments({ phone: '923007654321' })) === 1);
+  const qtoken = s1again.body.token;
+  const badStep = await step('progress', { leadToken: 'x'.repeat(30), eventType: 'Mehndi', guests: 150 });
+  check('Step 2 with an unknown token asks to start again', badStep.status === 410);
+  const s2 = await step('progress', { leadToken: qtoken, eventType: 'Mehndi', guests: 180, eventDate: '2027-03-10', area: 'Gulshan' }, qip);
+  const p2 = await col('leads').findOne({ reference: s1.body.reference });
+  check('Quiz step 2 adds the event to the same lead', s2.status === 200 && p2?.stage === 'event' && p2?.guests === 180 && p2?.eventType === 'Mehndi' && p2?.completed === false, `${s2.status} ${p2?.stage}`);
+  const fin = await inquiry({ ...sample({ name: 'Quiz Finisher', phone: '0300 7654321', email: 'finisher@example.test', eventType: 'Mehndi', guests: 180, eventDate: '2027-03-10', area: 'Gulshan', packageSlug: 'royal', formType: 'quick', preferredContact: 'Phone call', utmSource: undefined, utmCampaign: undefined }), leadToken: qtoken }, { ip: qip });
+  const p3 = await col('leads').find({ phone: '923007654321' }).toArray();
+  check('Finishing the quiz completes the same lead with the same reference', fin.status === 201 && fin.body.reference === s1.body.reference && p3.length === 1 && p3[0].completed === true && p3[0].stage === 'complete' && p3[0].packageSnapshot?.slug === 'royal', `${fin.status} ${fin.body.reference} leads=${p3.length}`);
+  check('The finished lead keeps no step token', !(await col('leads').findOne({ reference: s1.body.reference }, { projection: { progressTokenHash: 1 } }))?.progressTokenHash);
+  const cust = await col('customers').findOne({ phone: '923007654321' });
+  check('One customer record, counted once', cust?.leadCount === 1, `leadCount=${cust?.leadCount}`);
+  await sleep(1500);
+  check('Finishing the quiz sends the normal new-lead email', mails().some((m) => m.includes(s1.body.reference) && /New/i.test(decodeSubject(m))));
+  const again = await inquiry({ ...sample({ formType: 'quick' }), leadToken: qtoken }, { ip: qip });
+  check('Sending the finished quiz again makes no new lead', (again.status === 200 || again.status === 410) && (await col('leads').countDocuments({ phone: '923007654321' })) === 1, `${again.status}`);
+
+  // drop-off: someone stops after step 1, and the team is emailed after 20 minutes
+  const dkey = key();
+  const d1 = await step('start', { name: 'Quiz Leaver', phone: '0311 2223334', idempotencyKey: dkey, startedAt: Date.now() - 20_000 });
+  check('A visitor who leaves after step 1 is still saved as a lead', d1.status === 201 && (await col('leads').findOne({ reference: d1.body.reference }))?.completed === false);
+  await col('leads').updateOne({ reference: d1.body.reference }, { $set: { createdAt: new Date(Date.now() - 25 * 60_000) } });
+  await step('start', { name: 'Quiz Trigger', phone: '0312 5556667', idempotencyKey: key(), startedAt: Date.now() - 20_000 });
+  await sleep(1500);
+  const unfinishedMail = mails().find((m) => m.includes(d1.body.reference) && /Unfinished/i.test(decodeSubject(m)));
+  check('The team gets an "unfinished quote, please call" email for the leaver', !!unfinishedMail, decodeSubject(unfinishedMail ?? ''));
+  const leaver = await col('leads').findOne({ reference: d1.body.reference });
+  check('The leaver is emailed about once only', !!leaver?.partialNotifiedAt);
+  await step('start', { name: 'Quiz Trigger 2', phone: '0312 5556668', idempotencyKey: key(), startedAt: Date.now() - 20_000 });
+  await sleep(800);
+  check('No second email for the same leaver', mails().filter((m) => m.includes(d1.body.reference) && /Unfinished/i.test(decodeSubject(m))).length === 1);
+  const leaverDetail = await ad.call(`/api/admin/leads/${leaver?._id}`);
+  check('Admin can open the unfinished lead', leaverDetail.status === 200 && leaverDetail.body.lead?.completed === false);
+
   // ---------- admin: convert to booking, payments ----------
   const pk = (await ad.call('/api/admin/catalog/packages')).body.items.find((p) => p.slug === 'signature');
   const conv = await ad.call(`/api/admin/leads/${leadId}/convert`, { method: 'POST', body: { customerName: 'Ayesha Khan', phone: '03231234567', email: 'ayesha@example.test', eventType: 'Valima', eventDate: '2027-02-14', eventTime: '19:30', venue: 'Test Marquee', guests: 250, packageSlug: pk.slug, packageName: pk.name, pricePerHead: pk.pricePerHead, items: pk.items, additionalCharges: [{ label: 'Live BBQ', amount: 15000 }], discount: 5000, status: 'Confirmed', sendConfirmation: true } });

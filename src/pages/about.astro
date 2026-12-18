@@ -17,7 +17,7 @@ const collage = a.collage.filter((x) => x.image).slice(0, 4);
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 const paragraphs = a.body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
 ---
-<BaseLayout data={data} title={c.seo.about.title} description={c.seo.about.description} path="/about" breadcrumbs={[{ name: 'About Us', path: '/about' }]} image={a.image.replace(/-\d+\.webp$/, '-1200.jpg')}>
+<BaseLayout data={data} title={c.seo.about.title} description={c.seo.about.description} path="/about" breadcrumbs={[{ name: 'About Us', path: '/about' }]} image={/food-preparation/.test(a.image) ? '/og/about.jpg' : a.image.replace(/-\d+\.webp$/, '-1200.jpg')} imageAlt="Karahis cooking over a long bed of charcoal in Karachi">
   <PageHero eyebrow="About us" title={a.heading} intro={a.intro} crumbs={[{ name: 'About Us', path: '/about' }]} />
   <section class="section">
     <div class="container-x grid items-center gap-14 lg:grid-cols-[1fr_1.05fr] lg:gap-20">

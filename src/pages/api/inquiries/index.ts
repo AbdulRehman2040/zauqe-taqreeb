@@ -1,8 +1,8 @@
 import type { APIRoute } from 'astro';
-import { inquirySchema } from '../../lib/shared/inquiry-schema';
-import { createInquiry, InquiryError } from '../../lib/server/leads';
-import { clientIp, hashIp } from '../../lib/server/security';
-import { dbConfigured } from '../../lib/server/db';
+import { inquirySchema } from '../../../lib/shared/inquiry-schema';
+import { createInquiry, InquiryError } from '../../../lib/server/leads';
+import { clientIp, hashIp } from '../../../lib/server/security';
+import { dbConfigured } from '../../../lib/server/db';
 
 export const prerender = false;
 

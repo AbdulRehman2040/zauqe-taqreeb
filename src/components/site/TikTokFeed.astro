@@ -1,0 +1,66 @@
+---
+import BrandIcon from './BrandIcon.astro';
+
+/**
+ * TikTok's official creator embed for the business account, in a black and gold frame.
+ * The embed script loads only when the section is about to scroll into view. Until then,
+ * or if TikTok cannot load, the handle and a follow button show in its place.
+ */
+interface Props { url: string; headingId?: string; eyebrow?: string; heading?: string; text?: string }
+const {
+  url, headingId = 'tiktok-h', eyebrow = 'On TikTok',
+  heading = 'See how we cook and serve',
+  text = 'Live karahi, biryani in the deg and the buffet being laid out at real weddings and dawats. New videos appear here as soon as we post them.',
+} = Astro.props;
+const user = (url.match(/tiktok\.com\/@([A-Za-z0-9._]{2,24})/) ?? [])[1];
+const profile = user ? `https://www.tiktok.com/@${user}` : '';
+---
+{user && (
+  <div class="noir on-dark relative isolate overflow-hidden rounded-[30px] p-[1px] shadow-[0_50px_90px_-55px_rgba(13,12,10,.95)]" data-tiktok-wrap>
+    <div class="pointer-events-none absolute inset-0 -z-10 rounded-[30px] bg-gradient-to-br from-gold/70 via-gold/15 to-gold/60" aria-hidden="true"></div>
+    <div class="rounded-[29px] bg-onyx px-5 py-8 text-ivory sm:px-10 sm:py-12">
+      <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <div class="max-w-xl">
+          <p class="eyebrow !text-gold-soft">{eyebrow}</p>
+          <h2 id={headingId} class="mt-3 font-display text-[2rem] leading-[1.1] text-ivory sm:text-[2.6rem]">{heading}</h2>
+          <p class="mt-3 text-ivory/70">{text}</p>
+        </div>
+        <div class="flex shrink-0 items-center gap-4">
+          <a href={profile} target="_blank" rel="noopener" class="group flex items-center gap-3 rounded-full border border-gold/35 py-1.5 pl-1.5 pr-4 hover:border-gold">
+            <span class="grid h-11 w-11 place-items-center rounded-full bg-ivory text-onyx"><BrandIcon name="tiktok" size={20} /></span>
+            <span class="leading-tight"><span class="block text-sm font-bold text-ivory">@{user}</span><span class="text-xs text-ivory/60">Zauq-e-Taqreeb on TikTok</span></span>
+          </a>
+          <a href={profile} target="_blank" rel="noopener" class="btn-gold whitespace-nowrap"><BrandIcon name="tiktok" size={18} />Follow on TikTok</a>
+        </div>
+      </div>
+      <div class="mt-8 overflow-hidden rounded-[22px] bg-ivory ring-1 ring-gold/40" data-tiktok>
+        <blockquote class="tiktok-embed !m-0 !max-w-none" cite={profile} data-unique-id={user} data-embed-type="creator" style="max-width: 100%; min-width: 288px;">
+          <section class="grid min-h-[360px] place-items-center bg-onyx p-8 text-center text-ivory">
+            <div>
+              <span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-ivory text-onyx"><BrandIcon name="tiktok" size={30} /></span>
+              <p class="mt-4 text-xl font-bold text-gold-soft">@{user}</p>
+              <p class="mt-1 text-sm text-ivory/70">Our cooking and serving videos are on TikTok.</p>
+              <a target="_blank" rel="noopener" href={`${profile}?refer=creator_embed`} class="btn-gold mt-5 inline-flex"><BrandIcon name="tiktok" size={18} />Watch on TikTok</a>
+            </div>
+          </section>
+        </blockquote>
+      </div>
+    </div>
+  </div>
+)}
+<script>
+  // Load TikTok's embed script once, only when a TikTok section is about to scroll into view.
+  const boxes = document.querySelectorAll('[data-tiktok]');
+  if (boxes.length) {
+    const load = () => {
+      if (document.querySelector('script[data-tiktok-embed]')) return;
+      const s = document.createElement('script');
+      s.src = 'https://www.tiktok.com/embed.js'; s.async = true; s.dataset.tiktokEmbed = '';
+      document.body.appendChild(s);
+    };
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: '600px 0px' });
+      boxes.forEach((b) => io.observe(b));
+    } else load();
+  }
+</script>

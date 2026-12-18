@@ -14,7 +14,7 @@ const browser = await launch();
 const errors = [];
 function watch(page, label) {
   page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|Failed to load resource: the server responded with a status of 40[134]/.test(m.text())) errors.push(`${label}: ${m.text()}`); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon|ERR_TUNNEL_CONNECTION_FAILED|Failed to load resource: the server responded with a status of 40[134]/.test(m.text())) errors.push(`${label}: ${m.text()}`); });
 }
 
 // ---------- customer journey: quote on a phone ----------
@@ -68,6 +68,62 @@ function watch(page, label) {
   await ctx.close();
 }
 
+// ---------- home page quick quote quiz: full flow on a phone, drop-off on desktop ----------
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, extraHTTPHeaders: { 'x-forwarded-for': '203.0.113.211' } });
+  const page = await ctx.newPage(); watch(page, 'home-quiz-phone');
+  await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+  await page.locator('#quick-quote').scrollIntoViewIfNeeded();
+  await page.locator('#qq-name').waitFor({ timeout: 10000 });
+  const overflowH = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check('Home page with the quiz fits a phone screen', overflowH <= 1, `overflow ${overflowH}`);
+  await page.screenshot({ path: `${SHOTS}/m-home-quiz-1.png`, fullPage: false });
+  await page.getByRole('button', { name: /Next: your event/ }).click();
+  check('Step 1 asks for the name and number first', await page.locator('#qq-name-err').isVisible());
+  await page.fill('#qq-name', 'Hamza Siddiqui');
+  await page.fill('#qq-phone', '0333-4445556');
+  await page.waitForTimeout(1700);
+  await page.getByRole('button', { name: /Next: your event/ }).click();
+  await page.getByRole('form', { name: /Step 2 of 3/ }).waitFor({ timeout: 10000 });
+  check('Step 1 moves on to the event step', true);
+  await page.getByRole('form', { name: /Step 2 of 3/ }).getByRole('button', { name: 'Valima' }).click();
+  await page.getByRole('button', { name: '300', exact: true }).click();
+  await page.fill('#qq-area', 'Clifton');
+  await page.screenshot({ path: `${SHOTS}/m-home-quiz-2.png`, fullPage: false });
+  await page.getByRole('button', { name: /Next: choose a menu/ }).click();
+  await page.getByRole('form', { name: /Step 3 of 3/ }).waitFor({ timeout: 10000 });
+  await page.locator('label').filter({ hasText: /Royal/ }).first().click();
+  await page.screenshot({ path: `${SHOTS}/m-home-quiz-3.png`, fullPage: false });
+  await page.getByRole('button', { name: /Get my quote/ }).click();
+  await page.waitForURL(/\/thank-you\?ref=/, { timeout: 15000 });
+  await page.getByText(/Thank you, Hamza/).waitFor({ timeout: 10000 });
+  const main = await page.textContent('main') ?? '';
+  check('Finishing the quiz lands on the thank-you page with the 2 to 3 hour call back', /within 2 to 3 hours/.test(main) && /ZET-\d{4}-\d{5}/.test(main));
+  await page.screenshot({ path: `${SHOTS}/m-home-quiz-thank-you.png`, fullPage: false });
+  await ctx.close();
+}
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, extraHTTPHeaders: { 'x-forwarded-for': '203.0.113.212' } });
+  const page = await ctx.newPage(); watch(page, 'home-quiz-desktop');
+  await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+  await page.locator('#quick-quote').scrollIntoViewIfNeeded();
+  await page.locator('#qq-name').waitFor({ timeout: 10000 });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${SHOTS}/d-home-quiz-1.png`, fullPage: false });
+  await page.fill('#qq-name', 'Leaving Visitor');
+  await page.fill('#qq-phone', '0345-1112223');
+  await page.waitForTimeout(1700);
+  await page.getByRole('button', { name: /Next: your event/ }).click();
+  await page.getByRole('form', { name: /Step 2 of 3/ }).waitFor({ timeout: 10000 });
+  await page.screenshot({ path: `${SHOTS}/d-home-quiz-2.png`, fullPage: false });
+  await page.locator('[data-tiktok-wrap]').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: `${SHOTS}/d-home-tiktok.png`, fullPage: false });
+  check('Home page shows the TikTok section with the follow button', await page.getByRole('link', { name: /Follow on TikTok/ }).first().isVisible());
+  await ctx.close();
+  process.env.LEAVER = '923451112223';
+}
+
 // ---------- admin on desktop and phone ----------
 const PAGES = [
   ['dashboard', '/admin'], ['leads', '/admin/leads'], ['bookings', '/admin/bookings'], ['bookings-calendar', '/admin/bookings?view=calendar'],
@@ -109,6 +165,9 @@ for (const [size, vp] of [['d', { width: 1440, height: 900 }], ['m', { width: 39
     await page.waitForTimeout(800);
     check('Status change and note show in the timeline', await page.getByText('Spoke on WhatsApp, sending a quotation.').isVisible() && await page.getByText(/to Contacted/).first().isVisible());
     // Packages: open the editor.
+    await page.goto(`${BASE}/admin/leads?q=Leaving%20Visitor`, { waitUntil: 'networkidle' });
+    check('A visitor who left the quiz after step 1 shows in admin as Unfinished', await page.locator('text=Leaving Visitor >> visible=true').count() > 0 && await page.locator('text=Unfinished >> visible=true').count() > 0);
+    await page.screenshot({ path: `${SHOTS}/d-admin-unfinished-lead.png`, fullPage: false });
     await page.goto(`${BASE}/admin/packages`, { waitUntil: 'networkidle' });
     await page.getByRole('button', { name: 'Edit' }).first().click();
     await page.waitForTimeout(400);

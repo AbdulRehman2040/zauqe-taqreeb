@@ -32,7 +32,7 @@ export const GET: APIRoute = handler(async ({ url, locals }) => {
   const { page, size, skip } = pageParams(url);
   const [items, total] = await Promise.all([
     Lead.find(filter).sort(sort).skip(skip).limit(size)
-      .select('reference name phone email eventType eventDate guests packageSnapshot.name packageSnapshot.slug isCustomMenu formType estimatedAmount status source followUpAt assignedTo createdAt archived booking whatsappContinued')
+      .select('reference name phone email eventType eventDate guests packageSnapshot.name packageSnapshot.slug isCustomMenu formType completed stage estimatedAmount status source followUpAt assignedTo createdAt archived booking whatsappContinued')
       .populate('assignedTo', 'name').lean(),
     Lead.countDocuments(filter),
   ]);

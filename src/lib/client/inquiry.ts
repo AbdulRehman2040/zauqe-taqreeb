@@ -17,7 +17,7 @@ export function idemKey() {
 
 /** What the thank-you page shows. Kept in this tab only, never sent anywhere. */
 export interface LastInquiry {
-  reference: string; formType: 'quote' | 'contact'; name: string; eventType: string; guests: number;
+  reference: string; formType: 'quote' | 'contact' | 'quick'; name: string; eventType: string; guests: number;
   eventDate?: string; area?: string; packageName?: string; pricePerHead?: number; estimatedAmount?: number;
   dishes?: string[]; message?: string; email?: string; emailSent?: boolean;
 }
@@ -54,3 +54,20 @@ export async function submitInquiry(body: Record<string, unknown>, startedAt: nu
   }
 }
 
+
+/** Posts one step of the home page quick quote. */
+export async function postStep(path: '/api/inquiries/start' | '/api/inquiries/progress', body: Record<string, unknown>): Promise<{ ok: true; reference: string; token?: string } | { ok: false; error: string; fieldErrors: FieldErrors; status: number }> {
+  try {
+    const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) return { ok: false, error: data.error ?? 'We could not save that. Please try again.', fieldErrors: data.fieldErrors ?? {}, status: res.status };
+    return { ok: true, reference: data.reference, token: data.token };
+  } catch {
+    return { ok: false, error: 'Your connection dropped. Please try again.', fieldErrors: {}, status: 0 };
+  }
+}
+
+export function attributionFields() {
+  const a = getAttribution();
+  return { utmSource: a.utmSource, utmMedium: a.utmMedium, utmCampaign: a.utmCampaign, utmTerm: a.utmTerm, utmContent: a.utmContent, referrer: a.referrer, landingPage: a.landingPage, formPage: location.pathname };
+}

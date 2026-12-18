@@ -1,0 +1,13 @@
+{
+  "name": "Zauq-e-Taqreeb Catering",
+  "short_name": "Zauq-e-Taqreeb",
+  "description": "Pakistani catering and event planning in Karachi.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#0b0a08",
+  "theme_color": "#0b0a08",
+  "icons": [
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

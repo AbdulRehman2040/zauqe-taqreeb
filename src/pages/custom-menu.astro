@@ -10,8 +10,8 @@ const { content: c, dishes, categories } = data;
 const b = c.business;
 const dishList = dishes.map(({ slug, name, description, category, image, pricePerPerson }) => ({ slug, name, description, category, image, pricePerPerson }));
 ---
-<BaseLayout data={data} title={c.seo.customMenu.title} description={c.seo.customMenu.description} path="/custom-menu" breadcrumbs={[{ name: 'Custom Menu', path: '/custom-menu' }]}>
-  <PageHero eyebrow="Custom menu" title={c.home.menuTeaserHeading} intro="Choose the dishes you want, course by course. When you are happy with your menu, send it to us on WhatsApp or request a written quotation." crumbs={[{ name: 'Custom Menu', path: '/custom-menu' }]} image={c.home.menuTeaserImage} />
+<BaseLayout data={data} title={c.seo.customMenu.title} description={c.seo.customMenu.description} path="/custom-menu" image="/og/custom-menu.jpg" imageAlt="A Pakistani dawat spread in bowls on a carved table" breadcrumbs={[{ name: 'Custom Menu', path: '/custom-menu' }]}>
+  <PageHero eyebrow="Custom menu" title={c.home.menuTeaserHeading} intro="Choose the dishes you want, course by course. When you are happy with your menu, send it to us on WhatsApp or request a written quotation." crumbs={[{ name: 'Custom Menu', path: '/custom-menu' }]} image={c.home.menuTeaserImage} imageAlt={/menu-spread/.test(c.home.menuTeaserImage) ? 'A Pakistani dawat spread in bowls on a carved table' : 'A custom catering menu spread'} />
   <section class="pb-28 pt-4 sm:pb-24">
     <div class="container-x">
       <MenuBuilder client:load dishes={dishList} categories={categories} eventTypes={eventTypes} contact={b.contacts[0]} businessName={b.name} />

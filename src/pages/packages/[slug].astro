@@ -14,8 +14,15 @@ const pkg = packages.find((p) => p.slug === Astro.params.slug);
 if (!pkg) return Astro.rewrite('/404');
 const site = (Astro.site?.toString() ?? Astro.url.origin).replace(/\/$/, '');
 const others = packages.filter((p) => p.slug !== pkg.slug);
-const title = `${pkg.name} Catering Package, ${formatPKR(pkg.pricePerHead)} per Person | ${b.name} Karachi`;
-const description = `${pkg.name} catering package in Karachi at ${formatPKR(pkg.pricePerHead)} per person: ${pkg.items.join(', ')}. Minimum ${pkg.minGuests} guests.`;
+const title = `${pkg.name} Catering, ${formatPKR(pkg.pricePerHead)} per Head | ${b.name}`;
+const descHead = `${pkg.name} catering package in Karachi, ${formatPKR(pkg.pricePerHead)} per head, minimum ${pkg.minGuests} guests. Menu: `;
+let menuText = '';
+for (const item of pkg.items) {
+  const next = menuText ? `${menuText}, ${item}` : item;
+  if (descHead.length + next.length + 1 > 158) { menuText += ' and more'; break; }
+  menuText = next;
+}
+const description = `${descHead}${menuText}.`;
 const ld = {
   '@context': 'https://schema.org', '@type': 'Offer', name: `${pkg.name} catering package`, url: `${site}/packages/${pkg.slug}`,
   priceCurrency: 'PKR', price: pkg.pricePerHead, availability: 'https://schema.org/InStock',

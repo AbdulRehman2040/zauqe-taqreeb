@@ -28,6 +28,11 @@ export const contentSchema = z.object({
   seo: z.object({ home: seo, packages: seo, customMenu: seo, services: seo, gallery: seo, about: seo, quote: seo, contact: seo, privacy: seo }),
 });
 
+/** Search Console and Bing verification codes. Accepts the bare code or the whole meta tag the search engine shows. */
+const verificationCode = z.string().trim().max(400)
+  .transform((v) => (v.match(/content\s*=\s*["']([^"']+)["']/i)?.[1] ?? v).trim())
+  .refine((v) => v === '' || /^[A-Za-z0-9_-]{8,100}$/.test(v), 'Paste the code, or the whole meta tag the search engine gives you');
+
 export const configSchema = z.object({
   email: z.object({
     recipients: z.array(z.email().max(200)).max(10),
@@ -39,4 +44,5 @@ export const configSchema = z.object({
     metaPixelId: z.string().trim().max(20).refine((v) => v === '' || /^\d{6,20}$/.test(v), 'Meta Pixel IDs are numbers only'),
   }),
   site: z.object({ quickQuoteEnabled: z.boolean(), maintenanceNote: t(300) }),
+  search: z.object({ googleVerification: verificationCode, bingVerification: verificationCode }).default({ googleVerification: '', bingVerification: '' }),
 });

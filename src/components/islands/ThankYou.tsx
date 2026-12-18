@@ -18,6 +18,7 @@ export default function ThankYou({ reference, contacts, businessName }: Props) {
 
   const ref = d?.reference ?? reference;
   const isQuote = d?.formType !== 'contact';
+  const isQuick = d?.formType === 'quick';
   const message = buildWhatsAppMessage({
     reference: ref || undefined, name: d?.name, eventType: d?.eventType, guests: d?.guests, date: d?.eventDate, location: d?.area,
     packageName: d?.packageName, pricePerHead: d?.pricePerHead, estimatedTotal: d?.estimatedAmount, dishes: d?.dishes, notes: d?.message,
@@ -33,10 +34,10 @@ export default function ThankYou({ reference, contacts, businessName }: Props) {
     <div className="rounded-[26px] border border-line bg-white p-6 shadow-[0_30px_60px_-40px_rgba(13,12,10,.5)] sm:p-10" role="status" aria-live="polite">
       <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-onyx text-gold-soft"><Check size={28} aria-hidden="true" /></span>
       <h1 className="mt-5 font-display text-4xl leading-tight text-ink sm:text-5xl">{d?.name ? `Thank you, ${d.name.split(/\s+/)[0]}` : 'Thank you'}</h1>
-      <p className="mt-3 text-lg text-stone">{isQuote ? 'We have your quote request.' : 'We have your message.'}{ref ? <> Your reference is <strong className="tnum whitespace-nowrap text-ink">{ref}</strong>.</> : null}</p>
+      <p className="mt-3 text-lg text-stone">{isQuick ? 'We have your quote request. Our team will call you back within 2 to 3 hours.' : isQuote ? 'We have your quote request.' : 'We have your message.'}{ref ? <> Your reference is <strong className="tnum whitespace-nowrap text-ink">{ref}</strong>.</> : null}</p>
 
       <ol className="mt-7 space-y-3 border-y border-line py-6 text-umber">
-        <li className="flex gap-3"><span className="tnum grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gold text-sm font-bold text-ink">1</span><span>Our team checks your date and {isQuote ? 'prepares your quotation' : 'gets back to you'}, usually the same day.</span></li>
+        <li className="flex gap-3"><span className="tnum grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gold text-sm font-bold text-ink">1</span><span>{isQuick ? 'Our team checks your date and calls you back within 2 to 3 hours with your quotation.' : <>Our team checks your date and {isQuote ? 'prepares your quotation' : 'gets back to you'}, usually the same day.</>}</span></li>
         <li className="flex gap-3"><span className="tnum grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gold text-sm font-bold text-ink">2</span><span>We contact you on WhatsApp or by phone to confirm the menu and price.</span></li>
         <li className="flex gap-3"><span className="tnum grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gold text-sm font-bold text-ink">3</span><span>Your date is booked once you confirm and pay the advance.</span></li>
       </ol>

@@ -5,7 +5,7 @@ import { Badge, Empty, Field, Modal, PageHead, Pager, Spinner } from './ui';
 
 interface Lead {
   id: string; reference: string; name: string; phone: string; email?: string; eventType: string; eventDate?: string; guests: number;
-  packageSnapshot?: { name?: string }; isCustomMenu?: boolean; formType?: 'quote' | 'contact'; estimatedAmount?: number; status: string; source: string;
+  packageSnapshot?: { name?: string }; isCustomMenu?: boolean; formType?: 'quote' | 'contact' | 'quick'; completed?: boolean; stage?: string; estimatedAmount?: number; status: string; source: string;
   followUpAt?: string; assignedTo?: { id: string; name: string } | null; createdAt: string; booking?: string; whatsappContinued?: boolean;
 }
 interface Props {
@@ -112,11 +112,11 @@ export default function LeadsList({ statuses, sources, eventTypes, packages, cus
               return (
                 <li key={l.id} className="relative px-4 py-3.5">
                   <div className="flex items-start justify-between gap-3">
-                    <span><a href={`/admin/leads/${l.id}`} className="font-semibold text-ink after:absolute after:inset-0">{l.name}</a> <FormTag t={l.formType} /></span>
+                    <span><a href={`/admin/leads/${l.id}`} className="font-semibold text-ink after:absolute after:inset-0">{l.name}</a> <FormTag t={l.formType} done={l.completed} /></span>
                     <Badge value={l.status} />
                   </div>
                   <div className="mt-0.5 text-xs text-stone">{l.reference} · {formatShortDate(l.createdAt)} · {l.source}</div>
-                  <div className="mt-1.5 text-sm">{l.eventType} · {l.guests} guests{l.eventDate ? ` · ${formatShortDate(l.eventDate)}` : ''}</div>
+                  <div className="mt-1.5 text-sm">{l.eventType} · {l.guests ? `${l.guests} guests` : 'Guests not given'}{l.eventDate ? ` · ${formatShortDate(l.eventDate)}` : ''}</div>
                   <div className="text-sm text-stone">{l.isCustomMenu ? 'Custom menu' : l.packageSnapshot?.name ?? (l.formType === 'contact' ? 'Contact form' : 'No package chosen')}{l.estimatedAmount ? ` · ${formatPKR(l.estimatedAmount)}` : ''}</div>
                   {l.followUpAt && <div className={`mt-1 text-xs ${due! < 0 ? 'font-semibold text-red-800' : due === 0 ? 'font-semibold text-amber-800' : 'text-stone'}`}>
                     Follow-up {due! < 0 ? `overdue since ${formatShortDate(l.followUpAt)}` : due === 0 ? 'today' : formatShortDate(l.followUpAt)}</div>}
@@ -133,9 +133,9 @@ export default function LeadsList({ statuses, sources, eventTypes, packages, cus
                   return (
                     <tr key={l.id}>
                       <td className="whitespace-nowrap text-stone">{formatShortDate(l.createdAt)}<div className="text-xs">{l.source}</div></td>
-                      <td><a href={`/admin/leads/${l.id}`} className="font-semibold text-ink hover:text-gold-deep">{l.name}</a> <FormTag t={l.formType} />
+                      <td><a href={`/admin/leads/${l.id}`} className="font-semibold text-ink hover:text-gold-deep">{l.name}</a> <FormTag t={l.formType} done={l.completed} />
                         <div className="text-xs text-stone">{l.reference} · {displayPkPhone(l.phone)}</div></td>
-                      <td>{l.eventType}<div className="text-xs text-stone">{l.guests} guests{l.eventDate ? ` · ${formatShortDate(l.eventDate)}` : ''}</div></td>
+                      <td>{l.eventType}<div className="text-xs text-stone">{l.guests ? `${l.guests} guests` : 'Guests not given'}{l.eventDate ? ` · ${formatShortDate(l.eventDate)}` : ''}</div></td>
                       <td>{l.isCustomMenu ? 'Custom menu' : l.packageSnapshot?.name ?? <span className="text-stone">{l.formType === 'contact' ? 'Contact form' : 'Not chosen'}</span>}</td>
                       <td className="whitespace-nowrap tnum">{l.estimatedAmount ? formatPKR(l.estimatedAmount) : '—'}</td>
                       <td><Badge value={l.status} />{l.booking && <div className="mt-1 text-xs text-emerald-800">Booked</div>}</td>
@@ -207,8 +207,12 @@ function NewLead({ open, onClose, sources, eventTypes, packages }: { open: boole
   );
 }
 
-function FormTag({ t }: { t?: 'quote' | 'contact' }) {
-  return t === 'contact'
-    ? <span className="adm-badge ml-1 bg-stone-100 align-middle text-stone-700">Contact</span>
-    : <span className="adm-badge ml-1 bg-[#f6ecd6] align-middle text-[#7a5a17]">Quote</span>;
+function FormTag({ t, done }: { t?: 'quote' | 'contact' | 'quick'; done?: boolean }) {
+  const label = t === 'contact' ? 'Contact' : t === 'quick' ? 'Quick quote' : 'Quote';
+  return (
+    <>
+      <span className={`adm-badge ml-1 align-middle ${t === 'contact' ? 'bg-stone-100 text-stone-700' : 'bg-[#f6ecd6] text-[#7a5a17]'}`}>{label}</span>
+      {done === false && <span className="adm-badge ml-1 bg-red-50 align-middle text-red-700" title="Left after giving contact details. Call them.">Unfinished</span>}
+    </>
+  );
 }

@@ -13,7 +13,7 @@ const { content: c, packages } = data;
 const b = c.business;
 const pkgs = packages.map(({ slug, number, name, pricePerHead, minGuests, items, highlights, summary, image, menuCard, featured }) => ({ slug, number, name, pricePerHead, minGuests, items, highlights, summary, image, menuCard, featured }));
 ---
-<BaseLayout data={data} title={c.seo.quote.title} description={c.seo.quote.description} path="/quote" breadcrumbs={[{ name: 'Get a quote', path: '/quote' }]}>
+<BaseLayout data={data} title={c.seo.quote.title} description={c.seo.quote.description} path="/quote" image="/og/quote.jpg" imageAlt="Wedding buffet with naan, biryani, karahi and tikka in chafing dishes" breadcrumbs={[{ name: 'Get a quote', path: '/quote' }]}>
   <PageHero eyebrow="Get a quote" title="Your catering quote in two steps" intro="Choose a menu, tell us about your event, and we will send a written quotation, usually the same day on WhatsApp." crumbs={[{ name: 'Get a quote', path: '/quote' }]} />
   <section class="section-tight pb-28 sm:pb-24">
     <div class="container-x grid gap-10 lg:grid-cols-[1.6fr_1fr] lg:gap-14">

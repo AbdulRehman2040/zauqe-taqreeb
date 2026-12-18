@@ -41,7 +41,7 @@ function SiteSettings({ owner }: { owner: boolean }) {
   useEffect(() => { void load(); }, [load]);
   if (!d || !c) return <Spinner />;
   const s = d.services;
-  const set = (group: string, key: string, v: unknown) => setC((x: Any) => ({ ...x, [group]: { ...x[group], [key]: v } }));
+  const set = (group: string, key: string, v: unknown) => setC((x: Any) => ({ ...x, [group]: { ...(x[group] ?? {}), [key]: v } }));
 
   async function save(e: FormEvent) {
     e.preventDefault(); setBusy(true); setErrors({});
@@ -76,6 +76,17 @@ function SiteSettings({ owner }: { owner: boolean }) {
               </Field>
               <Field label="Meta Pixel ID" error={errors['analytics.metaPixelId']} hint="Numbers only. Leave empty to turn it off.">
                 <input className="adm-input" inputMode="numeric" value={c.analytics.metaPixelId} onChange={(e) => set('analytics', 'metaPixelId', e.target.value.trim())} />
+              </Field>
+            </div>
+          </div>
+          <div>
+            <h2 className="adm-h2 mb-3">Search engines</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Google Search Console code" error={errors['search.googleVerification']} hint="In Search Console, add the site, choose the HTML tag method and paste the tag or its code here.">
+                <input className="adm-input" value={c.search?.googleVerification ?? ''} onChange={(e) => set('search', 'googleVerification', e.target.value)} placeholder="google-site-verification code" />
+              </Field>
+              <Field label="Bing Webmaster Tools code" error={errors['search.bingVerification']} hint="Optional. Bing also feeds Copilot and ChatGPT search.">
+                <input className="adm-input" value={c.search?.bingVerification ?? ''} onChange={(e) => set('search', 'bingVerification', e.target.value)} placeholder="msvalidate.01 code" />
               </Field>
             </div>
           </div>

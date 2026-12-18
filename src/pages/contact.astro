@@ -14,7 +14,7 @@ const { content: c } = data;
 const b = c.business;
 const ld = { '@context': 'https://schema.org', '@type': 'ContactPage', name: `Contact ${b.name}`, url: `${(Astro.site?.toString() ?? Astro.url.origin).replace(/\/$/, '')}/contact` };
 ---
-<BaseLayout data={data} title={c.seo.contact.title} description={c.seo.contact.description} path="/contact" breadcrumbs={[{ name: 'Contact', path: '/contact' }]} jsonLd={[ld]}>
+<BaseLayout data={data} title={c.seo.contact.title} description={c.seo.contact.description} path="/contact" image="/og/contact.jpg" imageAlt="Chicken tikka served on a hot grill" breadcrumbs={[{ name: 'Contact', path: '/contact' }]} jsonLd={[ld]}>
   <PageHero eyebrow="Contact" title="Talk to Zauq-e-Taqreeb" intro="Send a short message, or call and WhatsApp us directly. Want prices for a menu? Use Get a quote." crumbs={[{ name: 'Contact', path: '/contact' }]} />
   <section class="section-tight pb-28 sm:pb-24">
     <div class="container-x grid gap-12 lg:grid-cols-[1.5fr_1fr] lg:gap-16">
