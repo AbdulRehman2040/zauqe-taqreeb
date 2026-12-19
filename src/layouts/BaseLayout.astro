@@ -35,6 +35,7 @@ const safeCode = (v: string) => (/^[A-Za-z0-9_-]{8,100}$/.test(v) ? v : '');
 const b = data.content.business;
 const contacts = b.contacts;
 const ga4 = /^G-[A-Z0-9]{4,16}$/.test(data.config.analytics.ga4Id ?? '') ? data.config.analytics.ga4Id : '';
+const gtm = /^GTM-[A-Z0-9]{4,16}$/.test(data.config.analytics.gtmId ?? '') ? data.config.analytics.gtmId : '';
 const pixel = /^\d{6,20}$/.test(data.config.analytics.metaPixelId ?? '') ? data.config.analytics.metaPixelId : '';
 const minPrice = data.packages.length ? Math.min(...data.packages.map((p) => p.pricePerHead)) : 650;
 const maxPrice = data.packages.length ? Math.max(...data.packages.map((p) => p.pricePerHead)) : 1400;
@@ -92,6 +93,17 @@ const ld = [business, ...(path === '/' ? [websiteLd] : []), ...(crumbLd ? [crumb
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <meta name="robots" content={robots} />
+    {gtm && (
+      <script is:inline define:vars={{ gtm }}>
+        (function (w, d, s, l, i) {
+          w[l] = w[l] || [];
+          w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+          var f = d.getElementsByTagName(s)[0], j = d.createElement(s), dl = l !== 'dataLayer' ? '&l=' + l : '';
+          j.async = true; j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl;
+          f.parentNode.insertBefore(j, f);
+        })(window, document, 'script', 'dataLayer', gtm);
+      </script>
+    )}
     {safeCode(verify.googleVerification) && <meta name="google-site-verification" content={safeCode(verify.googleVerification)} />}
     {safeCode(verify.bingVerification) && <meta name="msvalidate.01" content={safeCode(verify.bingVerification)} />}
     <meta name="theme-color" content="#0b0a08" />
@@ -137,6 +149,11 @@ const ld = [business, ...(path === '/' ? [websiteLd] : []), ...(crumbLd ? [crumb
     )}
   </head>
   <body class={`min-h-dvh pb-[76px] lg:pb-0 ${bodyClass}`}>
+    {gtm && (
+      <noscript>
+        <iframe src={`https://www.googletagmanager.com/ns.html?id=${gtm}`} height="0" width="0" style="display:none;visibility:hidden"></iframe>
+      </noscript>
+    )}
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:bg-gold focus:px-4 focus:py-2 focus:text-ink">Skip to content</a>
     {data.preview && (
       <div class="sticky top-0 z-[60] bg-gold px-4 py-2 text-center text-sm font-semibold text-ink">Preview of unpublished changes. Visitors still see the published version.</div>

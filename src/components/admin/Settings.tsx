@@ -77,6 +77,9 @@ function SiteSettings({ owner }: { owner: boolean }) {
               <Field label="Google Analytics 4 ID" error={errors['analytics.ga4Id']} hint="Looks like G-XXXXXXXXXX. Leave empty to turn it off.">
                 <input className="adm-input" value={c.analytics.ga4Id} onChange={(e) => set('analytics', 'ga4Id', e.target.value.trim())} placeholder="G-" />
               </Field>
+              <Field label="Google Tag Manager ID" error={errors['analytics.gtmId']} hint="Looks like GTM-XXXXXXX. Leave empty to turn it off.">
+                <input className="adm-input" value={c.analytics.gtmId} onChange={(e) => set('analytics', 'gtmId', e.target.value.trim())} placeholder="GTM-" />
+              </Field>
               <Field label="Meta Pixel ID" error={errors['analytics.metaPixelId']} hint="Numbers only. Leave empty to turn it off.">
                 <input className="adm-input" inputMode="numeric" value={c.analytics.metaPixelId} onChange={(e) => set('analytics', 'metaPixelId', e.target.value.trim())} />
               </Field>

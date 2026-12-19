@@ -112,7 +112,7 @@ export const defaultConfig = {
     sendCustomerConfirmation: true,
     reminderDaysBefore: 2,
   },
-  analytics: { ga4Id: '', metaPixelId: '' },
+  analytics: { ga4Id: '', gtmId: '', metaPixelId: '' },
   site: { quickQuoteEnabled: true, maintenanceNote: '' },
   search: { googleVerification: '', bingVerification: '' },
 };

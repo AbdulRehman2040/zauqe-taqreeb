@@ -41,6 +41,7 @@ export const configSchema = z.object({
   }),
   analytics: z.object({
     ga4Id: z.string().trim().max(20).refine((v) => v === '' || /^G-[A-Z0-9]{4,15}$/.test(v), 'GA4 IDs look like G-XXXXXXXXXX'),
+    gtmId: z.string().trim().max(20).refine((v) => v === '' || /^GTM-[A-Z0-9]{4,15}$/.test(v), 'Tag Manager IDs look like GTM-XXXXXXX'),
     metaPixelId: z.string().trim().max(20).refine((v) => v === '' || /^\d{6,20}$/.test(v), 'Meta Pixel IDs are numbers only'),
   }),
   site: z.object({ quickQuoteEnabled: z.boolean(), maintenanceNote: t(300) }),

@@ -15,7 +15,7 @@ const CSP = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://www.facebook.com https://api.cloudinary.com",
-  "frame-src 'self' https://www.facebook.com https://www.tiktok.com",
+  "frame-src 'self' https://www.facebook.com https://www.tiktok.com https://www.googletagmanager.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
