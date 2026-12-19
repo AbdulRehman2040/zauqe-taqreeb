@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, Download, MessageCircle, Phone, Search } from 'lucide-react';
+import { ArrowLeft, Download, MessageCircle, Phone, Search, Trash2 } from 'lucide-react';
 import { api, errText, toast, formatPKR, formatShortDate, displayPkPhone, waLink, allowed } from './lib';
 import { Badge, Empty, Field, PageHead, Pager, Spinner } from './ui';
 
@@ -72,6 +72,12 @@ export function CustomerDetail({ id }: { id: string }) {
     try { await api(`/api/admin/customers/${id}`, { method: 'PATCH', body }); toast('Customer saved.'); await load(); }
     catch (err) { setErrors((err as { fieldErrors?: Record<string, string> }).fieldErrors ?? {}); toast(errText(err), 'error'); } finally { setBusy(false); }
   }
+  async function remove() {
+    if (!confirm(`Delete ${d.customer.name}? This cannot be undone.`)) return;
+    setBusy(true);
+    try { await api(`/api/admin/customers/${id}`, { method: 'DELETE' }); toast('Customer deleted.'); window.location.href = '/admin/customers'; }
+    catch (err) { toast(errText(err), 'error'); setBusy(false); }
+  }
   if (error) return <p className="adm-card p-6 text-red-800">{error}</p>;
   if (!d) return <Spinner />;
   const c = d.customer;
@@ -81,6 +87,9 @@ export function CustomerDetail({ id }: { id: string }) {
       <PageHead title={c.name} sub={`${displayPkPhone(c.phone)}${c.email ? ` · ${c.email}` : ''}`} actions={<>
         <a className="adm-btn" href={waLink(c.phone)} target="_blank" rel="noopener"><MessageCircle size={15} />WhatsApp</a>
         <a className="adm-btn" href={`tel:+${c.phone}`}><Phone size={15} />Call</a>
+        {allowed('customers.edit') && d.bookings.length === 0 && (
+          <button type="button" className="adm-btn" onClick={remove} disabled={busy}><Trash2 size={15} />Delete</button>
+        )}
       </>} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-4">

@@ -35,3 +35,14 @@ export const PATCH: APIRoute = handler(async ({ params, request, locals }) => {
   await logActivity(s.user, 'customer_updated', { kind: 'customer', id: String(c._id), label: c.name });
   return json({ ok: true });
 });
+
+export const DELETE: APIRoute = handler(async ({ params, locals }) => {
+  const s = requirePermission(locals, 'customers.edit');
+  if (!isObjectId(params.id)) throw new HttpError(404, 'Customer not found.');
+  const c = assertFound(await Customer.findById(params.id).lean(), 'Customer');
+  const bookingCount = await Booking.countDocuments({ $or: [{ customer: c._id }, { phone: c.phone }] });
+  if (bookingCount) throw new HttpError(405, 'This customer has bookings, so the profile is kept for the booking history. Delete the bookings first if you really need to remove it.');
+  await Customer.deleteOne({ _id: c._id });
+  await logActivity(s.user, 'customer_deleted', { kind: 'customer', id: String(c._id), label: c.name });
+  return json({ ok: true });
+});
