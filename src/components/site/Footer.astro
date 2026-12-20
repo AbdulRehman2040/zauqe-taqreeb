@@ -78,7 +78,11 @@ const socials = [
     <div class="container-x flex flex-col gap-3 py-6 text-xs text-ivory/50 sm:flex-row sm:items-center sm:justify-between">
       <p>© {year} {b.name}. {b.secondaryTagline}.</p>
       <p class="font-urdu text-base text-gold-soft/70" lang="ur" dir="rtl">ذوقِ تقریب</p>
-      <p class="flex gap-5"><a href="/privacy" class="hover:text-gold-soft">Privacy policy</a><a href="/quote" class="hover:text-gold-soft">Request a quotation</a></p>
+      <p class="flex flex-wrap items-center gap-5">
+        <a href="/privacy" class="hover:text-gold-soft">Privacy policy</a>
+        <a href="/quote" class="hover:text-gold-soft">Request a quotation</a>
+        <a href={whatsappUrl('923072604625', "Hi! I saw the Zauq-e-Taqreeb website you built and I'd like a website like this too.")} target="_blank" rel="noopener" class="hover:text-gold-soft">Want a website like this? Let's talk</a>
+      </p>
     </div>
   </div>
 </footer>

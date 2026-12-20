@@ -327,6 +327,50 @@ const shareImage = /hero-buffet/.test(c.hero.image) ? '/og/home.jpg' : /-1600\.w
     </section>
   )}
 
+  <!-- Video reviews: real customers, on camera. Videos only start downloading once this section
+       is about to scroll into view, and only load their data once the guest actually presses play. -->
+  <section class="section noir on-dark text-ivory" aria-labelledby="vr-h">
+    <div class="container-x">
+      <div class="mx-auto max-w-2xl text-center">
+        <p class="eyebrow eyebrow-center justify-center">Hear it from them</p>
+        <h2 id="vr-h" class="h-section mt-3">Real customers, on camera</h2>
+      </div>
+      <ul class="mt-12 grid grid-cols-2 gap-4 lg:grid-cols-4" data-review-videos>
+        {['review1', 'review2', 'review3', 'review4'].map((v) => (
+          <li class="group relative isolate aspect-[3/4] overflow-hidden rounded-[20px] border border-gold/20 bg-white/[0.05]">
+            <video class="h-full w-full object-cover" data-src={`/${v}.mp4`} preload="none" playsinline></video>
+            <button type="button" class="absolute inset-0 grid place-items-center bg-onyx/40 transition" data-play-btn aria-label="Play video">
+              <span class="grid h-14 w-14 place-items-center rounded-full bg-gold text-onyx shadow-lg transition group-hover:scale-105">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+  <script>
+    // Each video stays unloaded (preload="none", no src) until this section nears the viewport,
+    // and only its first frame downloads then. Full playback data loads only once a guest taps play.
+    const wrap = document.querySelector('[data-review-videos]');
+    if (wrap) {
+      const assign = () => wrap.querySelectorAll<HTMLVideoElement>('video[data-src]').forEach((v) => { v.setAttribute('src', v.dataset.src!); v.removeAttribute('data-src'); v.preload = 'metadata'; });
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); assign(); } }, { rootMargin: '600px 0px' });
+        io.observe(wrap);
+      } else assign();
+
+      wrap.querySelectorAll('li').forEach((li) => {
+        const video = li.querySelector('video')!;
+        const btn = li.querySelector('[data-play-btn]')!;
+        btn.addEventListener('click', () => { (video as HTMLVideoElement).controls = true; void video.play(); });
+        video.addEventListener('play', () => btn.setAttribute('hidden', ''));
+        video.addEventListener('pause', () => btn.removeAttribute('hidden'));
+        video.addEventListener('ended', () => btn.removeAttribute('hidden'));
+      });
+    }
+  </script>
+
   <!-- Reviews (only real, published reviews) -->
   {testimonials.length > 0 && (
     <section class="section noir on-dark text-ivory" aria-labelledby="rv-h">
