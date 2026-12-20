@@ -350,23 +350,37 @@ const shareImage = /hero-buffet/.test(c.hero.image) ? '/og/home.jpg' : /-1600\.w
     </div>
   </section>
   <script>
-    // Each video stays unloaded (preload="none", no src) until this section nears the viewport,
-    // and only its first frame downloads then. Full playback data loads only once a guest taps play.
+    // Each video stays unloaded (preload="none", no src) until this section nears the viewport.
+    // Once a video itself scrolls into view it tries to autoplay with sound; browsers that block
+    // unmuted autoplay just leave the play button up for a tap. Only one video plays at a time,
+    // and a video playing off-screen gets paused, so there's never more than one voice at once.
     const wrap = document.querySelector('[data-review-videos]');
     if (wrap) {
-      const assign = () => wrap.querySelectorAll<HTMLVideoElement>('video[data-src]').forEach((v) => { v.setAttribute('src', v.dataset.src!); v.removeAttribute('data-src'); v.preload = 'metadata'; });
+      const videos = Array.from(wrap.querySelectorAll<HTMLVideoElement>('video[data-src]'));
+
+      const assign = () => videos.forEach((v) => { v.setAttribute('src', v.dataset.src!); v.removeAttribute('data-src'); v.preload = 'metadata'; });
       if ('IntersectionObserver' in window) {
-        const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); assign(); } }, { rootMargin: '600px 0px' });
-        io.observe(wrap);
+        const loadIo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { loadIo.disconnect(); assign(); } }, { rootMargin: '600px 0px' });
+        loadIo.observe(wrap);
       } else assign();
 
-      wrap.querySelectorAll('li').forEach((li) => {
-        const video = li.querySelector('video')!;
-        const btn = li.querySelector('[data-play-btn]')!;
-        btn.addEventListener('click', () => { (video as HTMLVideoElement).controls = true; void video.play(); });
-        video.addEventListener('play', () => btn.setAttribute('hidden', ''));
+      const stopOthers = (playing: HTMLVideoElement) => videos.forEach((v) => { if (v !== playing && !v.paused) v.pause(); });
+
+      videos.forEach((video) => {
+        const li = video.closest('li')!;
+        const btn = li.querySelector<HTMLButtonElement>('[data-play-btn]')!;
+        const start = () => { video.controls = true; video.play().catch(() => {}); };
+        btn.addEventListener('click', start);
+        video.addEventListener('play', () => { stopOthers(video); btn.setAttribute('hidden', ''); });
         video.addEventListener('pause', () => btn.removeAttribute('hidden'));
         video.addEventListener('ended', () => btn.removeAttribute('hidden'));
+
+        if ('IntersectionObserver' in window) {
+          const playIo = new IntersectionObserver((es) => {
+            for (const e of es) { if (e.isIntersecting) start(); else video.pause(); }
+          }, { threshold: 0.6 });
+          playIo.observe(li);
+        }
       });
     }
   </script>
