@@ -349,9 +349,10 @@ const shareImage = /hero-buffet/.test(c.hero.image) ? '/og/home.jpg' : /-1600\.w
   </section>
   <script>
     // Each video stays unloaded (preload="none", no src) until this section nears the viewport.
-    // Browsers only ever autoplay video with the sound off, so every video autoplays muted on
-    // loop once it scrolls into view (and pauses once it scrolls out). Tapping a video's speaker
-    // button unmutes it and pauses every other video, so only one voice plays at a time.
+    // The first video tries to autoplay WITH sound on scroll; if the browser blocks that (it will,
+    // unless this visitor already interacted with the page), it quietly falls back to autoplaying
+    // muted like the rest. Every other video always autoplays muted on loop. Tapping a video's
+    // speaker button unmutes it and pauses every other video, so only one voice plays at a time.
     const wrap = document.querySelector('[data-review-videos]');
     if (wrap) {
       const videos = Array.from(wrap.querySelectorAll<HTMLVideoElement>('video[data-src]'));
@@ -364,15 +365,22 @@ const shareImage = /hero-buffet/.test(c.hero.image) ? '/og/home.jpg' : /-1600\.w
 
       const stopOthers = (playing: HTMLVideoElement) => videos.forEach((v) => { if (v !== playing) { v.pause(); v.muted = true; } });
 
-      videos.forEach((video) => {
+      videos.forEach((video, i) => {
         const li = video.closest('li')!;
         const btn = li.querySelector<HTMLButtonElement>('[data-unmute-btn]')!;
         btn.addEventListener('click', () => { stopOthers(video); video.muted = false; video.controls = true; btn.setAttribute('hidden', ''); void video.play(); });
         video.addEventListener('volumechange', () => { if (!video.muted) btn.setAttribute('hidden', ''); });
 
+        const tryAutoplay = () => {
+          if (i !== 0 || !video.muted) { video.play().catch(() => {}); return; }
+          // Only the first video attempts sound; everyone else starts muted.
+          video.muted = false;
+          video.play().then(() => { stopOthers(video); btn.setAttribute('hidden', ''); }).catch(() => { video.muted = true; video.play().catch(() => {}); });
+        };
+
         if ('IntersectionObserver' in window) {
           const playIo = new IntersectionObserver((es) => {
-            for (const e of es) { if (e.isIntersecting) video.play().catch(() => {}); else video.pause(); }
+            for (const e of es) { if (e.isIntersecting) tryAutoplay(); else video.pause(); }
           }, { threshold: 0.6 });
           playIo.observe(li);
         }
