@@ -32,6 +32,7 @@ export const GET: APIRoute = async ({ site, url }) => {
     { path: '/quote', priority: '0.7', changefreq: 'monthly', images: [] },
     { path: '/about', priority: '0.6', changefreq: 'monthly', images: [{ loc: c.about.image, title: c.about.imageAlt }, ...c.about.collage.filter((x) => x.image).map((x) => ({ loc: x.image, title: x.alt }))] },
     { path: '/contact', priority: '0.6', changefreq: 'yearly', images: [] },
+    { path: '/reviews', priority: '0.6', changefreq: 'monthly', images: [] },
     { path: '/privacy', priority: '0.2', changefreq: 'yearly', images: [] },
   ];
   if (data.gallery.length || c.business.social.tiktok) {

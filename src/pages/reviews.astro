@@ -1,0 +1,74 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/site/PageHero.astro';
+import CtaBand from '../components/site/CtaBand.astro';
+import { loadPage } from '../lib/server/page';
+
+const data = await loadPage(Astro);
+const { content: c } = data;
+const b = c.business;
+
+// Each customer's own words, alongside their video. Add the real quote here once you have it —
+// until then the card just shows the video with no made-up text under it.
+const reviews = [
+  { video: 'review1', name: '', transcript: '' },
+  { video: 'review2', name: '', transcript: '' },
+  { video: 'review3', name: '', transcript: '' },
+  { video: 'review4', name: '', transcript: '' },
+];
+---
+<BaseLayout data={data} title="Customer Reviews | Zauq-e-Taqreeb" description="Hear directly from our customers: real feedback from weddings, valimas and events we have catered in Karachi." path="/reviews" breadcrumbs={[{ name: 'Reviews', path: '/reviews' }]}>
+  <PageHero eyebrow="Hear it from them" title="Real customers, on camera" intro="Our customers in their own words, filmed right after their event." crumbs={[{ name: 'Reviews', path: '/reviews' }]} />
+  <section class="section-tight">
+    <div class="container-x">
+      <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4" data-review-videos>
+        {reviews.map((r) => (
+          <li class="flex flex-col overflow-hidden rounded-[20px] border border-line bg-ivory">
+            <div class="group relative isolate aspect-[3/4] overflow-hidden bg-sand">
+              <video class="h-full w-full object-cover" data-src={`/${r.video}.mp4`} preload="none" playsinline muted loop></video>
+              <button type="button" class="absolute bottom-3 right-3 grid h-10 w-10 place-items-center rounded-full bg-onyx/70 text-ivory backdrop-blur transition hover:bg-onyx" data-unmute-btn aria-label="Unmute video">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z" /><line x1="23" y1="9" x2="17" y2="15" /><line x1="17" y1="9" x2="23" y2="15" /></svg>
+              </button>
+            </div>
+            {(r.name || r.transcript) && (
+              <div class="p-5">
+                {r.name && <p class="font-bold text-ink">{r.name}</p>}
+                {r.transcript && <p class="mt-2 text-sm leading-relaxed text-stone">“{r.transcript}”</p>}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+  <CtaBand business={b} heading={c.home.ctaHeading} text={c.home.ctaText} />
+</BaseLayout>
+<script>
+  // Same behaviour as the home page section: muted autoplay on scroll (browsers block autoplay
+  // with sound), tap the speaker to unmute, and unmuting one video pauses every other one.
+  const wrap = document.querySelector('[data-review-videos]');
+  if (wrap) {
+    const videos = Array.from(wrap.querySelectorAll<HTMLVideoElement>('video[data-src]'));
+    const assign = () => videos.forEach((v) => { v.setAttribute('src', v.dataset.src!); v.removeAttribute('data-src'); v.preload = 'metadata'; });
+    if ('IntersectionObserver' in window) {
+      const loadIo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { loadIo.disconnect(); assign(); } }, { rootMargin: '600px 0px' });
+      loadIo.observe(wrap);
+    } else assign();
+
+    const stopOthers = (playing: HTMLVideoElement) => videos.forEach((v) => { if (v !== playing) { v.pause(); v.muted = true; } });
+
+    videos.forEach((video) => {
+      const li = video.closest('li')!;
+      const btn = li.querySelector<HTMLButtonElement>('[data-unmute-btn]')!;
+      btn.addEventListener('click', () => { stopOthers(video); video.muted = false; video.controls = true; btn.setAttribute('hidden', ''); void video.play(); });
+      video.addEventListener('volumechange', () => { if (!video.muted) btn.setAttribute('hidden', ''); });
+
+      if ('IntersectionObserver' in window) {
+        const playIo = new IntersectionObserver((es) => {
+          for (const e of es) { if (e.isIntersecting) video.play().catch(() => {}); else video.pause(); }
+        }, { threshold: 0.6 });
+        playIo.observe(li);
+      }
+    });
+  }
+</script>
